@@ -24,6 +24,7 @@ return new class extends Migration
         foreach (self::GAMBAR_PRODUK as $produkId => $gambarPath) {
             DB::table('produk')
                 ->where('id', $produkId)
+                ->whereNull('gambar_path')
                 ->update(['gambar_path' => $gambarPath]);
         }
     }

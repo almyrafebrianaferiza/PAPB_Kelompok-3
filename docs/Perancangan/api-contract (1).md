@@ -107,8 +107,8 @@ Seluruh nilai uang, berat, ongkir, total, stok, dan ketersediaan dihitung **di s
   "stok": 3,
   "tersedia": true,
   "deskripsi": null,
-  "gambar_path": "produk/xyz.jpg",
-  "gambar_url": "http://127.0.0.1:8000/storage/produk/xyz.jpg",
+  "gambar_path": "products/samsung.png",
+  "gambar_url": "http://127.0.0.1:8000/media/storage/products/samsung.png",
   "berat_gram": 1400,
   "garansi_bulan": 24,
   "varian": [
@@ -136,14 +136,15 @@ Seluruh nilai uang, berat, ongkir, total, stok, dan ketersediaan dihitung **di s
 | tersedia | bool | `bool` | tidak |
 | deskripsi | string | `String?` | **ya** |
 | gambar_path | string (path relatif disk `public`) | `String?` | **ya** |
-| gambar_url | string (URL absolut berdasarkan host request) | `String?` | **ya** |
+| gambar_url | string (URL absolut berdasarkan host request, dilayani rute bantu gambar) | `String?` | **ya** |
 | berat_gram | int | `int` | tidak |
 | garansi_bulan | int | `int` | tidak |
 | varian | array objek varian (`id`, `produk_id`, `nama_varian`, `harga`, `stok`, `berat_gram`, `sku?`) | `List<ProdukVarian>` | tidak (boleh kosong) |
 
 Produk dianggap **habis** bila `stok == 0` **atau** `tersedia == false`. Penanda habis dan tombol tambah dimatikan menurut dua kunci ini (keduanya berasal dari server).
 
-- `gambar_path` diisi oleh web admin saat mengunggah gambar; `gambar_url` = `<host-request>/storage/<gambar_path>` (bukan `APP_URL`), sehingga benar untuk emulator dan desktop. Tanpa gambar: `null`.
+- `gambar_path` diisi oleh web admin saat mengunggah gambar (folder `products/`); `gambar_url` = `<host-request>/media/storage/<gambar_path>` sehingga benar untuk emulator, desktop, dan web. Saat berjalan di konsol/tes, basis memakai `APP_URL`. Tanpa gambar: `null`.
+- Gambar dilayani oleh **rute bantu publik** `GET /media/storage/{path}` (hanya berkas di `products/`, tanpa token, dengan header CORS `*`). Rute ini berada di luar `/api` dan **bukan** bagian dari 15 endpoint kontrak; lihat catatan Bagian 3.
 - `varian` selalu ikut pada endpoint #1 dan #2 (hasil relasi eager-load); dapat berupa array kosong. Varian tampil di UI, tetapi keranjang/checkout **belum** memakai `varian_id` (lihat status revisi, GAP G1).
 
 ### 2.2 Item keranjang
@@ -268,6 +269,8 @@ Produk dianggap **habis** bila `stok == 0` **atau** `tersedia == false`. Penanda
 Endpoint #15 adalah **tambahan** di luar 14 endpoint wajib dosen. Wajib dicantumkan di dokumentasi PDF dan koleksi Postman. Endpoint #1–#2 dapat dipakai kedua token; #3–#5 **hanya** token admin; #6–#14 bekerja atas nama pelanggan dari token pembeli.
 
 Kode 401 dapat muncul di semua endpoint bila token salah dan tidak diulang di tabel.
+
+**Rute bantu di luar kontrak:** `GET /media/storage/{path}` melayani berkas gambar produk (`gambar_url`) secara publik tanpa token dan mengembalikan biner gambar (bukan pembungkus JSON). Rute ini berada di luar `/api`, tidak dihitung dalam 15 endpoint, dan tidak perlu diuji di Postman; `php artisan route:list --path=api` tetap menampilkan **15** rute.
 
 ---
 

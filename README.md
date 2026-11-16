@@ -112,6 +112,8 @@ Token pembeli yang mencoba mutasi produk mendapat **403**; token admin di luar j
 
 Dokumentasi kontrak lengkap: [`api-contract (1).md`](docs/Perancangan/api-contract%20%281%29.md). Koleksi Postman: `docs/postman/zenvora.postman_collection.json`.
 
+Gambar produk dilayani rute bantu publik `GET /media/storage/{path}` (hanya folder `products/`, tanpa token, header CORS `*`). Rute ini berada di luar `/api`, sehingga `route:list --path=api` tetap 15 rute.
+
 ## 8. Video demo
 
 Tautan video demo: **(menyusul)**.

@@ -26,9 +26,12 @@ bukti tertulis, lampirkan ke dokumen ini agar tidak menimbulkan bias.
 - Arah yang dipilih adalah **Opsi A**:
   - **Mobile = pembeli**, katalog/pesanan read-only kecuali aksi **Saya Sudah Bayar**.
   - **Web Admin `/admin` = penjual**, memakai sesi web dan CSRF.
-  - Web admin berada di `backend/routes/web.php`; **tidak ada rute API baru**.
+  - Web admin berada di `backend/routes/web.php`; tidak menambah endpoint kontrak.
 - Kontrak jumlah endpoint tetap: **15 rute API** dan **16 rute web admin**
-  (termasuk login/logout), diverifikasi ulang 2026-11-13.
+  (termasuk login/logout).
+- Sejak 2026-11-16 ada **rute bantu publik** `GET /media/storage/{path}` untuk
+  gambar produk (tanpa token, hanya folder `products/`), didaftarkan di
+  `bootstrap/app.php` sehingga `route:list --path=api` tetap **15 rute**.
 - Perbaikan Tahap 5 **tidak melanggar jumlah endpoint**, tetapi **mengubah
   perilaku** yang tertulis di PDF tugas, PRD, dan API contract. Perubahan itu
   disetujui sebagai revisi, sehingga dokumen lama wajib diselaraskan.
@@ -134,7 +137,7 @@ Aturan konflik:
 
 | Batasan | Status | Catatan |
 |---|---|---|
-| 15 rute API | Dipatuhi | `backend/routes/api.php`, diverifikasi 15 |
+| 15 rute API | Dipatuhi | `routes/api.php` tetap 15; rute bantu gambar di `/media/storage/{path}` |
 | Rute admin di `web.php` | Dipatuhi | 16 rute, termasuk masuk/keluar |
 | 8 tabel domain inti | Tidak lagi literal | `produk_varian` menjadi tabel ke-9 |
 | Tidak ada perhitungan bisnis di Dart (H1) | Dipatuhi | Angka uang/berat/ongkir dari server |
@@ -265,7 +268,8 @@ Migrasi: `backend/database/migrations/2026_11_12_032611_add_nomor_resi_to_pesana
 - `routes/api.php`: **15 rute**.
 - `routes/web.php`: **16 rute admin**, termasuk `admin/masuk`, `admin/masuk`
   (POST), `admin/keluar`, dashboard, pesanan, resi, status, produk, dan unit.
-- Tidak ada endpoint API baru untuk web admin.
+- Rute bantu gambar `GET /media/storage/{path}` didaftarkan di
+  `bootstrap/app.php` (publik, tanpa token) dan tidak menambah rute API.
 
 ### 8.2 Perubahan bentuk respons
 

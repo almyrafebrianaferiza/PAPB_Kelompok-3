@@ -64,7 +64,7 @@ class ApiProdukAuthTest extends TestCase
             ->assertJsonPath('data.gambar_path', 'products/samsung.png')
             ->assertJsonPath(
                 'data.gambar_url',
-                rtrim((string) config('app.url'), '/').'/api/storage/products/samsung.png'
+                rtrim((string) config('app.url'), '/').'/media/storage/products/samsung.png'
             );
     }
 
@@ -90,7 +90,7 @@ class ApiProdukAuthTest extends TestCase
             ->put('products/samsung.png', 'gambar-uji');
 
         $response = $this->withHeader('Origin', 'http://localhost:3000')
-            ->get('/api/storage/products/samsung.png')
+            ->get('/media/storage/products/samsung.png')
             ->assertOk()
             ->assertHeader('Access-Control-Allow-Origin', '*');
 

@@ -33,7 +33,7 @@ class ApiPesananTest extends TestCase
             ->assertOk()
             ->assertJsonPath(
                 'data.item.0.gambar_url',
-                rtrim((string) config('app.url'), '/').'/api/storage/products/xiaomi.png'
+                rtrim((string) config('app.url'), '/').'/media/storage/products/xiaomi.png'
             );
     }
 

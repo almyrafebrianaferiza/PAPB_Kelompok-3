@@ -42,6 +42,8 @@ Dalam sistem e-commerce terdistribusi modern dan profesional, antarmuka dibagi m
 
 > **Aturan Keras**: Pembuatan Web Admin Dashboard **TIDAK BOLEH** mengubah atau menambah rute API pada `routes/api.php` agar kepatuhan kontrak UTS (15 endpoint) dan seluruh pengujian otomatis yang telah hijau tetap terjaga 100%.
 
+> **Pengecualian tercatat (2026-11-16)**: `GET /media/storage/{path}` adalah rute bantu publik untuk menyajikan berkas gambar produk (`products/`) dengan header CORS, didaftarkan di `bootstrap/app.php` (di luar `routes/api.php`), bukan endpoint data dan bukan bagian dari 15 endpoint kontrak. Rute ini tidak memakai token dan tidak boleh diperluas untuk data lain.
+
 Seluruh rute Web Admin ditempatkan secara eksklusif pada **`routes/web.php`** di bawah Controller internal namespace `App\Http\Controllers\Admin\*`:
 
 | Kategori | Controller Web Admin | Controller API Mobile (Tetap) |

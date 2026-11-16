@@ -8,6 +8,8 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -18,6 +20,17 @@ return Application::configure(basePath: dirname(__DIR__))
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        then: function (): void {
+            Route::get('/media/storage/{path}', function (string $path) {
+                abort_unless(preg_match('/\Aproducts\/[A-Za-z0-9._-]+\z/', $path) === 1, 404);
+                abort_unless(Storage::disk('public')->exists($path), 404);
+
+                $response = Storage::disk('public')->response($path);
+                $response->headers->set('Access-Control-Allow-Origin', '*');
+
+                return $response;
+            })->where('path', '.*');
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([

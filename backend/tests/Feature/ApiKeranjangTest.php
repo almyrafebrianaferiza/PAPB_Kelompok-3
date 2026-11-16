@@ -33,7 +33,7 @@ class ApiKeranjangTest extends TestCase
             ->assertOk()
             ->assertJsonPath(
                 'data.item.0.gambar_url',
-                rtrim((string) config('app.url'), '/').'/api/storage/products/samsung.png'
+                rtrim((string) config('app.url'), '/').'/media/storage/products/samsung.png'
             );
     }
 }
