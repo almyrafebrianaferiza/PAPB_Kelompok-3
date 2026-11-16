@@ -110,13 +110,15 @@ Token pembeli yang mencoba mutasi produk mendapat **403**; token admin di luar j
 | PATCH | `/api/pesanan/{id}/status` | 200 / 403 (pembeli hanya `menunggu_konfirmasi`/`dibatalkan`) / 404 / 409 / 422 |
 | GET | `/api/metode-pembayaran` | 200 |
 
-Dokumentasi kontrak lengkap: [`api-contract (1).md`](docs/Perancangan/api-contract%20%281%29.md). Koleksi Postman: `docs/postman/zenvora.postman_collection.json`.
+Dokumentasi kontrak lengkap: [`api-contract (1).md`](docs/Perancangan/api-contract%20%281%29.md). Koleksi Postman: `docs/postman/zenvora.postman_collection.json`. Spec Swagger/OpenAPI: `docs/postman/openapi.json` (impor ke editor.swagger.io).
 
 Gambar produk dilayani rute bantu publik `GET /media/storage/{path}` (hanya folder `products/`, tanpa token, header CORS `*`). Rute ini berada di luar `/api`, sehingga `route:list --path=api` tetap 15 rute.
 
 ## 8. Video demo
 
 Tautan video demo: **(menyusul)**.
+
+Naskah presentasi + demo 8 menit: [`docs/presentasi/teks.md`](docs/presentasi/teks.md).
 
 ## 9. Catatan pemakaian AI, pustaka, dan flag demo
 

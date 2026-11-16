@@ -1,0 +1,527 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Zenvora API (15 Endpoint)",
+    "version": "1.0.0",
+    "description": "Kontrak REST API toko online Zenvora untuk pengujian manual di Swagger UI.\n\n## Token\n- Pembeli: `zenvora-dev-token-2026` (keranjang, checkout, pesanan, referensi).\n- Admin: `zenvora-dev-admin-token-2026` (khusus `POST/PUT/DELETE /api/produk`).\n\nKlik **Authorize**, isi token pada skema `bearerAuth`. Untuk berganti peran, klik **Authorize** lagi lalu ganti nilainya.\n\n## Catatan\n- Header `X-Kunci-Idempoten` minimal 8 karakter wajib pada checkout.\n- `gambar_url` produk dilayani rute bantu `GET /media/storage/{path}` (publik, di luar 15 endpoint).\n- Semua respons sukses memakai pembungkus `{ status, code, message, data }`; kegagalan memakai `{ status, code, message, errors?, data? }`.\n- Token admin di luar jalur produk akan ditolak 403, begitu pula token pembeli pada mutasi produk."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8000",
+      "description": "Backend lokal (emulator Android memakai http://10.0.2.2:8000)"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "tags": [
+    { "name": "Produk", "description": "Katalog (baca untuk semua token; mutasi hanya token admin)" },
+    { "name": "Keranjang", "description": "Keranjang pelanggan dari token pembeli" },
+    { "name": "Checkout", "description": "Pembuatan pesanan dengan kunci idempoten" },
+    { "name": "Pesanan", "description": "Riwayat, rincian, dan status pesanan pembeli" },
+    { "name": "Referensi", "description": "Data pendukung checkout" }
+  ],
+  "paths": {
+    "/api/produk": {
+      "get": {
+        "tags": ["Produk"],
+        "summary": "Daftar produk (filter, cari, paginasi)",
+        "description": "Boleh memakai token pembeli maupun admin.",
+        "parameters": [
+          { "name": "halaman", "in": "query", "schema": { "type": "integer", "default": 1, "minimum": 1 }, "description": "Halaman mulai 1" },
+          { "name": "per_halaman", "in": "query", "schema": { "type": "integer", "default": 10, "minimum": 1, "maximum": 50 }, "description": "Jumlah per halaman (maks 50)" },
+          { "name": "kategori", "in": "query", "schema": { "type": "string", "enum": ["gadget", "laptop", "tv", "monitor", "tablet"] } },
+          { "name": "cari", "in": "query", "schema": { "type": "string" }, "description": "Cari pada nama atau merek (tidak peka huruf besar/kecil)" }
+        ],
+        "responses": {
+          "200": { "description": "Daftar produk (boleh kosong)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SuksesDaftarProduk" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "422": { "$ref": "#/components/responses/Validation" }
+        }
+      },
+      "post": {
+        "tags": ["Produk"],
+        "summary": "Tambah produk (token admin)",
+        "description": "Hanya token admin. Server membuat unit serial sebanyak `stok` dalam satu transaksi.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/InputProduk" } } } },
+        "responses": {
+          "201": { "description": "Produk dibuat", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SuksesProduk" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "422": { "$ref": "#/components/responses/Validation" }
+        }
+      }
+    },
+    "/api/produk/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/ProdukId" }],
+      "get": {
+        "tags": ["Produk"],
+        "summary": "Rincian produk",
+        "responses": {
+          "200": { "description": "Rincian produk", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SuksesProduk" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "put": {
+        "tags": ["Produk"],
+        "summary": "Ubah produk (token admin)",
+        "description": "`stok` adalah target jumlah unit tersedia: naik menambah unit, turun menghapus unit `tersedia` (unit terjual tidak disentuh).",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/InputProduk" } } } },
+        "responses": {
+          "200": { "description": "Produk diubah", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SuksesProduk" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "422": { "$ref": "#/components/responses/Validation" }
+        }
+      },
+      "delete": {
+        "tags": ["Produk"],
+        "summary": "Hapus produk (token admin)",
+        "description": "Soft delete. 409 bila produk masih dipakai pesanan aktif.",
+        "responses": {
+          "200": { "description": "Produk dihapus", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SuksesKosong" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
+      }
+    },
+    "/api/keranjang": {
+      "get": {
+        "tags": ["Keranjang"],
+        "summary": "Isi keranjang pelanggan",
+        "responses": {
+          "200": { "description": "Item keranjang beserta total dari server", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SuksesKeranjang" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      },
+      "post": {
+        "tags": ["Keranjang"],
+        "summary": "Tambah produk ke keranjang",
+        "description": "201 bila baris baru; 200 bila produk sudah ada (jumlah ditambahkan).",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/InputTambahKeranjang" } } } },
+        "responses": {
+          "201": { "description": "Item baru ditambahkan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SuksesItemKeranjang" } } } },
+          "200": { "description": "Jumlah item diperbarui", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SuksesItemKeranjang" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "422": { "$ref": "#/components/responses/Validation" }
+        }
+      }
+    },
+    "/api/keranjang/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/KeranjangId" }],
+      "put": {
+        "tags": ["Keranjang"],
+        "summary": "Ubah jumlah item keranjang",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/InputUbahKeranjang" } } } },
+        "responses": {
+          "200": { "description": "Jumlah diperbarui", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SuksesItemKeranjang" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "422": { "$ref": "#/components/responses/Validation" }
+        }
+      },
+      "delete": {
+        "tags": ["Keranjang"],
+        "summary": "Hapus item keranjang",
+        "responses": {
+          "200": { "description": "Item dihapus", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SuksesKosong" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/kurir": {
+      "get": {
+        "tags": ["Referensi"],
+        "summary": "Daftar kurir dan estimasi ongkir keranjang",
+        "description": "Tanpa `opsi`: kurir aktif + ongkir dihitung dari berat keranjang (dibulatkan ke kg). Dengan `opsi=kota`: daftar kota tujuan.",
+        "parameters": [
+          { "name": "opsi", "in": "query", "schema": { "type": "string", "enum": ["kota"] }, "description": "Isi `kota` untuk daftar kota pengiriman" }
+        ],
+        "responses": {
+          "200": { "description": "Daftar kurir atau kota", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SuksesDataBebas" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/api/checkout": {
+      "post": {
+        "tags": ["Checkout"],
+        "summary": "Buat pesanan dari keranjang",
+        "description": "Kunci idempoten minimal 8 karakter. Mengirim ulang kunci yang sama tidak membuat pesanan ganda.",
+        "parameters": [
+          {
+            "name": "X-Kunci-Idempoten",
+            "in": "header",
+            "required": true,
+            "schema": { "type": "string", "minLength": 8, "example": "uji-checkout-2026-01" },
+            "description": "Nilai acak minimal 8 karakter"
+          }
+        ],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/InputCheckout" } } } },
+        "responses": {
+          "201": { "description": "Pesanan dibuat (atau replay idempoten)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SuksesPesananRincian" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "422": { "$ref": "#/components/responses/Validation" }
+        }
+      }
+    },
+    "/api/pesanan": {
+      "get": {
+        "tags": ["Pesanan"],
+        "summary": "Riwayat pesanan pelanggan",
+        "description": "Hanya token pembeli; token admin ditolak 403.",
+        "responses": {
+          "200": { "description": "Riwayat terbaru ke terlama", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SuksesDaftarPesanan" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/pesanan/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/PesananId" }],
+      "get": {
+        "tags": ["Pesanan"],
+        "summary": "Rincian pesanan",
+        "responses": {
+          "200": { "description": "Rincian pesanan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SuksesPesananRincian" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/pesanan/{id}/status": {
+      "parameters": [{ "$ref": "#/components/parameters/PesananId" }],
+      "patch": {
+        "tags": ["Pesanan"],
+        "summary": "Ubah status pesanan (pembeli)",
+        "description": "Pembeli hanya boleh ke `menunggu_konfirmasi` atau `dibatalkan`; target lain 403. Perpindahan tidak sah 409.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["status"],
+                "properties": {
+                  "status": { "type": "string", "enum": ["menunggu_pembayaran", "menunggu_konfirmasi", "dibayar", "diproses", "dikirim", "selesai", "dibatalkan"], "example": "menunggu_konfirmasi" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Status diperbarui", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SuksesPesananRincian" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "422": { "$ref": "#/components/responses/Validation" }
+        }
+      }
+    },
+    "/api/metode-pembayaran": {
+      "get": {
+        "tags": ["Referensi"],
+        "summary": "Daftar metode pembayaran aktif",
+        "responses": {
+          "200": { "description": "Daftar metode pembayaran", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SuksesDaftarMetode" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": { "type": "http", "scheme": "bearer", "description": "Token pembeli atau admin tanpa awalan `Bearer` (Swagger menambahkannya)." }
+    },
+    "parameters": {
+      "ProdukId": { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" }, "example": 1 },
+      "KeranjangId": { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" }, "example": 1 },
+      "PesananId": { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" }, "example": 1 }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "Token tidak ada atau tidak dikenal",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" }, "example": { "status": "gagal", "code": "401", "message": "Token tidak valid" } } }
+      },
+      "Forbidden": {
+        "description": "Token sah tetapi tidak berhak atas aksi/jalur ini",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" }, "example": { "status": "gagal", "code": "403", "message": "Mutasi produk hanya dapat dilakukan dengan token admin" } } }
+      },
+      "NotFound": {
+        "description": "Sumber daya tidak ditemukan (atau bukan milik pelanggan)",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" }, "example": { "status": "gagal", "code": "404", "message": "Produk tidak ditemukan" } } }
+      },
+      "Conflict": {
+        "description": "Bentrok bisnis (stok, transisi status, idempoten)",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" }, "example": { "status": "gagal", "code": "409", "message": "Stok Samsung Galaxy A55 5G 8/256 tidak mencukupi (tersisa 5)" } } }
+      },
+      "Validation": {
+        "description": "Validasi gagal",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorValidasi" }, "example": { "status": "gagal", "code": "422", "message": "Data yang dikirim tidak lengkap", "errors": { "nama": ["Nama produk wajib diisi"] } } } }
+      }
+    },
+    "schemas": {
+      "SuksesKosong": {
+        "type": "object",
+        "required": ["status", "code", "message", "data"],
+        "properties": {
+          "status": { "type": "string", "example": "sukses" },
+          "code": { "type": "string", "example": "200" },
+          "message": { "type": "string", "example": "Produk berhasil dihapus" },
+          "data": { "nullable": true, "example": null }
+        }
+      },
+      "SuksesDataBebas": {
+        "type": "object",
+        "required": ["status", "code", "message", "data"],
+        "properties": {
+          "status": { "type": "string", "example": "sukses" },
+          "code": { "type": "string", "example": "200" },
+          "message": { "type": "string" },
+          "data": { "description": "Bergantung pada endpoint; lihat skema turunan setiap operasi" }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": ["status", "code", "message"],
+        "properties": {
+          "status": { "type": "string", "example": "gagal" },
+          "code": { "type": "string", "example": "409" },
+          "message": { "type": "string" },
+          "data": { "nullable": true, "description": "Khusus 409 checkout: daftar item yang stoknya kurang" }
+        }
+      },
+      "ErrorValidasi": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Error" },
+          {
+            "type": "object",
+            "properties": {
+              "errors": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } } }
+            }
+          }
+        ]
+      },
+      "Varian": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "produk_id": { "type": "integer", "example": 4 },
+          "nama_varian": { "type": "string", "example": "16GB / 512GB" },
+          "harga": { "type": "integer", "example": 9999000 },
+          "stok": { "type": "integer", "example": 1 },
+          "berat_gram": { "type": "integer", "example": 1400 },
+          "sku": { "type": "string", "nullable": true, "example": "VIV-16-512" },
+          "created_at": { "type": "string", "nullable": true, "example": "2026-11-11T18:52:54.000000Z" },
+          "updated_at": { "type": "string", "nullable": true, "example": "2026-11-11T18:52:54.000000Z" }
+        }
+      },
+      "Produk": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "nama": { "type": "string", "example": "Samsung Galaxy A55 5G 8/256" },
+          "merek": { "type": "string", "example": "Samsung" },
+          "harga": { "type": "integer", "example": 5999000 },
+          "kategori": { "type": "string", "example": "gadget" },
+          "stok": { "type": "integer", "example": 5 },
+          "tersedia": { "type": "boolean", "example": true },
+          "deskripsi": { "type": "string", "nullable": true },
+          "gambar_path": { "type": "string", "nullable": true, "example": "products/samsung.png" },
+          "gambar_url": { "type": "string", "nullable": true, "example": "http://127.0.0.1:8000/media/storage/products/samsung.png" },
+          "berat_gram": { "type": "integer", "example": 213 },
+          "garansi_bulan": { "type": "integer", "example": 12 },
+          "deleted_at": { "type": "string", "nullable": true, "example": null },
+          "created_at": { "type": "string", "nullable": true, "example": "2026-11-11T18:52:54.000000Z" },
+          "updated_at": { "type": "string", "nullable": true, "example": "2026-11-13T08:29:11.000000Z" },
+          "varian": { "type": "array", "items": { "$ref": "#/components/schemas/Varian" } }
+        }
+      },
+      "SuksesProduk": {
+        "allOf": [
+          { "$ref": "#/components/schemas/SuksesDataBebas" },
+          { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/Produk" } } }
+        ]
+      },
+      "SuksesDaftarProduk": {
+        "allOf": [
+          { "$ref": "#/components/schemas/SuksesDataBebas" },
+          { "type": "object", "properties": { "data": { "type": "array", "items": { "$ref": "#/components/schemas/Produk" } } } }
+        ]
+      },
+      "InputProduk": {
+        "type": "object",
+        "required": ["nama", "merek", "harga", "kategori", "stok", "berat_gram", "garansi_bulan"],
+        "properties": {
+          "nama": { "type": "string", "maxLength": 150, "example": "Uji Produk Swagger" },
+          "merek": { "type": "string", "maxLength": 60, "example": "UjiMerek" },
+          "harga": { "type": "integer", "minimum": 0, "example": 1500000 },
+          "kategori": { "type": "string", "enum": ["gadget", "laptop", "tv", "monitor", "tablet"], "example": "gadget" },
+          "stok": { "type": "integer", "minimum": 0, "example": 2 },
+          "tersedia": { "type": "boolean", "example": true },
+          "deskripsi": { "type": "string", "nullable": true, "example": "Dibuat dari Swagger" },
+          "berat_gram": { "type": "integer", "minimum": 1, "example": 250 },
+          "garansi_bulan": { "type": "integer", "minimum": 0, "example": 12 }
+        }
+      },
+      "ItemKeranjang": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "produk_id": { "type": "integer", "example": 1 },
+          "nama": { "type": "string", "example": "Samsung Galaxy A55 5G 8/256" },
+          "merek": { "type": "string", "example": "Samsung" },
+          "harga_satuan": { "type": "integer", "example": 5999000 },
+          "jumlah": { "type": "integer", "example": 1 },
+          "berat_gram_satuan": { "type": "integer", "example": 213 },
+          "subtotal_item": { "type": "integer", "example": 5999000 },
+          "stok": { "type": "integer", "example": 5 },
+          "tersedia": { "type": "boolean", "example": true },
+          "gambar_url": { "type": "string", "nullable": true }
+        }
+      },
+      "SuksesItemKeranjang": {
+        "allOf": [
+          { "$ref": "#/components/schemas/SuksesDataBebas" },
+          { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/ItemKeranjang" } } }
+        ]
+      },
+      "Keranjang": {
+        "type": "object",
+        "properties": {
+          "item": { "type": "array", "items": { "$ref": "#/components/schemas/ItemKeranjang" } },
+          "total_jumlah": { "type": "integer", "example": 1 },
+          "subtotal": { "type": "integer", "example": 5999000 }
+        }
+      },
+      "SuksesKeranjang": {
+        "allOf": [
+          { "$ref": "#/components/schemas/SuksesDataBebas" },
+          { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/Keranjang" } } }
+        ]
+      },
+      "InputTambahKeranjang": {
+        "type": "object",
+        "required": ["produk_id", "jumlah"],
+        "properties": {
+          "produk_id": { "type": "integer", "example": 1 },
+          "jumlah": { "type": "integer", "minimum": 1, "example": 1 }
+        }
+      },
+      "InputUbahKeranjang": {
+        "type": "object",
+        "required": ["jumlah"],
+        "properties": {
+          "jumlah": { "type": "integer", "minimum": 1, "example": 2 }
+        }
+      },
+      "InputCheckout": {
+        "type": "object",
+        "required": ["kurir_id", "metode_pembayaran_id", "nama_penerima", "alamat_penerima"],
+        "properties": {
+          "kurir_id": { "type": "integer", "example": 1 },
+          "metode_pembayaran_id": { "type": "integer", "example": 1 },
+          "nama_penerima": { "type": "string", "maxLength": 100, "example": "Pembeli Uji" },
+          "alamat_penerima": { "type": "string", "minLength": 10, "maxLength": 500, "example": "Jl. Contoh No. 1, Bandung" }
+        }
+      },
+      "PesananRingkas": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "nomor_pesanan": { "type": "string", "example": "ZNV-20261117-0001" },
+          "status": { "type": "string", "example": "menunggu_pembayaran" },
+          "total": { "type": "integer", "example": 6069000 },
+          "jumlah_barang": { "type": "integer", "example": 1 },
+          "dibuat_pada": { "type": "string", "format": "date-time" }
+        }
+      },
+      "SuksesDaftarPesanan": {
+        "allOf": [
+          { "$ref": "#/components/schemas/SuksesDataBebas" },
+          { "type": "object", "properties": { "data": { "type": "array", "items": { "$ref": "#/components/schemas/PesananRingkas" } } } }
+        ]
+      },
+      "ItemPesanan": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "produk_id": { "type": "integer", "example": 1 },
+          "nama_produk": { "type": "string", "example": "Samsung Galaxy A55 5G 8/256" },
+          "gambar_url": { "type": "string", "nullable": true },
+          "harga_satuan": { "type": "integer", "example": 5999000 },
+          "jumlah": { "type": "integer", "example": 1 },
+          "subtotal_item": { "type": "integer", "example": 5999000 },
+          "berat_gram_satuan": { "type": "integer", "example": 213 },
+          "garansi_bulan": { "type": "integer", "example": 12 },
+          "nomor_seri": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "PesananRincian": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "nomor_pesanan": { "type": "string", "example": "ZNV-20261117-0001" },
+          "status": { "type": "string", "example": "menunggu_pembayaran" },
+          "status_berikutnya": { "type": "array", "items": { "type": "string" }, "example": ["menunggu_konfirmasi", "dibatalkan"] },
+          "nomor_resi": { "type": "string", "nullable": true, "example": null },
+          "nama_penerima": { "type": "string", "example": "Pembeli Uji" },
+          "alamat_penerima": { "type": "string", "example": "Jl. Contoh No. 1, Bandung" },
+          "kurir": {
+            "type": "object",
+            "properties": {
+              "nama": { "type": "string", "example": "JNE Reguler" },
+              "wilayah": { "type": "string", "example": "Nasional" },
+              "tarif_per_kg": { "type": "integer", "example": 12000 }
+            }
+          },
+          "metode_pembayaran": {
+            "type": "object",
+            "properties": {
+              "kode": { "type": "string", "example": "transfer" },
+              "nama": { "type": "string", "example": "Transfer Bank" }
+            }
+          },
+          "subtotal": { "type": "integer", "example": 5999000 },
+          "total_berat_gram": { "type": "integer", "example": 213 },
+          "berat_kg_tertagih": { "type": "integer", "example": 1 },
+          "ongkir": { "type": "integer", "example": 12000 },
+          "total": { "type": "integer", "example": 6011000 },
+          "item": { "type": "array", "items": { "$ref": "#/components/schemas/ItemPesanan" } },
+          "dibuat_pada": { "type": "string", "format": "date-time" }
+        }
+      },
+      "SuksesPesananRincian": {
+        "allOf": [
+          { "$ref": "#/components/schemas/SuksesDataBebas" },
+          { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/PesananRincian" } } }
+        ]
+      },
+      "MetodePembayaran": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "kode": { "type": "string", "example": "transfer" },
+          "nama": { "type": "string", "example": "Transfer Bank" }
+        }
+      },
+      "SuksesDaftarMetode": {
+        "allOf": [
+          { "$ref": "#/components/schemas/SuksesDataBebas" },
+          { "type": "object", "properties": { "data": { "type": "array", "items": { "$ref": "#/components/schemas/MetodePembayaran" } } } }
+        ]
+      }
+    }
+  }
+}

@@ -139,13 +139,17 @@ Seluruh nilai uang, berat, ongkir, total, stok, dan ketersediaan dihitung **di s
 | gambar_url | string (URL absolut berdasarkan host request, dilayani rute bantu gambar) | `String?` | **ya** |
 | berat_gram | int | `int` | tidak |
 | garansi_bulan | int | `int` | tidak |
-| varian | array objek varian (`id`, `produk_id`, `nama_varian`, `harga`, `stok`, `berat_gram`, `sku?`) | `List<ProdukVarian>` | tidak (boleh kosong) |
+| varian | array objek varian (`id`, `produk_id`, `nama_varian`, `harga`, `stok`, `berat_gram`, `sku?`, `created_at`, `updated_at`) | `List<ProdukVarian>` | tidak (boleh kosong) |
+| deleted_at | string ISO-8601 (soft delete; `null` bila aktif) | `String?` | **ya** |
+| created_at | string ISO-8601 | `String` | tidak |
+| updated_at | string ISO-8601 | `String` | tidak |
 
 Produk dianggap **habis** bila `stok == 0` **atau** `tersedia == false`. Penanda habis dan tombol tambah dimatikan menurut dua kunci ini (keduanya berasal dari server).
 
 - `gambar_path` diisi oleh web admin saat mengunggah gambar (folder `products/`); `gambar_url` = `<host-request>/media/storage/<gambar_path>` sehingga benar untuk emulator, desktop, dan web. Saat berjalan di konsol/tes, basis memakai `APP_URL`. Tanpa gambar: `null`.
 - Gambar dilayani oleh **rute bantu publik** `GET /media/storage/{path}` (hanya berkas di `products/`, tanpa token, dengan header CORS `*`). Rute ini berada di luar `/api` dan **bukan** bagian dari 15 endpoint kontrak; lihat catatan Bagian 3.
 - `varian` selalu ikut pada endpoint #1 dan #2 (hasil relasi eager-load); dapat berupa array kosong. Varian tampil di UI, tetapi keranjang/checkout **belum** memakai `varian_id` (lihat status revisi, GAP G1).
+- Timestamp `created_at`/`updated_at`/`deleted_at` dikirim apa adanya oleh serialisasi Eloquent (format ISO-8601 UTC). Klien tidak wajib memakainya; field ini didokumentasikan agar bentuk respons tidak mengejutkan saat diperiksa di Swagger/Postman.
 
 ### 2.2 Item keranjang
 
