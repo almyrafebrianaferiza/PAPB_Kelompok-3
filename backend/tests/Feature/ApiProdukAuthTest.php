@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Produk;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ApiProdukAuthTest extends TestCase
@@ -84,15 +85,16 @@ class ApiProdukAuthTest extends TestCase
 
     public function test_gambar_produk_mendukung_cors_web(): void
     {
-        \Illuminate\Support\Facades\Storage::fake('public');
-        \Illuminate\Support\Facades\Storage::disk('public')
+        Storage::fake('public');
+        Storage::disk('public')
             ->put('products/samsung.png', 'gambar-uji');
 
-        $this->withHeader('Origin', 'http://localhost:3000')
+        $response = $this->withHeader('Origin', 'http://localhost:3000')
             ->get('/api/storage/products/samsung.png')
             ->assertOk()
-            ->assertHeader('Access-Control-Allow-Origin', '*')
-            ->assertContent('gambar-uji');
+            ->assertHeader('Access-Control-Allow-Origin', '*');
+
+        $this->assertSame('gambar-uji', $response->streamedContent());
     }
 
     public function test_token_pembeli_ditolak_pada_seluruh_mutasi_produk(): void

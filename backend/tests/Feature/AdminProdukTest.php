@@ -17,6 +17,8 @@ class AdminProdukTest extends TestCase
     {
         parent::setUp();
 
+        Storage::fake('public');
+
         $this->seed();
     }
 
