@@ -112,9 +112,6 @@ class _KatalogPageState extends State<KatalogPage> {
 
   @override
   Widget build(BuildContext context) {
-    final keranjang = context.watch<PenyediaKeranjang>();
-    final katalog = context.watch<PenyediaKatalog>();
-
     return Scaffold(
       appBar: AppBar(
         title: Row(
@@ -140,45 +137,50 @@ class _KatalogPageState extends State<KatalogPage> {
               );
             },
           ),
-          Stack(
-            alignment: Alignment.center,
-            children: [
-              IconButton(
-                icon: const Icon(Icons.shopping_cart_outlined),
-                tooltip: 'Keranjang Belanja',
-                onPressed: () async {
-                  await Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (ctx) => const KeranjangPage(),
-                    ),
-                  );
-                },
-              ),
-              if (keranjang.totalItem > 0)
-                Positioned(
-                  top: 8,
-                  right: 8,
-                  child: Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: const BoxDecoration(
-                      color: ZWarna.galat,
-                      shape: BoxShape.circle,
-                    ),
-                    constraints:
-                        const BoxConstraints(minWidth: 16, minHeight: 16),
-                    child: Text(
-                      '${keranjang.totalItem}',
-                      style: const TextStyle(
-                        color: ZWarna.putih,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
+          Selector<PenyediaKeranjang, int>(
+            selector: (_, k) => k.totalItem,
+            builder: (context, totalItem, child) {
+              return Stack(
+                alignment: Alignment.center,
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.shopping_cart_outlined),
+                    tooltip: 'Keranjang Belanja',
+                    onPressed: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (ctx) => const KeranjangPage(),
+                        ),
+                      );
+                    },
                   ),
-                ),
-            ],
+                  if (totalItem > 0)
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: const BoxDecoration(
+                          color: ZWarna.galat,
+                          shape: BoxShape.circle,
+                        ),
+                        constraints:
+                            const BoxConstraints(minWidth: 16, minHeight: 16),
+                        child: Text(
+                          '$totalItem',
+                          style: const TextStyle(
+                            color: ZWarna.putih,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
         ],
       ),
@@ -221,44 +223,54 @@ class _KatalogPageState extends State<KatalogPage> {
           Container(
             color: ZWarna.permukaan,
             height: 46,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: _daftarKategori.length,
-              separatorBuilder: (ctx, i) => const SizedBox(width: 8),
-              itemBuilder: (ctx, i) {
-                final kat = _daftarKategori[i];
-                final bool terpilih =
-                    (katalog.kategoriDipilih == null && kat == 'Semua') ||
-                        katalog.kategoriDipilih == kat;
+            child: Selector<PenyediaKatalog, String?>(
+              selector: (_, k) => k.kategoriDipilih,
+              builder: (context, kategoriDipilih, _) {
+                return ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: _daftarKategori.length,
+                  separatorBuilder: (ctx, i) => const SizedBox(width: 8),
+                  itemBuilder: (ctx, i) {
+                    final kat = _daftarKategori[i];
+                    final bool terpilih =
+                        (kategoriDipilih == null && kat == 'Semua') ||
+                            kategoriDipilih == kat;
 
-                return ChoiceChip(
-                  label: Text(
-                    kat == 'Semua'
-                        ? kat
-                        : '${kat[0].toUpperCase()}${kat.substring(1)}',
-                  ),
-                  selected: terpilih,
-                  selectedColor: ZWarna.oranye,
-                  backgroundColor: ZWarna.permukaanTinggi,
-                  labelStyle: TextStyle(
-                    color: terpilih ? ZWarna.hitam : ZWarna.teksSekunder,
-                    fontSize: 12,
-                    fontWeight: terpilih ? FontWeight.bold : FontWeight.w500,
-                  ),
-                  side: BorderSide(
-                    color: terpilih ? ZWarna.oranye : ZWarna.batas,
-                  ),
-                  onSelected: (val) {
-                    katalog.aturKategori(kat == 'Semua' ? null : kat);
-                    katalog.muatData(ulang: true);
+                    return ChoiceChip(
+                      label: Text(
+                        kat == 'Semua'
+                            ? kat
+                            : '${kat[0].toUpperCase()}${kat.substring(1)}',
+                      ),
+                      selected: terpilih,
+                      selectedColor: ZWarna.oranye,
+                      backgroundColor: ZWarna.permukaanTinggi,
+                      labelStyle: TextStyle(
+                        color: terpilih ? ZWarna.hitam : ZWarna.teksSekunder,
+                        fontSize: 12,
+                        fontWeight: terpilih ? FontWeight.bold : FontWeight.w500,
+                      ),
+                      side: BorderSide(
+                        color: terpilih ? ZWarna.oranye : ZWarna.batas,
+                      ),
+                      onSelected: (val) {
+                        final katalog = context.read<PenyediaKatalog>();
+                        katalog.aturKategori(kat == 'Semua' ? null : kat);
+                        katalog.muatData(ulang: true);
+                      },
+                    );
                   },
                 );
               },
             ),
           ),
           const Divider(height: 1, thickness: 0.5, color: ZWarna.batas),
-          Expanded(child: _bangunKonten(katalog)),
+          Expanded(
+            child: Consumer<PenyediaKatalog>(
+              builder: (context, katalog, _) => _bangunKonten(katalog),
+            ),
+          ),
         ],
       ),
     );

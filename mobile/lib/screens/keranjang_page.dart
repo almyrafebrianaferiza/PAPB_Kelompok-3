@@ -79,13 +79,16 @@ class _KeranjangPageState extends State<KeranjangPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Keranjang Belanja')),
-      body: _bangunBadan(),
-      bottomNavigationBar: _bangunBarCheckout(),
+      body: Consumer<PenyediaKeranjang>(
+        builder: (context, penyedia, _) => _bangunBadan(penyedia),
+      ),
+      bottomNavigationBar: Consumer<PenyediaKeranjang>(
+        builder: (context, penyedia, _) => _bangunBarCheckout(penyedia) ?? const SizedBox.shrink(),
+      ),
     );
   }
 
-  Widget _bangunBadan() {
-    final penyedia = context.watch<PenyediaKeranjang>();
+  Widget _bangunBadan(PenyediaKeranjang penyedia) {
 
     if (penyedia.keadaan == KeadaanMuat.memuat) {
       return const Center(child: CircularProgressIndicator());
@@ -240,8 +243,7 @@ class _KeranjangPageState extends State<KeranjangPage> {
     );
   }
 
-  Widget? _bangunBarCheckout() {
-    final penyedia = context.watch<PenyediaKeranjang>();
+  Widget? _bangunBarCheckout(PenyediaKeranjang penyedia) {
     final keranjang = penyedia.keranjang;
 
     if (penyedia.keadaan != KeadaanMuat.berhasil || keranjang == null || keranjang.item.isEmpty) {
