@@ -1,21 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import '../enums/keadaan_muat.dart';
 import '../exceptions/galat_api.dart';
 import '../models/produk.dart';
-import '../services/layanan_api.dart';
+import '../providers/penyedia_katalog.dart';
+import '../providers/penyedia_keranjang.dart';
 import '../theme/zenvora_warna.dart';
 import '../widgets/penanda_habis.dart';
 import '../widgets/tampilan_galat.dart';
 
 class RincianProdukPage extends StatefulWidget {
   final int idProduk;
-  final LayananApi layananApi;
 
   const RincianProdukPage({
     super.key,
     required this.idProduk,
-    required this.layananApi,
   });
 
   @override
@@ -53,7 +53,7 @@ class _RincianProdukPageState extends State<RincianProdukPage> {
     });
 
     try {
-      final p = await widget.layananApi.rincianProduk(widget.idProduk);
+      final p = await context.read<PenyediaKatalog>().rincian(widget.idProduk);
       if (mounted) {
         setState(() {
           _produk = p;
@@ -81,12 +81,12 @@ class _RincianProdukPageState extends State<RincianProdukPage> {
     });
 
     try {
-      await widget.layananApi.tambahKeranjang(_produk!.id, _kuantitas);
+      await context.read<PenyediaKeranjang>().tambah(_produk!.id, _kuantitas);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-                '${_kuantitas}x ${_produk!.nama} berhasil ditambahkan ke keranjang.'),
+                '$_kuantitas x ${_produk!.nama} berhasil ditambahkan ke keranjang.'),
             backgroundColor: ZWarna.sukses,
             behavior: SnackBarBehavior.floating,
           ),

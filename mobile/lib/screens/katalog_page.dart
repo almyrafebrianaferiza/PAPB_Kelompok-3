@@ -1,11 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../enums/keadaan_muat.dart';
 import '../exceptions/galat_api.dart';
-import '../models/produk.dart';
-import '../services/layanan_api.dart';
+import '../providers/penyedia_katalog.dart';
+import '../providers/penyedia_keranjang.dart';
 import '../theme/zenvora_warna.dart';
 import '../widgets/kartu_produk.dart';
 import '../widgets/tampilan_galat.dart';
@@ -15,32 +16,16 @@ import 'keranjang_page.dart';
 import 'riwayat_pesanan_page.dart';
 
 class KatalogPage extends StatefulWidget {
-  final LayananApi layananApi;
-
-  const KatalogPage({super.key, required this.layananApi});
+  const KatalogPage({super.key});
 
   @override
   State<KatalogPage> createState() => _KatalogPageState();
 }
 
 class _KatalogPageState extends State<KatalogPage> {
-  KeadaanMuat _keadaan = KeadaanMuat.memuat;
-  GalatApi? _galat;
-  List<Produk> _daftarProduk = [];
-  int _halaman = 1;
-  bool _apakahMemuatLagi = false;
-  bool _adaHalamanBerikutnya = true;
-  // Nomor urut permintaan. Dipakai agar respons lama yang datang terlambat
-  // tidak menimpa hasil filter/pencarian yang lebih baru.
-  int _idPermintaan = 0;
-
-  String _pencarian = '';
-  String? _kategoriDipilih;
   Timer? _penundaPencarian;
   final TextEditingController _pengontrolCari = TextEditingController();
   final ScrollController _pengontrolGulir = ScrollController();
-
-  int _jumlahItemKeranjang = 0;
 
   final List<String> _daftarKategori = [
     'Semua',
@@ -51,7 +36,6 @@ class _KatalogPageState extends State<KatalogPage> {
     'tablet',
   ];
 
-  // Brand pilihan ditampilkan sebagai pintasan pencarian.
   final List<Map<String, dynamic>> _daftarBrand = [
     {
       'nama': 'Samsung',
@@ -83,8 +67,9 @@ class _KatalogPageState extends State<KatalogPage> {
   @override
   void initState() {
     super.initState();
-    _muatData(ulang: true);
-    _muatJumlahKeranjang();
+    final katalog = context.read<PenyediaKatalog>();
+    katalog.muatData(ulang: true);
+    context.read<PenyediaKeranjang>().muatDiam();
     _pengontrolGulir.addListener(_padaGulir);
   }
 
@@ -98,100 +83,14 @@ class _KatalogPageState extends State<KatalogPage> {
 
   void _padaGulir() {
     if (!_pengontrolGulir.hasClients) return;
+    final katalog = context.read<PenyediaKatalog>();
 
     if (_pengontrolGulir.position.pixels >=
             _pengontrolGulir.position.maxScrollExtent - 200 &&
-        !_apakahMemuatLagi &&
-        _adaHalamanBerikutnya &&
-        _keadaan == KeadaanMuat.berhasil) {
-      _muatHalamanBerikutnya();
-    }
-  }
-
-  Future<void> _muatJumlahKeranjang() async {
-    try {
-      final keranjang = await widget.layananApi.ambilKeranjang();
-      if (mounted) {
-        setState(() {
-          _jumlahItemKeranjang = keranjang.totalJumlah;
-        });
-      }
-    } on GalatApi catch (_) {
-      // Lencana keranjang bersifat pelengkap. Bila gagal dimuat, angka lama
-      // dikosongkan agar tidak menampilkan jumlah yang sudah tidak akurat.
-      if (mounted) {
-        setState(() {
-          _jumlahItemKeranjang = 0;
-        });
-      }
-    }
-  }
-
-  Future<void> _muatData({bool ulang = false}) async {
-    final idPermintaan = ++_idPermintaan;
-
-    if (ulang) {
-      setState(() {
-        _keadaan = KeadaanMuat.memuat;
-        _halaman = 1;
-        _apakahMemuatLagi = false;
-        _daftarProduk.clear();
-        _galat = null;
-      });
-    }
-
-    try {
-      final respon = await widget.layananApi.daftarProduk(
-        kategori: _kategoriDipilih,
-        cari: _pencarian.isEmpty ? null : _pencarian,
-        halaman: _halaman,
-        perHalaman: 10,
-      );
-
-      if (!mounted || idPermintaan != _idPermintaan) return;
-      setState(() {
-        _daftarProduk = respon;
-        _adaHalamanBerikutnya = respon.length >= 10;
-        _keadaan = respon.isEmpty ? KeadaanMuat.kosong : KeadaanMuat.berhasil;
-      });
-    } on GalatApi catch (e) {
-      if (!mounted || idPermintaan != _idPermintaan) return;
-      setState(() {
-        _galat = e;
-        _keadaan = KeadaanMuat.galat;
-      });
-    }
-  }
-
-  Future<void> _muatHalamanBerikutnya() async {
-    if (_apakahMemuatLagi || !_adaHalamanBerikutnya) return;
-
-    final idPermintaan = _idPermintaan;
-    setState(() {
-      _apakahMemuatLagi = true;
-    });
-
-    final halamanBaru = _halaman + 1;
-    try {
-      final respon = await widget.layananApi.daftarProduk(
-        kategori: _kategoriDipilih,
-        cari: _pencarian.isEmpty ? null : _pencarian,
-        halaman: halamanBaru,
-        perHalaman: 10,
-      );
-
-      if (!mounted || idPermintaan != _idPermintaan) return;
-      setState(() {
-        _halaman = halamanBaru;
-        _daftarProduk.addAll(respon);
-        _adaHalamanBerikutnya = respon.length >= 10;
-        _apakahMemuatLagi = false;
-      });
-    } on GalatApi catch (_) {
-      if (!mounted || idPermintaan != _idPermintaan) return;
-      setState(() {
-        _apakahMemuatLagi = false;
-      });
+        !katalog.apakahMemuatLagi &&
+        katalog.adaHalamanBerikutnya &&
+        katalog.keadaan == KeadaanMuat.berhasil) {
+      katalog.muatHalamanBerikutnya();
     }
   }
 
@@ -199,10 +98,9 @@ class _KatalogPageState extends State<KatalogPage> {
     _penundaPencarian?.cancel();
     _penundaPencarian = Timer(const Duration(milliseconds: 400), () {
       if (!mounted) return;
-      setState(() {
-        _pencarian = nilai.trim();
-      });
-      _muatData(ulang: true);
+      final katalog = context.read<PenyediaKatalog>();
+      katalog.aturPencarian(nilai);
+      katalog.muatData(ulang: true);
     });
   }
 
@@ -214,6 +112,9 @@ class _KatalogPageState extends State<KatalogPage> {
 
   @override
   Widget build(BuildContext context) {
+    final keranjang = context.watch<PenyediaKeranjang>();
+    final katalog = context.watch<PenyediaKatalog>();
+
     return Scaffold(
       appBar: AppBar(
         title: Row(
@@ -234,8 +135,7 @@ class _KatalogPageState extends State<KatalogPage> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (ctx) =>
-                      RiwayatPesananPage(layananApi: widget.layananApi),
+                  builder: (ctx) => const RiwayatPesananPage(),
                 ),
               );
             },
@@ -250,14 +150,12 @@ class _KatalogPageState extends State<KatalogPage> {
                   await Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (ctx) =>
-                          KeranjangPage(layananApi: widget.layananApi),
+                      builder: (ctx) => const KeranjangPage(),
                     ),
                   );
-                  _muatJumlahKeranjang();
                 },
               ),
-              if (_jumlahItemKeranjang > 0)
+              if (keranjang.totalItem > 0)
                 Positioned(
                   top: 8,
                   right: 8,
@@ -270,7 +168,7 @@ class _KatalogPageState extends State<KatalogPage> {
                     constraints:
                         const BoxConstraints(minWidth: 16, minHeight: 16),
                     child: Text(
-                      '$_jumlahItemKeranjang',
+                      '${keranjang.totalItem}',
                       style: const TextStyle(
                         color: ZWarna.putih,
                         fontSize: 10,
@@ -331,8 +229,8 @@ class _KatalogPageState extends State<KatalogPage> {
               itemBuilder: (ctx, i) {
                 final kat = _daftarKategori[i];
                 final bool terpilih =
-                    (_kategoriDipilih == null && kat == 'Semua') ||
-                        _kategoriDipilih == kat;
+                    (katalog.kategoriDipilih == null && kat == 'Semua') ||
+                        katalog.kategoriDipilih == kat;
 
                 return ChoiceChip(
                   label: Text(
@@ -352,17 +250,15 @@ class _KatalogPageState extends State<KatalogPage> {
                     color: terpilih ? ZWarna.oranye : ZWarna.batas,
                   ),
                   onSelected: (val) {
-                    setState(() {
-                      _kategoriDipilih = kat == 'Semua' ? null : kat;
-                    });
-                    _muatData(ulang: true);
+                    katalog.aturKategori(kat == 'Semua' ? null : kat);
+                    katalog.muatData(ulang: true);
                   },
                 );
               },
             ),
           ),
           const Divider(height: 1, thickness: 0.5, color: ZWarna.batas),
-          Expanded(child: _bangunKonten()),
+          Expanded(child: _bangunKonten(katalog)),
         ],
       ),
     );
@@ -704,16 +600,15 @@ class _KatalogPageState extends State<KatalogPage> {
     );
   }
 
-  // Banner dan brand tetap ditampilkan walaupun API sedang loading,
-  // gagal merespons, atau belum memiliki produk.
-  Widget _bangunKonten() {
+  Widget _bangunKonten(PenyediaKatalog katalog) {
     final bool tampilkanBeranda =
-        _pencarian.isEmpty && _kategoriDipilih == null;
+        katalog.pencarian.isEmpty && katalog.kategoriDipilih == null;
 
     return RefreshIndicator(
       onRefresh: () async {
-        await _muatData(ulang: true);
-        await _muatJumlahKeranjang();
+        final penyediaKeranjang = context.read<PenyediaKeranjang>();
+        await katalog.muatData(ulang: true);
+        await penyediaKeranjang.muatDiam();
       },
       color: ZWarna.oranye,
       child: CustomScrollView(
@@ -740,30 +635,29 @@ class _KatalogPageState extends State<KatalogPage> {
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
                 child: _judulBagian(
                   'Hasil Produk',
-                  '${_daftarProduk.length} produk ditampilkan',
+                  '${katalog.daftarProduk.length} produk ditampilkan',
                 ),
               ),
             ),
 
-          // Kondisi loading, error, dan kosong ditampilkan di bawah banner.
-          if (_keadaan == KeadaanMuat.memuat && _daftarProduk.isEmpty)
+          if (katalog.keadaan == KeadaanMuat.memuat && katalog.daftarProduk.isEmpty)
             const SliverFillRemaining(
               hasScrollBody: false,
               child: Center(
                 child: CircularProgressIndicator(color: ZWarna.oranye),
               ),
             )
-          else if (_keadaan == KeadaanMuat.galat && _daftarProduk.isEmpty)
+          else if (katalog.keadaan == KeadaanMuat.galat && katalog.daftarProduk.isEmpty)
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                 child: TampilanGalat(
-                  galat: _galat ?? ServerException('Terjadi kesalahan sistem'),
-                  saatCobaLagi: () => _muatData(ulang: true),
+                  galat: katalog.galat ?? ServerException('Terjadi kesalahan sistem'),
+                  saatCobaLagi: () => katalog.muatData(ulang: true),
                 ),
               ),
             )
-          else if (_daftarProduk.isEmpty)
+          else if (katalog.daftarProduk.isEmpty)
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -775,11 +669,9 @@ class _KatalogPageState extends State<KatalogPage> {
                   teksTombolAksi: 'Reset Filter',
                   saatTombolDitekan: () {
                     _pengontrolCari.clear();
-                    setState(() {
-                      _pencarian = '';
-                      _kategoriDipilih = null;
-                    });
-                    _muatData(ulang: true);
+                    katalog.aturPencarian('');
+                    katalog.aturKategori(null);
+                    katalog.muatData(ulang: true);
                   },
                 ),
               ),
@@ -796,7 +688,7 @@ class _KatalogPageState extends State<KatalogPage> {
                 ),
                 delegate: SliverChildBuilderDelegate(
                   (ctx, i) {
-                    if (i >= _daftarProduk.length) {
+                    if (i >= katalog.daftarProduk.length) {
                       return const Center(
                         child: Padding(
                           padding: EdgeInsets.all(16),
@@ -808,7 +700,7 @@ class _KatalogPageState extends State<KatalogPage> {
                       );
                     }
 
-                    final prod = _daftarProduk[i];
+                    final prod = katalog.daftarProduk[i];
                     return KartuProduk(
                       produk: prod,
                       saatDiketuk: () async {
@@ -817,16 +709,14 @@ class _KatalogPageState extends State<KatalogPage> {
                           MaterialPageRoute(
                             builder: (c) => RincianProdukPage(
                               idProduk: prod.id,
-                              layananApi: widget.layananApi,
                             ),
                           ),
                         );
-                        _muatJumlahKeranjang();
                       },
                     );
                   },
                   childCount:
-                      _daftarProduk.length + (_apakahMemuatLagi ? 2 : 0),
+                      katalog.daftarProduk.length + (katalog.apakahMemuatLagi ? 2 : 0),
                 ),
               ),
             ),

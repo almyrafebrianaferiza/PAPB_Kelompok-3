@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'providers/penyedia_katalog.dart';
+import 'providers/penyedia_keranjang.dart';
+import 'providers/penyedia_pesanan.dart';
+import 'providers/penyedia_checkout.dart';
 import 'services/layanan_api.dart';
 import 'screens/katalog_page.dart';
 import 'theme/zenvora_warna.dart';
@@ -6,13 +11,21 @@ import 'theme/zenvora_warna.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   final layananApi = LayananApi();
-  runApp(AplikasiZenvora(layananApi: layananApi));
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => PenyediaKeranjang(layananApi)),
+        ChangeNotifierProvider(create: (_) => PenyediaKatalog(layananApi)),
+        ChangeNotifierProvider(create: (_) => PenyediaPesanan(layananApi)),
+        ChangeNotifierProvider(create: (_) => PenyediaCheckout(layananApi)),
+      ],
+      child: const AplikasiZenvora(),
+    ),
+  );
 }
 
 class AplikasiZenvora extends StatelessWidget {
-  final LayananApi layananApi;
-
-  const AplikasiZenvora({super.key, required this.layananApi});
+  const AplikasiZenvora({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -118,7 +131,7 @@ class AplikasiZenvora extends StatelessWidget {
           color: ZWarna.oranye,
         ),
       ),
-      home: KatalogPage(layananApi: layananApi),
+      home: const KatalogPage(),
     );
   }
 }

@@ -6,9 +6,14 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 import 'package:zenvora_mobile/exceptions/galat_api.dart';
 import 'package:zenvora_mobile/models/keranjang.dart';
 import 'package:zenvora_mobile/models/produk.dart';
+import 'package:zenvora_mobile/providers/penyedia_katalog.dart';
+import 'package:zenvora_mobile/providers/penyedia_keranjang.dart';
+import 'package:zenvora_mobile/providers/penyedia_pesanan.dart';
+import 'package:zenvora_mobile/providers/penyedia_checkout.dart';
 import 'package:zenvora_mobile/screens/katalog_page.dart';
 import 'package:zenvora_mobile/services/layanan_api.dart';
 
@@ -56,7 +61,17 @@ Future<void> _bukaKatalog(WidgetTester tester, LayananApi api) async {
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
-  await tester.pumpWidget(MaterialApp(home: KatalogPage(layananApi: api)));
+  await tester.pumpWidget(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => PenyediaKeranjang(api)),
+        ChangeNotifierProvider(create: (_) => PenyediaKatalog(api)),
+        ChangeNotifierProvider(create: (_) => PenyediaPesanan(api)),
+        ChangeNotifierProvider(create: (_) => PenyediaCheckout(api)),
+      ],
+      child: const MaterialApp(home: KatalogPage()),
+    ),
+  );
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 50));
 }

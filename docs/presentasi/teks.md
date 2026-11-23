@@ -67,25 +67,45 @@
 >
 > Perhatikan tiga hal. **Pertama**, ada dua token statis: token **pembeli** untuk alur belanja, dan token **admin** yang hanya berlaku untuk mutasi produk. **Kedua**, kode status dipakai konsisten: `401` token tidak dikenal, `403` token sah tapi tidak berhak, `404` data tidak ada, `409` bentrok stok atau transisi status, dan `422` validasi. **Ketiga**, checkout wajib mengirim header `X-Kunci-Idempoten` supaya klik ganda tidak membuat dua pesanan."
 
-### 2.2 Tunjukkan Swagger
+### 2.2 Tunjukkan Swagger (± 80 detik)
 
-**Lakukan:** pindah ke editor.swagger.io yang sudah terimpor.
-
-**Ucapkan:**
-
-> "Kontrak tadi saya konversi menjadi spesifikasi **OpenAPI 3.0**, sehingga bisa diuji langsung di Swagger. Ada 15 operasi, tiga kelompok token, dan semua contoh respons."
-
-**Lakukan:** klik **Authorize** → isi `zenvora-dev-token-2026` → Authorize → Close. Buka `POST /api/produk` → **Try it out** → **Execute**. Hasil harus **403**.
+**Lakukan:** pindah ke editor.swagger.io yang sudah terimpor `docs\postman\openapi.json`.
 
 **Ucapkan:**
 
-> "Saya coba tambah produk memakai token pembeli. Hasilnya `403` dengan pesan 'Mutasi produk hanya dapat dilakukan dengan token admin'. Ini **bukan bug** — ini pagar keamanan yang memang kami uji otomatis."
+> "Kontrak tadi saya konversi menjadi spesifikasi **OpenAPI 3.0**. Panel kiri adalah file spesifikasinya dalam YAML; panel kanan adalah dokumentasi interaktif yang dirender dari file yang sama. Jadi dokumen dan alat uji tidak bisa berbeda — keduanya satu sumber."
 
-**Lakukan:** klik **Authorize** → ganti ke `zenvora-dev-admin-token-2026` → Execute lagi → **201**.
+**Ucapkan (sambil menunjuk panel kanan):**
+
+> "Perhatikan susunan tiap endpoint. Ada **method dan path**, ringkasan fungsi, **parameter** yang boleh dikirim, **body** untuk POST/PUT, dan daftar **respons** yang mungkin: `200`, `401`, `403`, `404`, `409`, `422`. Setiap respons punya contoh bentuk aslinya. Artinya orang yang baru bergabung cukup membaca halaman ini untuk tahu cara memanggil API tanpa membuka kode."
+
+**Lakukan:** klik **Authorize** → isi `zenvora-dev-token-2026` → Authorize → Close. Buka `GET /api/produk` → **Try it out** → isi `kategori = gadget`, `per_halaman = 10`, sisanya biarkan → **Execute**.
 
 **Ucapkan:**
 
-> "Dengan token admin, produk berhasil dibuat. Satu token, dua hak akses berbeda — dan ini terbukti di depan Bapak/Ibu."
+> "Saya coba baca katalog dengan token pembeli. Hasilnya `200` dengan pembungkus `status`, `code`, `message`, dan `data`. Di dalam `data` ada produk, varian, dan `gambar_url`. Perhatikan `message` dan `data` di sini berasal dari server sungguhan, bukan contoh statis."
+
+**Ucapkan (opsional, tunjuk bagian Responses):**
+
+> "Kalau saya buka tab respons `422`, terlihat bentuk galat validasi: ada `errors` per kolom. Ini yang dipakai aplikasi mobile untuk menaruh pesan di bawah kolom yang salah."
+
+**Lakukan:** buka `POST /api/produk` → **Try it out** → **Execute** (token masih pembeli). Hasil harus **403**.
+
+**Ucapkan:**
+
+> "Sekarang saya coba tambah produk memakai token pembeli. Hasilnya `403` dengan pesan 'Mutasi produk hanya dapat dilakukan dengan token admin'. Ini **bukan bug** — ini pagar keamanan yang memang kami uji otomatis."
+
+**Lakukan:** klik **Authorize** → ganti ke `zenvora-dev-admin-token-2026` → Authorize → Close → Execute lagi → **201**.
+
+**Ucapkan:**
+
+> "Dengan token admin, produk berhasil dibuat dengan kode `201`, artinya sumber daya baru terbentuk. Bandingkan dengan `GET` tadi yang memakai `200`. Satu token, dua hak akses berbeda — dan ini terbukti di depan Bapak/Ibu."
+
+**Ucapkan (menutup bagian Swagger):**
+
+> "Satu catatan pemakaian: Swagger hanya menyimpan **satu** token bearer pada satu waktu. Karena itu saat berpindah dari pembeli ke admin, saya membuka **Authorize** lagi dan mengganti nilainya. Ini bukan kekurangan API, hanya perilaku alat ujinya."
+
+*Catatan: kalau waktu mepet, cukup lakukan `GET /api/produk` (200) dan `POST /api/produk` pembeli (403) — dua bukti ini sudah mewakili dokumentasi dan keamanan.*
 
 ### 2.3 Rute gambar
 

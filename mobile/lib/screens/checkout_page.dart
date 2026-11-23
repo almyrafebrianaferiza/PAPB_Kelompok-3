@@ -2,20 +2,20 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import '../enums/keadaan_muat.dart';
 import '../exceptions/galat_api.dart';
-import '../models/keranjang.dart';
 import '../models/kurir.dart';
 import '../models/metode_pembayaran.dart';
-import '../services/layanan_api.dart';
+import '../providers/penyedia_checkout.dart';
+import '../providers/penyedia_keranjang.dart';
+import '../providers/penyedia_pesanan.dart';
 import '../theme/zenvora_warna.dart';
 import '../widgets/tampilan_galat.dart';
 import 'rincian_pesanan_page.dart';
 
 class CheckoutPage extends StatefulWidget {
-  final LayananApi layananApi;
-
-  const CheckoutPage({super.key, required this.layananApi});
+  const CheckoutPage({super.key});
 
   @override
   State<CheckoutPage> createState() => _CheckoutPageState();
@@ -27,12 +27,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
   KeadaanMuat _keadaan = KeadaanMuat.memuat;
   GalatApi? _galat;
 
-  Keranjang? _keranjang;
-  List<Kurir> _daftarKurir = [];
-  List<MetodePembayaran> _daftarMetode = [];
-  List<Map<String, dynamic>> _daftarKota = [];
   int? _idKotaTerpilih;
-
   Kurir? _kurirTerpilih;
   MetodePembayaran? _metodeTerpilih;
 
@@ -47,6 +42,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
   Map<String, String> _galatServer = {};
 
   Future<void> _deteksiLokasiOtomatis() async {
+    final penyediaCheckout = context.read<PenyediaCheckout>();
     setState(() => _sedangDeteksiLokasi = true);
     try {
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
@@ -99,7 +95,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
         ),
       );
 
-      final alamatDitemukan = await widget.layananApi.geocodingBalik(
+      final alamatDitemukan = await penyediaCheckout.api.geocodingBalik(
         position.latitude,
         position.longitude,
       );
@@ -107,7 +103,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
       if (mounted) {
         int? kotaCocok;
         final alamatKecil = alamatDitemukan.toLowerCase();
-        for (final k in _daftarKota) {
+        for (final k in penyediaCheckout.daftarKota) {
           final namaKota = (k['city_name'] ?? '').toString().toLowerCase();
           if (namaKota.isNotEmpty && alamatKecil.contains(namaKota)) {
             kotaCocok = (k['city_id'] as num?)?.toInt();
@@ -155,15 +151,10 @@ class _CheckoutPageState extends State<CheckoutPage> {
       _idKotaTerpilih = kotaId;
       _kunciDiubahIsi();
     });
-    try {
-      final kurir = await widget.layananApi.ambilKurir(kotaId: kotaId);
-      if (mounted) {
-        setState(() {
-          _daftarKurir = kurir;
-          if (kurir.isNotEmpty) _kurirTerpilih = kurir.first;
-        });
-      }
-    } catch (_) {}
+    final kurir = await context.read<PenyediaCheckout>().muatKurirKota(kotaId);
+    if (mounted && kurir.isNotEmpty) {
+      setState(() => _kurirTerpilih = kurir.first);
+    }
   }
 
   @override
@@ -201,20 +192,18 @@ class _CheckoutPageState extends State<CheckoutPage> {
     });
 
     try {
-      final keranjang = await widget.layananApi.ambilKeranjang();
-      final kurir = await widget.layananApi.ambilKurir();
-      final metode = await widget.layananApi.ambilMetodePembayaran();
-      List<Map<String, dynamic>> kota = [];
-      try {
-        kota = await widget.layananApi.ambilDaftarKota();
-      } catch (_) {}
+      final penyediaKeranjang = context.read<PenyediaKeranjang>();
+      final penyediaCheckout = context.read<PenyediaCheckout>();
+
+      await Future.wait([
+        penyediaKeranjang.muat(),
+        penyediaCheckout.muatOpsi(),
+      ]);
 
       if (mounted) {
+        final kurir = penyediaCheckout.daftarKurir;
+        final metode = penyediaCheckout.daftarMetode;
         setState(() {
-          _keranjang = keranjang;
-          _daftarKurir = kurir;
-          _daftarMetode = metode;
-          _daftarKota = kota;
           if (kurir.isNotEmpty) _kurirTerpilih = kurir.first;
           if (metode.isNotEmpty) _metodeTerpilih = metode.first;
           _keadaan = KeadaanMuat.berhasil;
@@ -231,8 +220,10 @@ class _CheckoutPageState extends State<CheckoutPage> {
   }
 
   int get _ongkirEstimasi => _kurirTerpilih?.ongkir ?? 0;
-  int get _totalEstimasi =>
-      _kurirTerpilih?.totalEstimasi ?? (_keranjang?.subtotal ?? 0);
+  int get _totalEstimasi {
+    final keranjang = context.read<PenyediaKeranjang>().keranjang;
+    return _kurirTerpilih?.totalEstimasi ?? (keranjang?.subtotal ?? 0);
+  }
 
   Future<void> _lakukanCheckout() async {
     if (_galatServer.isNotEmpty) {
@@ -255,7 +246,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
     });
 
     try {
-      final respon = await widget.layananApi.checkout(
+      final penyediaCheckout = context.read<PenyediaCheckout>();
+      final respon = await penyediaCheckout.api.checkout(
         kunciIdempoten: _kunciIdempoten!,
         kurirId: _kurirTerpilih!.id,
         metodePembayaranId: _metodeTerpilih!.id,
@@ -265,6 +257,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
       if (mounted) {
         _kunciIdempoten = null;
+        context.read<PenyediaKeranjang>().bersihkan();
+        context.read<PenyediaPesanan>().invalidasi();
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Pesanan berhasil dibuat: ${respon.nomorPesanan}'),
@@ -277,7 +272,6 @@ class _CheckoutPageState extends State<CheckoutPage> {
           MaterialPageRoute(
             builder: (ctx) => RincianPesananPage(
               idPesanan: respon.id,
-              layananApi: widget.layananApi,
             ),
           ),
         );
@@ -362,6 +356,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
       );
     }
 
+    final keranjang = context.watch<PenyediaKeranjang>().keranjang;
+    final penyediaCheckout = context.watch<PenyediaCheckout>();
+
     return Form(
       key: _kunciForm,
       child: SingleChildScrollView(
@@ -411,7 +408,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                       errorText: _galatServer['alamat_penerima'],
                     ),
                   ),
-                  if (_daftarKota.isNotEmpty) ...[
+                  if (penyediaCheckout.daftarKota.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     DropdownButtonFormField<int>(
                       initialValue: _idKotaTerpilih,
@@ -426,7 +423,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                         style: TextStyle(color: ZWarna.teksSamar, fontSize: 13),
                       ),
                       dropdownColor: ZWarna.permukaanTinggi,
-                      items: _daftarKota.map((k) {
+                      items: penyediaCheckout.daftarKota.map((k) {
                         return DropdownMenuItem<int>(
                           value: (k['city_id'] as num).toInt(),
                           child: Text(
@@ -455,7 +452,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   setState(() => _kurirTerpilih = val);
                 },
                 child: Column(
-                  children: _daftarKurir.map((k) {
+                  children: penyediaCheckout.daftarKurir.map((k) {
                     return RadioListTile<Kurir>(
                       value: k,
                       title: Text(k.nama,
@@ -487,7 +484,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   setState(() => _metodeTerpilih = val);
                 },
                 child: Column(
-                  children: _daftarMetode.map((m) {
+                  children: penyediaCheckout.daftarMetode.map((m) {
                     return RadioListTile<MetodePembayaran>(
                       value: m,
                       title: Text(m.nama,
@@ -511,8 +508,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
               judul: '4. Ringkasan Transaksi',
               anak: Column(
                 children: [
-                  if (_keranjang != null)
-                    for (final item in _keranjang!.item)
+                  if (keranjang != null)
+                    for (final item in keranjang.item)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 10),
                         child: Row(
@@ -557,8 +554,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
                         ),
                       ),
                   _barisRincian(
-                    'Total Produk (${_keranjang?.totalJumlah ?? 0} item)',
-                    _formatRupiah(_keranjang?.subtotal ?? 0),
+                    'Total Produk (${keranjang?.totalJumlah ?? 0} item)',
+                    _formatRupiah(keranjang?.subtotal ?? 0),
                   ),
                   const SizedBox(height: 6),
                   _barisRincian(

@@ -1,20 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import '../enums/keadaan_muat.dart';
 import '../exceptions/galat_api.dart';
 import '../models/rincian_pesanan.dart';
-import '../services/layanan_api.dart';
+import '../providers/penyedia_pesanan.dart';
 import '../widgets/tampilan_galat.dart';
 import '../theme/zenvora_warna.dart';
 
 class RincianPesananPage extends StatefulWidget {
   final int idPesanan;
-  final LayananApi layananApi;
 
   const RincianPesananPage({
     super.key,
     required this.idPesanan,
-    required this.layananApi,
   });
 
   @override
@@ -40,7 +39,7 @@ class _RincianPesananPageState extends State<RincianPesananPage> {
     });
 
     try {
-      final p = await widget.layananApi.rincianPesanan(widget.idPesanan);
+      final p = await context.read<PenyediaPesanan>().rincian(widget.idPesanan);
       if (mounted) {
         setState(() {
           _pesanan = p;
@@ -71,7 +70,8 @@ class _RincianPesananPageState extends State<RincianPesananPage> {
     setState(() => _sedangMengonfirmasi = true);
 
     try {
-      final pesanan = await widget.layananApi.ubahStatusPesanan(
+      final penyedia = context.read<PenyediaPesanan>();
+      final pesanan = await penyedia.ubahStatus(
         _pesanan!.id,
         'menunggu_konfirmasi',
       );
@@ -173,7 +173,10 @@ class _RincianPesananPageState extends State<RincianPesananPage> {
     final p = _pesanan!;
 
     return RefreshIndicator(
-      onRefresh: _muatRincian,
+      onRefresh: () async {
+        context.read<PenyediaPesanan>().hapusCache(widget.idPesanan);
+        await _muatRincian();
+      },
       color: ZWarna.oranye,
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(16),

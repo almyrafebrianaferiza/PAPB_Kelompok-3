@@ -1,56 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import '../enums/keadaan_muat.dart';
 import '../exceptions/galat_api.dart';
-import '../models/ringkasan_pesanan.dart';
-import '../services/layanan_api.dart';
+import '../providers/penyedia_pesanan.dart';
 import '../widgets/tampilan_galat.dart';
 import '../widgets/tampilan_kosong.dart';
 import '../theme/zenvora_warna.dart';
 import 'rincian_pesanan_page.dart';
 
 class RiwayatPesananPage extends StatefulWidget {
-  final LayananApi layananApi;
-
-  const RiwayatPesananPage({super.key, required this.layananApi});
+  const RiwayatPesananPage({super.key});
 
   @override
   State<RiwayatPesananPage> createState() => _RiwayatPesananPageState();
 }
 
 class _RiwayatPesananPageState extends State<RiwayatPesananPage> {
-  KeadaanMuat _keadaan = KeadaanMuat.memuat;
-  GalatApi? _galat;
-  List<RingkasanPesanan> _daftarPesanan = [];
-
   @override
   void initState() {
     super.initState();
-    _muatRiwayat();
-  }
-
-  Future<void> _muatRiwayat() async {
-    setState(() {
-      _keadaan = KeadaanMuat.memuat;
-      _galat = null;
-    });
-
-    try {
-      final daftar = await widget.layananApi.riwayatPesanan();
-      if (mounted) {
-        setState(() {
-          _daftarPesanan = daftar;
-          _keadaan = KeadaanMuat.berhasil;
-        });
-      }
-    } on GalatApi catch (e) {
-      if (mounted) {
-        setState(() {
-          _galat = e;
-          _keadaan = KeadaanMuat.galat;
-        });
-      }
-    }
+    context.read<PenyediaPesanan>().muat();
   }
 
   String _formatRupiah(num nominal) {
@@ -112,18 +82,20 @@ class _RiwayatPesananPageState extends State<RiwayatPesananPage> {
   }
 
   Widget _bangunBadan() {
-    if (_keadaan == KeadaanMuat.memuat) {
+    final penyedia = context.watch<PenyediaPesanan>();
+
+    if (penyedia.keadaan == KeadaanMuat.memuat) {
       return const Center(child: CircularProgressIndicator(color: ZWarna.oranye));
     }
 
-    if (_keadaan == KeadaanMuat.galat) {
+    if (penyedia.keadaan == KeadaanMuat.galat) {
       return TampilanGalat(
-        galat: _galat ?? ServerException('Gagal memuat riwayat pesanan'),
-        saatCobaLagi: _muatRiwayat,
+        galat: penyedia.galat ?? ServerException('Gagal memuat riwayat pesanan'),
+        saatCobaLagi: () => penyedia.muat(),
       );
     }
 
-    if (_daftarPesanan.isEmpty) {
+    if (penyedia.daftar.isEmpty) {
       return TampilanKosong(
         ikon: Icons.receipt_long_outlined,
         judul: 'Belum Ada Pesanan',
@@ -134,14 +106,14 @@ class _RiwayatPesananPageState extends State<RiwayatPesananPage> {
     }
 
     return RefreshIndicator(
-      onRefresh: _muatRiwayat,
+      onRefresh: () => penyedia.muat(),
       color: ZWarna.oranye,
       child: ListView.separated(
         padding: const EdgeInsets.all(16),
-        itemCount: _daftarPesanan.length,
+        itemCount: penyedia.daftar.length,
         separatorBuilder: (ctx, i) => const SizedBox(height: 12),
         itemBuilder: (ctx, i) {
-          final p = _daftarPesanan[i];
+          final p = penyedia.daftar[i];
           final warna = _warnaStatus(p.status);
 
           return Card(
@@ -155,11 +127,9 @@ class _RiwayatPesananPageState extends State<RiwayatPesananPage> {
                   MaterialPageRoute(
                     builder: (c) => RincianPesananPage(
                       idPesanan: p.id,
-                      layananApi: widget.layananApi,
                     ),
                   ),
                 );
-                _muatRiwayat();
               },
               child: Padding(
                 padding: const EdgeInsets.all(14),

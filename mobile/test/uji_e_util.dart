@@ -6,11 +6,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import 'package:zenvora_mobile/config/konfigurasi.dart';
 import 'package:zenvora_mobile/exceptions/galat_api.dart';
 import 'package:zenvora_mobile/main.dart';
 import 'package:zenvora_mobile/models/keranjang.dart';
 import 'package:zenvora_mobile/models/produk.dart';
+import 'package:zenvora_mobile/providers/penyedia_katalog.dart';
+import 'package:zenvora_mobile/providers/penyedia_keranjang.dart';
+import 'package:zenvora_mobile/providers/penyedia_pesanan.dart';
+import 'package:zenvora_mobile/providers/penyedia_checkout.dart';
 import 'package:zenvora_mobile/services/layanan_api.dart';
 
 /// Gagalkan tes bila ada exception tertunda, dengan keterangan tahapnya.
@@ -79,7 +84,18 @@ Future<Produk> ubahProdukAdmin(int id, Map<String, dynamic> body) async {
 
 /// Bangun aplikasi dari main() (jalur produksi).
 Future<void> pumpAplikasi(WidgetTester tester) async {
-  await tester.pumpWidget(AplikasiZenvora(layananApi: LayananApi()));
+  final layananApi = LayananApi();
+  await tester.pumpWidget(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => PenyediaKeranjang(layananApi)),
+        ChangeNotifierProvider(create: (_) => PenyediaKatalog(layananApi)),
+        ChangeNotifierProvider(create: (_) => PenyediaPesanan(layananApi)),
+        ChangeNotifierProvider(create: (_) => PenyediaCheckout(layananApi)),
+      ],
+      child: const AplikasiZenvora(),
+    ),
+  );
   await tester.pump();
 }
 
