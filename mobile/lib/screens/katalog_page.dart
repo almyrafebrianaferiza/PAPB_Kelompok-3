@@ -6,18 +6,25 @@ import '../enums/keadaan_muat.dart';
 import '../exceptions/galat_api.dart';
 import '../models/produk.dart';
 import '../services/layanan_api.dart';
+import '../services/layanan_favorit.dart';
 import '../theme/zenvora_warna.dart';
 import '../widgets/kartu_produk.dart';
 import '../widgets/tampilan_galat.dart';
 import '../widgets/tampilan_kosong.dart';
 import 'rincian_produk_page.dart';
 import 'keranjang_page.dart';
+import 'halaman_favorit.dart';
 import 'riwayat_pesanan_page.dart';
 
 class KatalogPage extends StatefulWidget {
   final LayananApi layananApi;
+  final LayananFavorit layananFavorit;
 
-  const KatalogPage({super.key, required this.layananApi});
+  const KatalogPage({
+    super.key,
+    required this.layananApi,
+    this.layananFavorit = const LayananFavorit(),
+  });
 
   @override
   State<KatalogPage> createState() => _KatalogPageState();
@@ -41,6 +48,8 @@ class _KatalogPageState extends State<KatalogPage> {
   final ScrollController _pengontrolGulir = ScrollController();
 
   int _jumlahItemKeranjang = 0;
+  Set<int> _produkFavorit = {};
+  bool _sedangMenyimpanFavorit = false;
 
   final List<String> _daftarKategori = [
     'Semua',
@@ -85,6 +94,7 @@ class _KatalogPageState extends State<KatalogPage> {
     super.initState();
     _muatData(ulang: true);
     _muatJumlahKeranjang();
+    _muatFavorit();
     _pengontrolGulir.addListener(_padaGulir);
   }
 
@@ -122,6 +132,62 @@ class _KatalogPageState extends State<KatalogPage> {
       if (mounted) {
         setState(() {
           _jumlahItemKeranjang = 0;
+        });
+      }
+    }
+  }
+
+  Future<void> _muatFavorit() async {
+    try {
+      final favorit = await widget.layananFavorit.ambilFavorit();
+      if (mounted) {
+        setState(() {
+          _produkFavorit = favorit;
+        });
+      }
+    } on Exception catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Favorit gagal dimuat: $e'),
+            backgroundColor: ZWarna.galat,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _ubahFavorit(int idProduk) async {
+    if (_sedangMenyimpanFavorit) return;
+    final disukai = !_produkFavorit.contains(idProduk);
+    setState(() {
+      _sedangMenyimpanFavorit = true;
+    });
+
+    try {
+      await widget.layananFavorit.aturFavorit(idProduk, disukai);
+      if (mounted) {
+        setState(() {
+          if (disukai) {
+            _produkFavorit.add(idProduk);
+          } else {
+            _produkFavorit.remove(idProduk);
+          }
+        });
+      }
+    } on Exception catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Favorit gagal diperbarui: $e'),
+            backgroundColor: ZWarna.galat,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _sedangMenyimpanFavorit = false;
         });
       }
     }
@@ -227,6 +293,22 @@ class _KatalogPageState extends State<KatalogPage> {
           ],
         ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.favorite_border),
+            tooltip: 'Produk Favorit',
+            onPressed: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (ctx) => HalamanFavorit(
+                    layananApi: widget.layananApi,
+                    layananFavorit: widget.layananFavorit,
+                  ),
+                ),
+              );
+              _muatFavorit();
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.history_rounded),
             tooltip: 'Riwayat Pesanan',
@@ -811,6 +893,8 @@ class _KatalogPageState extends State<KatalogPage> {
                     final prod = _daftarProduk[i];
                     return KartuProduk(
                       produk: prod,
+                      disukai: _produkFavorit.contains(prod.id),
+                      saatFavoritDiketuk: () => _ubahFavorit(prod.id),
                       saatDiketuk: () async {
                         await Navigator.push(
                           context,

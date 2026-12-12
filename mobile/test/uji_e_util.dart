@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zenvora_mobile/config/konfigurasi.dart';
 import 'package:zenvora_mobile/exceptions/galat_api.dart';
 import 'package:zenvora_mobile/main.dart';
@@ -79,6 +80,7 @@ Future<Produk> ubahProdukAdmin(int id, Map<String, dynamic> body) async {
 
 /// Bangun aplikasi dari main() (jalur produksi).
 Future<void> pumpAplikasi(WidgetTester tester) async {
+  SharedPreferences.setMockInitialValues({});
   await tester.pumpWidget(AplikasiZenvora(layananApi: LayananApi()));
   await tester.pump();
 }

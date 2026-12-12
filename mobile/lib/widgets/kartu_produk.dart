@@ -7,11 +7,15 @@ import 'penanda_habis.dart';
 class KartuProduk extends StatelessWidget {
   final Produk produk;
   final VoidCallback saatDiketuk;
+  final bool disukai;
+  final VoidCallback saatFavoritDiketuk;
 
   const KartuProduk({
     super.key,
     required this.produk,
     required this.saatDiketuk,
+    required this.disukai,
+    required this.saatFavoritDiketuk,
   });
 
   String _formatRupiah(num nominal) {
@@ -99,6 +103,25 @@ class KartuProduk extends StatelessWidget {
                         color: ZWarna.oranyeTerang,
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 42,
+                  right: 8,
+                  child: Material(
+                    color: ZWarna.hitam.withValues(alpha: 0.75),
+                    shape: const CircleBorder(),
+                    child: IconButton(
+                      iconSize: 20,
+                      visualDensity: VisualDensity.compact,
+                      tooltip:
+                          disukai ? 'Hapus dari Favorit' : 'Tambah ke Favorit',
+                      onPressed: saatFavoritDiketuk,
+                      icon: Icon(
+                        disukai ? Icons.favorite : Icons.favorite_border,
+                        color: disukai ? ZWarna.galat : ZWarna.putih,
                       ),
                     ),
                   ),
