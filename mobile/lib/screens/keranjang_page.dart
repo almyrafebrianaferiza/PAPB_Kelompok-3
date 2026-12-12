@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../enums/keadaan_muat.dart';
 import '../exceptions/galat_api.dart';
+import '../providers/penyedia_checkout.dart';
 import '../providers/penyedia_keranjang.dart';
 import '../theme/zenvora_warna.dart';
 import '../widgets/tampilan_galat.dart';
@@ -22,7 +23,11 @@ class _KeranjangPageState extends State<KeranjangPage> {
   @override
   void initState() {
     super.initState();
-    context.read<PenyediaKeranjang>().muat();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<PenyediaKeranjang>().muat();
+      context.read<PenyediaCheckout>().siapkanUntukOffline();
+    });
   }
 
   Future<void> _ubahKuantitas(int idItem, int kuantitasBaru) async {
@@ -71,7 +76,8 @@ class _KeranjangPageState extends State<KeranjangPage> {
   }
 
   String _formatRupiah(num nominal) {
-    final format = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp', decimalDigits: 0);
+    final format =
+        NumberFormat.currency(locale: 'id_ID', symbol: 'Rp', decimalDigits: 0);
     return format.format(nominal);
   }
 
@@ -83,20 +89,21 @@ class _KeranjangPageState extends State<KeranjangPage> {
         builder: (context, penyedia, _) => _bangunBadan(penyedia),
       ),
       bottomNavigationBar: Consumer<PenyediaKeranjang>(
-        builder: (context, penyedia, _) => _bangunBarCheckout(penyedia) ?? const SizedBox.shrink(),
+        builder: (context, penyedia, _) =>
+            _bangunBarCheckout(penyedia) ?? const SizedBox.shrink(),
       ),
     );
   }
 
   Widget _bangunBadan(PenyediaKeranjang penyedia) {
-
     if (penyedia.keadaan == KeadaanMuat.memuat) {
       return const Center(child: CircularProgressIndicator());
     }
 
     if (penyedia.keadaan == KeadaanMuat.galat) {
       return TampilanGalat(
-        galat: penyedia.galat ?? ServerException('Gagal memuat keranjang belanja'),
+        galat:
+            penyedia.galat ?? ServerException('Gagal memuat keranjang belanja'),
         saatCobaLagi: () => penyedia.muat(),
       );
     }
@@ -106,7 +113,8 @@ class _KeranjangPageState extends State<KeranjangPage> {
       return TampilanKosong(
         ikon: Icons.remove_shopping_cart_outlined,
         judul: 'Keranjang Masih Kosong',
-        pesan: 'Belum ada produk gadget atau aksesori dalam keranjang belanja Anda.',
+        pesan:
+            'Belum ada produk gadget atau aksesori dalam keranjang belanja Anda.',
         teksTombolAksi: 'Mulai Belanja',
         saatTombolDitekan: () => Navigator.pop(context),
       );
@@ -198,25 +206,32 @@ class _KeranjangPageState extends State<KeranjangPage> {
                                   InkWell(
                                     onTap: _sedangMengubah
                                         ? null
-                                        : () => _ubahKuantitas(item.id, item.jumlah - 1),
+                                        : () => _ubahKuantitas(
+                                            item.id, item.jumlah - 1),
                                     child: const Padding(
-                                      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                      padding: EdgeInsets.symmetric(
+                                          horizontal: 8, vertical: 4),
                                       child: Icon(Icons.remove, size: 16),
                                     ),
                                   ),
                                   Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 10),
                                     child: Text(
                                       '${item.jumlah}',
-                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13),
                                     ),
                                   ),
                                   InkWell(
                                     onTap: _sedangMengubah
                                         ? null
-                                        : () => _ubahKuantitas(item.id, item.jumlah + 1),
+                                        : () => _ubahKuantitas(
+                                            item.id, item.jumlah + 1),
                                     child: const Padding(
-                                      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                      padding: EdgeInsets.symmetric(
+                                          horizontal: 8, vertical: 4),
                                       child: Icon(Icons.add, size: 16),
                                     ),
                                   ),
@@ -224,7 +239,8 @@ class _KeranjangPageState extends State<KeranjangPage> {
                               ),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.delete_outline, size: 20, color: ZWarna.galat),
+                              icon: const Icon(Icons.delete_outline,
+                                  size: 20, color: ZWarna.galat),
                               onPressed: _sedangMengubah
                                   ? null
                                   : () => _hapusItem(item.id),
@@ -246,7 +262,9 @@ class _KeranjangPageState extends State<KeranjangPage> {
   Widget? _bangunBarCheckout(PenyediaKeranjang penyedia) {
     final keranjang = penyedia.keranjang;
 
-    if (penyedia.keadaan != KeadaanMuat.berhasil || keranjang == null || keranjang.item.isEmpty) {
+    if (penyedia.keadaan != KeadaanMuat.berhasil ||
+        keranjang == null ||
+        keranjang.item.isEmpty) {
       return null;
     }
 
@@ -298,7 +316,8 @@ class _KeranjangPageState extends State<KeranjangPage> {
                 );
               },
               icon: const Icon(Icons.shopping_bag_outlined, size: 18),
-              label: const Text('Checkout', style: TextStyle(fontWeight: FontWeight.bold)),
+              label: const Text('Checkout',
+                  style: TextStyle(fontWeight: FontWeight.bold)),
             ),
           ],
         ),

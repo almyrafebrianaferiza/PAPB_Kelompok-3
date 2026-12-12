@@ -67,9 +67,11 @@ class _KatalogPageState extends State<KatalogPage> {
   @override
   void initState() {
     super.initState();
-    final katalog = context.read<PenyediaKatalog>();
-    katalog.muatData(ulang: true);
-    context.read<PenyediaKeranjang>().muatDiam();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<PenyediaKatalog>().muatData(ulang: true);
+      context.read<PenyediaKeranjang>().muatDiam();
+    });
     _pengontrolGulir.addListener(_padaGulir);
   }
 
@@ -249,7 +251,8 @@ class _KatalogPageState extends State<KatalogPage> {
                       labelStyle: TextStyle(
                         color: terpilih ? ZWarna.hitam : ZWarna.teksSekunder,
                         fontSize: 12,
-                        fontWeight: terpilih ? FontWeight.bold : FontWeight.w500,
+                        fontWeight:
+                            terpilih ? FontWeight.bold : FontWeight.w500,
                       ),
                       side: BorderSide(
                         color: terpilih ? ZWarna.oranye : ZWarna.batas,
@@ -438,15 +441,16 @@ class _KatalogPageState extends State<KatalogPage> {
           LayoutBuilder(
             builder: (context, constraints) {
               const jarak = 12.0;
-              final lebarSemuaKartu =
-                  _daftarBrand.length * ukuranKartu +
+              final lebarSemuaKartu = _daftarBrand.length * ukuranKartu +
                   (_daftarBrand.length - 1) * jarak;
 
               if (lebarSemuaKartu <= constraints.maxWidth) {
                 return Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    for (var index = 0; index < _daftarBrand.length; index++) ...[
+                    for (var index = 0;
+                        index < _daftarBrand.length;
+                        index++) ...[
                       if (index > 0) const SizedBox(width: jarak),
                       buatKartuBrand(index),
                     ],
@@ -486,8 +490,7 @@ class _KatalogPageState extends State<KatalogPage> {
       (
         ikon: Icons.security_outlined,
         judul: 'Pembayaran Aman',
-        keterangan:
-            'Transaksi yang praktis & cepat',
+        keterangan: 'Transaksi yang praktis & cepat',
       ),
     ];
 
@@ -495,7 +498,9 @@ class _KatalogPageState extends State<KatalogPage> {
       return Container(
         width: lebar,
         height: 90,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 20),
+        // Di HP tinggi kartu dipaksa 74 px oleh daftar horizontal; padding
+        // vertikal 20 menyisakan 32 px untuk teks 2 baris sehingga meluap.
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
           color: const Color.fromARGB(255, 14, 14, 14),
           borderRadius: BorderRadius.circular(14),
@@ -651,20 +656,22 @@ class _KatalogPageState extends State<KatalogPage> {
                 ),
               ),
             ),
-
-          if (katalog.keadaan == KeadaanMuat.memuat && katalog.daftarProduk.isEmpty)
+          if (katalog.keadaan == KeadaanMuat.memuat &&
+              katalog.daftarProduk.isEmpty)
             const SliverFillRemaining(
               hasScrollBody: false,
               child: Center(
                 child: CircularProgressIndicator(color: ZWarna.oranye),
               ),
             )
-          else if (katalog.keadaan == KeadaanMuat.galat && katalog.daftarProduk.isEmpty)
+          else if (katalog.keadaan == KeadaanMuat.galat &&
+              katalog.daftarProduk.isEmpty)
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                 child: TampilanGalat(
-                  galat: katalog.galat ?? ServerException('Terjadi kesalahan sistem'),
+                  galat: katalog.galat ??
+                      ServerException('Terjadi kesalahan sistem'),
                   saatCobaLagi: () => katalog.muatData(ulang: true),
                 ),
               ),
@@ -727,8 +734,8 @@ class _KatalogPageState extends State<KatalogPage> {
                       },
                     );
                   },
-                  childCount:
-                      katalog.daftarProduk.length + (katalog.apakahMemuatLagi ? 2 : 0),
+                  childCount: katalog.daftarProduk.length +
+                      (katalog.apakahMemuatLagi ? 2 : 0),
                 ),
               ),
             ),

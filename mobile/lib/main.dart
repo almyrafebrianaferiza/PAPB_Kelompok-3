@@ -1,35 +1,108 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'providers/penyedia_katalog.dart';
 import 'providers/penyedia_keranjang.dart';
 import 'providers/penyedia_pesanan.dart';
 import 'providers/penyedia_checkout.dart';
+import 'providers/penyedia_antrean.dart';
 import 'services/layanan_api.dart';
+import 'services/layanan_notifikasi.dart';
+import 'services/penangan_notifikasi.dart';
+import 'services/repositori_toko.dart';
+import 'services/penyimpanan_lokal.dart';
+import 'widgets/spanduk_sinkronisasi.dart';
 import 'screens/katalog_page.dart';
+import 'screens/rincian_pesanan_page.dart';
 import 'theme/zenvora_warna.dart';
+
+// Dipakai notifikasi untuk membuka halaman dari luar pohon widget
+final kunciNavigator = GlobalKey<NavigatorState>();
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  final layananApi = LayananApi();
-  runApp(
-    MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => PenyediaKeranjang(layananApi)),
-        ChangeNotifierProvider(create: (_) => PenyediaKatalog(layananApi)),
-        ChangeNotifierProvider(create: (_) => PenyediaPesanan(layananApi)),
-        ChangeNotifierProvider(create: (_) => PenyediaCheckout(layananApi)),
-      ],
-      child: const AplikasiZenvora(),
+  final lokal = PenyimpananPerangkat();
+  final api = LayananApi(lokal: lokal);
+
+  late final LayananNotifikasi notifikasi;
+  notifikasi = LayananNotifikasi(
+    api,
+    PenanganNotifikasi(
+      bukaPesanan: _bukaRincianPesanan,
+      segarkan: (id) async {
+        final konteks = kunciNavigator.currentContext;
+        if (konteks == null) return;
+        await konteks.read<PenyediaPesanan>().segarkanDariServer(id);
+      },
+      tampilkanLokal: (judul, isi, id) =>
+          notifikasi.tampilkanLokal(judul, isi, id),
     ),
+  );
+
+  runApp(susunAplikasi(api, lokal, kunciNavigator: kunciNavigator));
+  unawaited(notifikasi.mulai());
+}
+
+// Saat aplikasi dibuka dari notifikasi (kondisi ditutup), navigator belum
+// siap sampai frame pertama selesai digambar.
+void _bukaRincianPesanan(int idPesanan) {
+  final navigator = kunciNavigator.currentState;
+  if (navigator == null) {
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => _bukaRincianPesanan(idPesanan));
+    return;
+  }
+  navigator.push(MaterialPageRoute(
+      builder: (_) => RincianPesananPage(idPesanan: idPesanan)));
+}
+
+// Dipisah agar tes memakai susunan provider yang sama dengan aplikasi asli
+Widget susunAplikasi(
+  RepositoriToko layananApi,
+  PenyimpananLokal lokal, {
+  GlobalKey<NavigatorState>? kunciNavigator,
+}) {
+  return MultiProvider(
+    providers: [
+      ChangeNotifierProvider(create: (_) => PenyediaKeranjang(layananApi)),
+      ChangeNotifierProvider(create: (_) => PenyediaKatalog(layananApi)),
+      ChangeNotifierProvider(create: (_) => PenyediaPesanan(layananApi)),
+      ChangeNotifierProvider(create: (_) => PenyediaCheckout(layananApi)),
+      ChangeNotifierProvider(
+        // Tidak lazy: antrean harus dikirim ulang sejak aplikasi dibuka
+        lazy: false,
+        create: (context) {
+          final keranjang = context.read<PenyediaKeranjang>();
+          final pesanan = context.read<PenyediaPesanan>();
+          final antrean = PenyediaAntrean(
+            layananApi,
+            lokal,
+            saatTerkirim: () {
+              keranjang.bersihkan();
+              keranjang.muatDiam();
+              pesanan.invalidasi();
+              pesanan.muat();
+            },
+          );
+          keranjang.sebelumUbah = antrean.pastikanKeranjangBebas;
+          return antrean;
+        },
+      ),
+    ],
+    child: AplikasiZenvora(kunciNavigator: kunciNavigator),
   );
 }
 
 class AplikasiZenvora extends StatelessWidget {
-  const AplikasiZenvora({super.key});
+  final GlobalKey<NavigatorState>? kunciNavigator;
+
+  const AplikasiZenvora({super.key, this.kunciNavigator});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: kunciNavigator,
       title: 'Zenvorā - Toko Online Elektronik & Gawai',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
@@ -80,7 +153,8 @@ class AplikasiZenvora extends StatelessWidget {
           fillColor: ZWarna.permukaanTinggi,
           labelStyle: const TextStyle(color: ZWarna.teksSekunder, fontSize: 14),
           hintStyle: const TextStyle(color: ZWarna.teksSamar, fontSize: 14),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(ZRadius.sedang),
             borderSide: const BorderSide(color: ZWarna.batas),
@@ -131,6 +205,7 @@ class AplikasiZenvora extends StatelessWidget {
           color: ZWarna.oranye,
         ),
       ),
+      builder: (context, child) => SpandukSinkronisasi(child: child!),
       home: const KatalogPage(),
     );
   }

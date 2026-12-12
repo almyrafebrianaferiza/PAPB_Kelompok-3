@@ -1,5 +1,8 @@
 // E1 — Katalog: GridView, kategori & pencarian mengirim ulang permintaan,
 // penanda stok habis, keadaan kosong, lencana keranjang.
+@Tags(['server'])
+library;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenvora_mobile/services/layanan_api.dart';
@@ -25,7 +28,8 @@ void main() {
     catat(tester, 'gulir ke iPhone');
     expect(find.text('STOK HABIS'), findsWidgets);
     catat(tester, 'cek STOK HABIS');
-    await gulirKe(tester, find.text('Samsung Galaxy A55 5G 8/256'), delta: -300);
+    await gulirKe(tester, find.text('Samsung Galaxy A55 5G 8/256'),
+        delta: -300);
     catat(tester, 'gulir balik');
 
     // 3. Keranjang kosong -> tanpa lencana angka.

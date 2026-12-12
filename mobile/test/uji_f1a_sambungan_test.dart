@@ -1,5 +1,8 @@
 // F1a — Galat "tanpa sambungan": server tidak ada di alamat yang dituju.
 // Dijalankan dengan ALAMAT_SERVER ke port yang tidak mendengarkan (8099).
+@Tags(['server'])
+library;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

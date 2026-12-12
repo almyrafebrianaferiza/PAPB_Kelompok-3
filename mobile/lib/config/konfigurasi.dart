@@ -17,3 +17,17 @@ const String tokenStatis = 'zenvora-dev-token-2026';
 
 // Batas waktu pemanggilan HTTP sebelum melempar BatasWaktuException
 const Duration batasWaktu = Duration(seconds: 10);
+
+// Firebase Cloud Messaging (notifikasi push). Diisi lewat --dart-define dari
+// Project settings Firebase (lihat docs/notifikasi-fcm.md). Bila kosong,
+// notifikasi push dinonaktifkan dan aplikasi tetap berjalan normal.
+const String firebaseApiKey = String.fromEnvironment('FIREBASE_API_KEY');
+const String firebaseAppId = String.fromEnvironment('FIREBASE_APP_ID');
+const String firebaseSenderId = String.fromEnvironment('FIREBASE_SENDER_ID');
+const String firebaseProjectId = String.fromEnvironment('FIREBASE_PROJECT_ID');
+
+bool get firebaseTerkonfigurasi =>
+    firebaseApiKey.isNotEmpty &&
+    firebaseAppId.isNotEmpty &&
+    firebaseSenderId.isNotEmpty &&
+    firebaseProjectId.isNotEmpty;

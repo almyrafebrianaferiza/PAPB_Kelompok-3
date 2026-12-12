@@ -1,4 +1,3 @@
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:intl/intl.dart';
@@ -8,9 +7,9 @@ import '../exceptions/galat_api.dart';
 import '../models/keranjang.dart';
 import '../models/kurir.dart';
 import '../models/metode_pembayaran.dart';
+import '../providers/penyedia_antrean.dart';
 import '../providers/penyedia_checkout.dart';
 import '../providers/penyedia_keranjang.dart';
-import '../providers/penyedia_pesanan.dart';
 import '../theme/zenvora_warna.dart';
 import '../widgets/tampilan_galat.dart';
 import 'rincian_pesanan_page.dart';
@@ -37,7 +36,6 @@ class _CheckoutPageState extends State<CheckoutPage> {
   final TextEditingController _pengontrolAlamat =
       TextEditingController(text: 'Jl. Ijen No. 45, Klojen, Kota Malang');
 
-  String? _kunciIdempoten;
   bool _sedangCheckout = false;
   bool _sedangDeteksiLokasi = false;
   Map<String, String> _galatServer = {};
@@ -115,7 +113,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
         setState(() {
           _pengontrolAlamat.text = alamatDitemukan;
           if (kotaCocok != null) _idKotaTerpilih = kotaCocok;
-          _kunciDiubahIsi();
+          _hapusGalatServer();
         });
 
         if (kotaCocok != null) {
@@ -150,7 +148,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
   Future<void> _pilihKota(int kotaId) async {
     setState(() {
       _idKotaTerpilih = kotaId;
-      _kunciDiubahIsi();
+      _hapusGalatServer();
     });
     final kurir = await context.read<PenyediaCheckout>().muatKurirKota(kotaId);
     if (mounted && kurir.isNotEmpty) {
@@ -161,7 +159,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
   @override
   void initState() {
     super.initState();
-    _muatDataPersiapan();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _muatDataPersiapan();
+    });
   }
 
   @override
@@ -171,18 +171,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
     super.dispose();
   }
 
-  String _hasilkanKunciIdempoten() {
-    final rand = Random.secure();
-    final bytes = List<int>.generate(16, (_) => rand.nextInt(256));
-    return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
-  }
-
-  void _kunciDiubahIsi() {
-    if (_kunciIdempoten != null || _galatServer.isNotEmpty) {
-      setState(() {
-        _kunciIdempoten = null;
-        _galatServer = {};
-      });
+  void _hapusGalatServer() {
+    if (_galatServer.isNotEmpty) {
+      setState(() => _galatServer = {});
     }
   }
 
@@ -241,26 +232,26 @@ class _CheckoutPageState extends State<CheckoutPage> {
       return;
     }
 
-    setState(() {
-      _sedangCheckout = true;
-      _kunciIdempoten ??= _hasilkanKunciIdempoten();
-    });
+    setState(() => _sedangCheckout = true);
 
     try {
-      final penyediaCheckout = context.read<PenyediaCheckout>();
-      final respon = await penyediaCheckout.api.checkout(
-        kunciIdempoten: _kunciIdempoten!,
-        kurirId: _kurirTerpilih!.id,
-        metodePembayaranId: _metodeTerpilih!.id,
-        namaPenerima: _pengontrolNama.text.trim(),
-        alamatPenerima: _pengontrolAlamat.text.trim(),
-      );
+      final respon = await context.read<PenyediaAntrean>().checkout(
+            kurirId: _kurirTerpilih!.id,
+            metodePembayaranId: _metodeTerpilih!.id,
+            namaPenerima: _pengontrolNama.text.trim(),
+            alamatPenerima: _pengontrolAlamat.text.trim(),
+          );
 
-      if (mounted) {
-        _kunciIdempoten = null;
-        context.read<PenyediaKeranjang>().bersihkan();
-        context.read<PenyediaPesanan>().invalidasi();
-
+      if (mounted && respon == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+                'Koneksi bermasalah. Pesanan disimpan dan dikirim otomatis, jangan memesan ulang.'),
+            backgroundColor: ZWarna.peringatan,
+          ),
+        );
+        Navigator.pop(context);
+      } else if (mounted && respon != null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Pesanan berhasil dibuat: ${respon.nomorPesanan}'),
@@ -370,7 +361,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 children: [
                   TextFormField(
                     controller: _pengontrolNama,
-                    onChanged: (_) => _kunciDiubahIsi(),
+                    onChanged: (_) => _hapusGalatServer(),
                     decoration: InputDecoration(
                       labelText: 'Nama Lengkap Penerima *',
                       prefixIcon: const Icon(Icons.person_outline, size: 20),
@@ -380,7 +371,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _pengontrolAlamat,
-                    onChanged: (_) => _kunciDiubahIsi(),
+                    onChanged: (_) => _hapusGalatServer(),
                     maxLines: 2,
                     decoration: InputDecoration(
                       labelText: 'Alamat Lengkap Pengiriman *',
@@ -422,7 +413,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
                           ),
                           hint: const Text(
                             'Pilih kota tujuan untuk hitung tarif RajaOngkir',
-                            style: TextStyle(color: ZWarna.teksSamar, fontSize: 13),
+                            style: TextStyle(
+                                color: ZWarna.teksSamar, fontSize: 13),
                           ),
                           dropdownColor: ZWarna.permukaanTinggi,
                           items: daftarKota.map((k) {
@@ -455,7 +447,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   return RadioGroup<Kurir>(
                     groupValue: _kurirTerpilih,
                     onChanged: (val) {
-                      _kunciDiubahIsi();
+                      _hapusGalatServer();
                       setState(() => _kurirTerpilih = val);
                     },
                     child: Column(
@@ -463,7 +455,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
                         return RadioListTile<Kurir>(
                           value: k,
                           title: Text(k.nama,
-                              style: const TextStyle(fontWeight: FontWeight.bold)),
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.bold)),
                           subtitle: Text(
                             '${k.wilayah} • ${_formatRupiah(k.tarifPerKg)}/kg (berat ${k.beratKgTertagih} kg)',
                             style: const TextStyle(
@@ -492,7 +485,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   return RadioGroup<MetodePembayaran>(
                     groupValue: _metodeTerpilih,
                     onChanged: (val) {
-                      _kunciDiubahIsi();
+                      _hapusGalatServer();
                       setState(() => _metodeTerpilih = val);
                     },
                     child: Column(
@@ -500,7 +493,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
                         return RadioListTile<MetodePembayaran>(
                           value: m,
                           title: Text(m.nama,
-                              style: const TextStyle(fontWeight: FontWeight.bold)),
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.bold)),
                           subtitle: Text(m.kode,
                               style: const TextStyle(
                                   fontSize: 12, color: ZWarna.teksSekunder)),
@@ -659,6 +653,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
   Widget? _bangunBarBawah() {
     if (_keadaan != KeadaanMuat.berhasil) return null;
+    final menunggu = context.watch<PenyediaAntrean>().adaCheckout;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -693,7 +688,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
               ],
             ),
             ElevatedButton(
-              onPressed: _sedangCheckout ? null : _lakukanCheckout,
+              onPressed: _sedangCheckout || menunggu ? null : _lakukanCheckout,
               child: _sedangCheckout
                   ? const SizedBox(
                       width: 20,
@@ -701,10 +696,10 @@ class _CheckoutPageState extends State<CheckoutPage> {
                       child: CircularProgressIndicator(
                           color: ZWarna.putih, strokeWidth: 2),
                     )
-                  : const Text(
-                      'Buat Pesanan',
-                      style:
-                          TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                  : Text(
+                      menunggu ? 'Menunggu Koneksi' : 'Buat Pesanan',
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold, fontSize: 15),
                     ),
             ),
           ],

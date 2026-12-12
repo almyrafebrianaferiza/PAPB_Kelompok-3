@@ -1,6 +1,9 @@
 // F1d — Galat 500: ZENVORA_PAKSA_GALAT=true di .env membuat MiddlewareDemo
 // melempar galat server. Aplikasi menampilkan pesan umum tanpa jejak galat.
 // Dijalankan setelah flag diisi, lalu flag dikembalikan.
+@Tags(['server'])
+library;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

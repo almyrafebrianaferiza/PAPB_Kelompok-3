@@ -2,10 +2,10 @@ import 'package:flutter/foundation.dart';
 import '../exceptions/galat_api.dart';
 import '../models/kurir.dart';
 import '../models/metode_pembayaran.dart';
-import '../services/layanan_api.dart';
+import '../services/repositori_toko.dart';
 
 class PenyediaCheckout extends ChangeNotifier {
-  final LayananApi _api;
+  final RepositoriToko _api;
 
   PenyediaCheckout(this._api);
 
@@ -53,5 +53,16 @@ class PenyediaCheckout extends ChangeNotifier {
     }
   }
 
-  LayananApi get api => _api;
+  // Menyimpan opsi checkout selagi online agar form tetap bisa dibuka offline
+  Future<void> siapkanUntukOffline() async {
+    try {
+      await Future.wait([
+        _api.ambilKurir(),
+        _api.ambilMetodePembayaran(),
+        _api.ambilDaftarKota(),
+      ]);
+    } on GalatApi catch (_) {}
+  }
+
+  RepositoriToko get api => _api;
 }

@@ -1,5 +1,8 @@
 // E7 — Pemisahan peran: mobile hanya untuk pembeli. Tidak ada pintasan
-// dashboard admin/kelola produk, dan rincian pesanan bersifat read-only.
+// dashboard admin/kelola produk, dan rincian pesanan hanya memuat aksi pembeli.
+@Tags(['server'])
+library;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -25,9 +28,12 @@ void main() {
     await tungguMuncul(tester, find.text('Rincian Pesanan'));
     await tungguMuncul(tester, find.text('Total Akhir'));
 
-    // 3. Tidak ada tombol transisi status milik admin.
+    // 3. Tidak ada tombol transisi status milik admin. Pesanan seed ini
+    //    transfer & menunggu pembayaran: aksi pembeli = unggah bukti/batal.
     expect(find.textContaining('Ubah:'), findsNothing);
-    expect(find.text('Batalkan Pesanan'), findsNothing);
+    expect(find.text('Pesanan Diterima'), findsNothing);
+    expect(find.text('Unggah Bukti Transfer'), findsOneWidget);
+    expect(find.text('Batalkan Pesanan'), findsOneWidget);
     expect(
       find.textContaining('Pembeli dapat mengonfirmasi pembayaran'),
       findsOneWidget,

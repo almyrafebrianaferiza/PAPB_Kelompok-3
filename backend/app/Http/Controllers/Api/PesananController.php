@@ -83,12 +83,30 @@ class PesananController extends Controller
 
         $statusTujuan = StatusPesanan::tryFrom($validated['status']);
 
-        if (! $statusTujuan || ! in_array($statusTujuan, [StatusPesanan::MenungguKonfirmasi, StatusPesanan::Dibatalkan], true)) {
-            return Respons::gagal('Pembeli hanya dapat mengonfirmasi pembayaran atau membatalkan pesanan', 403);
+        // Transisi selebihnya (dibayar, diproses, dikirim) milik penjual di panel admin.
+        $statusMilikPembeli = [StatusPesanan::MenungguKonfirmasi, StatusPesanan::Dibatalkan, StatusPesanan::Selesai];
+
+        if (! $statusTujuan || ! in_array($statusTujuan, $statusMilikPembeli, true)) {
+            return Respons::gagal('Pembeli hanya dapat mengonfirmasi pembayaran, membatalkan, atau menyelesaikan pesanan', 403);
+        }
+
+        // Pesanan transfer dikonfirmasi lewat unggah bukti, bukan tombol biasa.
+        $pesanan->loadMissing('metodePembayaran');
+        if ($statusTujuan === StatusPesanan::MenungguKonfirmasi
+            && $pesanan->metodePembayaran?->kode === 'transfer_manual'
+            && $pesanan->status === StatusPesanan::MenungguPembayaran->value) {
+            return Respons::gagal('Unggah foto bukti transfer untuk mengonfirmasi pembayaran', 422, [
+                'bukti' => ['Bukti transfer wajib dilampirkan'],
+            ]);
         }
 
         try {
-            $pesanan = $this->servisPesanan->ubahStatus($pesanan->id, $validated['status']);
+            // Klien yang mengirim kunci idempoten boleh mengulang dengan aman
+            $pesanan = $this->servisPesanan->ubahStatus(
+                $pesanan->id,
+                $validated['status'],
+                $request->hasHeader('X-Kunci-Idempoten')
+            );
             $rincian = $this->servisPesanan->formatRincian($pesanan);
 
             return Respons::sukses($rincian, 'Status pesanan berhasil diperbarui', 200);

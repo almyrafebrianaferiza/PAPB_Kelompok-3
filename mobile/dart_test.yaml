@@ -1,0 +1,4 @@
+# Tes bertag "server" butuh backend Laravel yang menyala (dijalankan manual
+# di Chrome). CI melewatinya: flutter test --exclude-tags server
+tags:
+  server:

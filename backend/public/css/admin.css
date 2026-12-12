@@ -428,6 +428,38 @@ a {
     border-color: var(--danger);
 }
 
+.admin-password {
+    position: relative;
+}
+
+.admin-password .admin-input {
+    padding-right: 44px;
+}
+
+.admin-password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.admin-password-toggle:hover,
+.admin-password-toggle:focus-visible {
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.06);
+    outline: none;
+}
+
 .admin-error {
     font-size: 11.5px;
     color: var(--danger);
@@ -1081,4 +1113,20 @@ a {
         width: 100%;
         height: 30px;
     }
+}
+
+/* Bukti transfer di rincian pesanan */
+.admin-bukti {
+    display: block;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: #141414;
+}
+
+.admin-bukti img {
+    display: block;
+    width: 100%;
+    max-height: 360px;
+    object-fit: contain;
 }

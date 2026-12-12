@@ -2,10 +2,10 @@ import 'package:flutter/foundation.dart';
 import '../enums/keadaan_muat.dart';
 import '../exceptions/galat_api.dart';
 import '../models/produk.dart';
-import '../services/layanan_api.dart';
+import '../services/repositori_toko.dart';
 
 class PenyediaKatalog extends ChangeNotifier {
-  final LayananApi _api;
+  final RepositoriToko _api;
 
   PenyediaKatalog(this._api);
 
@@ -52,6 +52,20 @@ class PenyediaKatalog extends ChangeNotifier {
       notifyListeners();
     }
 
+    // Tampilkan salinan di perangkat dulu, baru segarkan dari server
+    final lokal = await _api.daftarProdukLokal(
+      kategori: _kategoriDipilih,
+      cari: _pencarian.isEmpty ? null : _pencarian,
+      halaman: _halaman,
+    );
+    if (idPermintaan != _idPermintaan) return;
+    if (lokal != null && lokal.isNotEmpty) {
+      _daftarProduk = lokal;
+      _adaHalamanBerikutnya = lokal.length >= 10;
+      _keadaan = KeadaanMuat.berhasil;
+      notifyListeners();
+    }
+
     try {
       final respon = await _api.daftarProduk(
         kategori: _kategoriDipilih,
@@ -66,8 +80,10 @@ class PenyediaKatalog extends ChangeNotifier {
       _keadaan = respon.isEmpty ? KeadaanMuat.kosong : KeadaanMuat.berhasil;
     } on GalatApi catch (e) {
       if (idPermintaan != _idPermintaan) return;
-      _galat = e;
-      _keadaan = KeadaanMuat.galat;
+      if (lokal == null || lokal.isEmpty || !e.bisaDicobaLagi) {
+        _galat = e;
+        _keadaan = KeadaanMuat.galat;
+      }
     }
     notifyListeners();
   }

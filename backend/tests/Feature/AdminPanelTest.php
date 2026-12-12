@@ -28,7 +28,9 @@ class AdminPanelTest extends TestCase
     {
         $this->get('/admin/masuk')
             ->assertOk()
-            ->assertSee('Masuk Panel Penjual');
+            ->assertSee('Masuk Panel Penjual')
+            ->assertSee('data-toggle-password="password"', false)
+            ->assertSee('Tampilkan kata sandi');
     }
 
     public function test_admin_dapat_masuk_dan_melihat_dashboard(): void

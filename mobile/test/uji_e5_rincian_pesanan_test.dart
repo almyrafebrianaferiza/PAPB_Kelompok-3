@@ -1,5 +1,8 @@
 // E5 — Rincian pesanan untuk pembeli: kelengkapan data, nomor seri, dan
-// tampilan read-only (tanpa tombol ubah status; status dikelola penjual di web).
+// aksi pembeli saja (bayar/batal); status lain dikelola penjual di web.
+@Tags(['server'])
+library;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenvora_mobile/services/layanan_api.dart';
@@ -57,11 +60,15 @@ void main() {
     expect(find.text(seri.first), findsOneWidget);
     catat(tester, 'verifikasi kelengkapan');
 
-    // 2. Pembeli hanya punya aksi konfirmasi bayar, bukan aksi penjual.
+    // 2. Pembeli hanya punya aksi bayar/batal, bukan aksi penjual.
     expect(find.textContaining('Ubah:'), findsNothing);
-    expect(find.text('Batalkan Pesanan'), findsNothing);
+    expect(find.text('Pesanan Diterima'), findsNothing);
     expect(
       find.widgetWithText(ElevatedButton, 'Saya Sudah Bayar'),
+      findsOneWidget,
+    );
+    expect(
+      find.widgetWithText(OutlinedButton, 'Batalkan Pesanan'),
       findsOneWidget,
     );
     expect(
@@ -70,6 +77,17 @@ void main() {
     );
     expect((await api.rincianPesanan(dibuat.id)).status, 'menunggu_pembayaran');
     catat(tester, 'aksi pembeli tanpa tombol status penjual');
+
+    // 2b. Batalkan: dialog konfirmasi -> status dibatalkan, tombol hilang.
+    await gulirKe(tester, find.text('Batalkan Pesanan'));
+    await tester.tap(find.text('Batalkan Pesanan'));
+    await tungguMuncul(tester, find.text('Batalkan pesanan?'));
+    await tester.tap(find.text('Ya, Batalkan'));
+    await tungguMuncul(tester, find.text('Dibatalkan'));
+    expect(find.text('Saya Sudah Bayar'), findsNothing);
+    expect(find.text('Batalkan Pesanan'), findsNothing);
+    expect((await api.rincianPesanan(dibuat.id)).status, 'dibatalkan');
+    catat(tester, 'pesanan dibatalkan');
 
     // 3. Kembali ke katalog memakai popUntil root.
     await tester.tap(find.byIcon(Icons.home_outlined));

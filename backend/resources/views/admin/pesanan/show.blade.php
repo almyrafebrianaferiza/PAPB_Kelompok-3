@@ -112,6 +112,52 @@
                 </dl>
             </div>
 
+            @if ($pesanan->metodePembayaran?->kode === 'transfer_manual')
+                <div class="admin-card">
+                    <h2>Bukti Transfer</h2>
+
+                    @if ($pesanan->bukti_bayar_path)
+                        <a href="{{ route('admin.pesanan.bukti', $pesanan) }}" target="_blank" rel="noopener" class="admin-bukti">
+                            <img src="{{ route('admin.pesanan.bukti', $pesanan) }}" alt="Bukti transfer {{ $pesanan->nomor_pesanan }}" loading="lazy">
+                        </a>
+                        <p class="admin-muted" style="font-size: 11.5px; margin-top: 8px;">
+                            Diunggah {{ $pesanan->bukti_bayar_diunggah_pada?->format('d F Y, H:i') }} WIB.
+                            Cocokkan nominal dengan total <strong>Rp {{ number_format($pesanan->total, 0, ',', '.') }}</strong>.
+                        </p>
+
+                        @if ($pesanan->status === 'menunggu_konfirmasi')
+                            <form method="POST" action="{{ route('admin.pesanan.tolak-bukti', $pesanan) }}" class="admin-inline-form" style="margin-top: 14px;">
+                                @csrf
+                                <div class="admin-field" style="margin-bottom: 0;">
+                                    <label for="catatan">Alasan Penolakan</label>
+                                    <input
+                                        id="catatan"
+                                        type="text"
+                                        name="catatan"
+                                        value="{{ old('catatan') }}"
+                                        maxlength="255"
+                                        class="admin-input @error('catatan') is-invalid @enderror"
+                                        placeholder="Contoh: Nominal tidak sesuai, foto buram"
+                                        required
+                                    >
+                                </div>
+                                <button type="submit" class="admin-btn admin-btn-danger admin-btn-block"
+                                        onclick="return confirm('Tolak bukti ini? Pesanan kembali menunggu pembayaran.')">
+                                    Tolak Bukti
+                                </button>
+                            </form>
+                        @endif
+                    @else
+                        <div class="admin-placeholder">
+                            Pembeli belum mengunggah bukti transfer.
+                            @if ($pesanan->catatan_penolakan_bukti)
+                                <br>Penolakan terakhir: <strong>{{ $pesanan->catatan_penolakan_bukti }}</strong>
+                            @endif
+                        </div>
+                    @endif
+                </div>
+            @endif
+
             <div class="admin-card">
                 <h2>Aksi Fulfillment</h2>
                 <p style="margin-bottom: 14px;">Status mengikuti alur pesanan yang sah.</p>

@@ -37,8 +37,12 @@ class ApiPesananTest extends TestCase
             );
     }
 
-    public function test_pembeli_dapat_mengonfirmasi_pembayaran(): void
+    public function test_pembeli_dapat_mengonfirmasi_pembayaran_tunai(): void
     {
+        // Pesanan seed #1 memakai transfer manual, yang kini wajib lewat
+        // unggah bukti (lihat ApiBuktiBayarTest); di sini diuji jalur tunai.
+        Pesanan::whereKey(1)->update(['metode_pembayaran_id' => 1]);
+
         $this->sebagaiPembeli()
             ->patchJson('/api/pesanan/1/status', ['status' => 'menunggu_konfirmasi'])
             ->assertOk()

@@ -1,0 +1,123 @@
+# CI/CD Zenvorā: setiap push & pull request diperiksa otomatis di GitHub.
+# - backend : gaya kode (Pint) + seluruh tes PHPUnit (SQLite di memori)
+# - mobile  : flutter analyze + unit/widget test (tanpa tes bertag "server")
+# - apk     : bila keduanya lulus di main, APK rilis dibangun dan bisa diunduh
+#             dari halaman run (bagian "Artifacts").
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+# Push baru ke cabang yang sama membatalkan run lama yang belum selesai.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (Laravel)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_sqlite, sqlite3, gd, fileinfo
+          coverage: none
+
+      - name: Cache Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache/files
+          key: composer-${{ hashFiles('backend/composer.lock') }}
+
+      - name: Pasang dependensi
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Siapkan .env
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Periksa gaya kode (Pint)
+        run: vendor/bin/pint --test
+
+      - name: Jalankan tes
+        run: php artisan test
+
+  mobile:
+    name: Mobile (Flutter)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.8'
+          channel: stable
+          cache: true
+
+      - name: Pasang dependensi
+        run: flutter pub get
+
+      - name: Analisis statis
+        run: flutter analyze
+
+      - name: Unit & widget test
+        run: flutter test --exclude-tags server
+
+  apk:
+    name: Bangun APK
+    needs: [backend, mobile]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.8'
+          channel: stable
+          cache: true
+
+      - name: Bangun APK rilis
+        # Nilai diambil dari variabel repo bila diisi (Settings > Secrets and
+        # variables > Actions > Variables); kosong = bawaan / notifikasi nonaktif.
+        env:
+          ALAMAT_SERVER: ${{ vars.ALAMAT_SERVER }}
+          FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
+          FIREBASE_APP_ID: ${{ vars.FIREBASE_APP_ID }}
+          FIREBASE_SENDER_ID: ${{ vars.FIREBASE_SENDER_ID }}
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+        run: |
+          ARG=()
+          for NAMA in ALAMAT_SERVER FIREBASE_API_KEY FIREBASE_APP_ID FIREBASE_SENDER_ID FIREBASE_PROJECT_ID; do
+            if [ -n "${!NAMA}" ]; then ARG+=("--dart-define=$NAMA=${!NAMA}"); fi
+          done
+          flutter build apk --release "${ARG[@]}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zenvora-apk-${{ github.sha }}
+          path: mobile/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 14

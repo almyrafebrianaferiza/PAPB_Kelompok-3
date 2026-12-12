@@ -1,5 +1,8 @@
 // E3 — Keranjang: ubah jumlah & hapus memanggil server (subtotal server),
 // keadaan kosong ramah, isi tetap setelah aplikasi dibuka ulang.
+@Tags(['server'])
+library;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenvora_mobile/services/layanan_api.dart';
@@ -69,7 +72,8 @@ void main() {
 
     // 5. Hapus item -> snackbar + keadaan kosong.
     await tester.tap(find.byIcon(Icons.delete_outline).last);
-    await tungguMuncul(tester, find.text('Item berhasil dihapus dari keranjang.'));
+    await tungguMuncul(
+        tester, find.text('Item berhasil dihapus dari keranjang.'));
     await tungguMuncul(tester, find.text('Keranjang Masih Kosong'));
     catat(tester, 'hapus item');
     expect((await api.ambilKeranjang()).item, isEmpty);

@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\Api\BuktiBayarController;
 use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\Api\KeranjangController;
 use App\Http\Controllers\Api\KurirController;
 use App\Http\Controllers\Api\MetodePembayaranController;
+use App\Http\Controllers\Api\PerangkatController;
 use App\Http\Controllers\Api\PesananController;
 use App\Http\Controllers\Api\ProdukController;
 use App\Http\Middleware\AutentikasiTokenStatis;
@@ -40,6 +42,13 @@ Route::middleware([MiddlewareDemo::class, AutentikasiTokenStatis::class])->group
     Route::get('/pesanan', [PesananController::class, 'index']);
     Route::get('/pesanan/{id}', [PesananController::class, 'show']);
     Route::patch('/pesanan/{id}/status', [PesananController::class, 'ubahStatus']);
+
+    // 14b: Bukti transfer manual (multipart) dan pengambilan gambarnya
+    Route::post('/pesanan/{id}/bukti-bayar', [BuktiBayarController::class, 'store']);
+    Route::get('/pesanan/{id}/bukti-bayar', [BuktiBayarController::class, 'show']);
+
+    // 16: Token FCM perangkat untuk notifikasi status pesanan
+    Route::post('/perangkat', [PerangkatController::class, 'store']);
 
     // 15: Metode Pembayaran Simulasi
     Route::get('/metode-pembayaran', [MetodePembayaranController::class, 'index']);

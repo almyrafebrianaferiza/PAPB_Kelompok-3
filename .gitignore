@@ -28,3 +28,9 @@ Thumbs.db
 mobile/android/.kotlin/
 mobile/build/
 mobile/.dart_tool/
+
+# Kredensial Firebase (notifikasi push) — jangan pernah di-commit
+*firebase-adminsdk*.json
+backend/storage/app/firebase/
+google-services.json
+GoogleService-Info.plist

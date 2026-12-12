@@ -30,18 +30,31 @@ class ServisCheckout
             return $lama->load('detail.unit', 'kurir', 'metodePembayaran');
         }
 
-        // 2. Validasi keranjang tidak boleh kosong
-        $keranjang = Keranjang::where('pelanggan_id', $pelanggan->id)
-            ->orderBy('produk_id', 'asc')
-            ->get();
+        return DB::transaction(function () use ($pelanggan, $kunci, $data) {
+            // 2. Kunci baris pelanggan: checkout milik satu pelanggan diproses
+            // bergantian, sehingga permintaan kembar tidak membaca keranjang yang sama.
+            Pelanggan::whereKey($pelanggan->id)->lockForUpdate()->first();
 
-        if ($keranjang->isEmpty()) {
-            throw ValidationException::withMessages([
-                'keranjang' => ['Keranjang belanja kosong saat checkout'],
-            ]);
-        }
+            // 3. Cek replay sekali lagi setelah giliran didapat
+            $replayCheck = Pesanan::where('pelanggan_id', $pelanggan->id)
+                ->where('kunci_idempoten', $kunci)
+                ->first();
 
-        return DB::transaction(function () use ($pelanggan, $kunci, $data, $keranjang) {
+            if ($replayCheck) {
+                return $replayCheck->load('detail.unit', 'kurir', 'metodePembayaran');
+            }
+
+            // 4. Keranjang dibaca di dalam kunci agar tidak memakai data basi
+            $keranjang = Keranjang::where('pelanggan_id', $pelanggan->id)
+                ->orderBy('produk_id', 'asc')
+                ->get();
+
+            if ($keranjang->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'keranjang' => ['Keranjang belanja kosong saat checkout'],
+                ]);
+            }
+
             $idProduk = $keranjang->pluck('produk_id')->sort()->values();
 
             // Kunci baris produk, SELALU urut ID naik (mencegah deadlock)
@@ -50,15 +63,6 @@ class ServisCheckout
                 ->lockForUpdate()
                 ->get()
                 ->keyBy('id');
-
-            // Cek replay sekali lagi di dalam transaksi
-            $replayCheck = Pesanan::where('pelanggan_id', $pelanggan->id)
-                ->where('kunci_idempoten', $kunci)
-                ->first();
-
-            if ($replayCheck) {
-                return $replayCheck->load('detail.unit', 'kurir', 'metodePembayaran');
-            }
 
             // Periksa ketersediaan unit seluruh item di keranjang
             $itemKurang = [];

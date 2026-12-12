@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../config/konfigurasi.dart';
 import '../exceptions/galat_api.dart';
@@ -11,8 +12,22 @@ import '../models/kurir.dart';
 import '../models/metode_pembayaran.dart';
 import '../models/rincian_pesanan.dart';
 import '../models/ringkasan_pesanan.dart';
+import 'penyimpanan_lokal.dart';
+import 'repositori_toko.dart';
 
-class LayananApi {
+class LayananApi implements RepositoriToko {
+  // Tanpa [lokal], tidak ada salinan data (perilaku murni online).
+  LayananApi({PenyimpananLokal? lokal, http.Client? klien})
+      : _lokal = lokal,
+        _klien = klien ?? http.Client();
+
+  final PenyimpananLokal? _lokal;
+  final http.Client _klien;
+
+  // Menyala bila permintaan terakhir tidak sampai ke server
+  @override
+  final ValueNotifier<bool> offline = ValueNotifier(false);
+
   // Satu-satunya tempat header dibentuk dan token dikirim
   Map<String, String> _header({String? kunciIdempoten}) => {
         'Accept': 'application/json',
@@ -35,12 +50,16 @@ class LayananApi {
     try {
       respons = await permintaan().timeout(batasWaktu);
     } on TimeoutException {
+      offline.value = true;
       throw BatasWaktuException();
     } on SocketException {
+      offline.value = true;
       throw SambunganGagalException();
     } on http.ClientException {
+      offline.value = true;
       throw SambunganGagalException();
     }
+    offline.value = false;
 
     Map<String, dynamic> badan;
     try {
@@ -66,127 +85,244 @@ class LayananApi {
     }
   }
 
+  // ---- Salinan lokal ----
+
+  Future<void> _simpanSalinan(Uri uri, dynamic data) async =>
+      _lokal?.tulis('salinan:$uri', jsonEncode(data));
+
+  Future<dynamic> _salinan(Uri uri) async {
+    final teks = await _lokal?.baca('salinan:$uri');
+    return teks == null ? null : jsonDecode(teks);
+  }
+
+  // GET lalu simpan hasilnya di perangkat
+  Future<dynamic> _ambil(Uri uri) async {
+    final data = await _kirim(() => _klien.get(uri, headers: _header()));
+    await _simpanSalinan(uri, data);
+    return data;
+  }
+
+  // Seperti _ambil, tetapi memakai salinan bila server tidak terjangkau
+  Future<dynamic> _ambilAtauSalinan(Uri uri) async {
+    try {
+      return await _ambil(uri);
+    } on GalatApi catch (e) {
+      final salinan = e.bisaDicobaLagi ? await _salinan(uri) : null;
+      if (salinan == null) rethrow;
+      return salinan;
+    }
+  }
+
+  List<T> _keDaftar<T>(dynamic d, T Function(Map<String, dynamic>) dari) =>
+      (d as List).map((j) => dari(j as Map<String, dynamic>)).toList();
+
+  Uri _uriProduk(String? kategori, String? cari, int halaman, int perHalaman) =>
+      _uri('/produk', {
+        if (kategori != null && kategori.isNotEmpty) 'kategori': kategori,
+        if (cari != null && cari.isNotEmpty) 'cari': cari,
+        'halaman': '$halaman',
+        'per_halaman': '$perHalaman',
+      });
+
+  @override
+  Future<List<Produk>?> daftarProdukLokal({
+    String? kategori,
+    String? cari,
+    int halaman = 1,
+    int perHalaman = 10,
+  }) async {
+    final d = await _salinan(_uriProduk(kategori, cari, halaman, perHalaman));
+    return d == null ? null : _keDaftar(d, Produk.fromJson);
+  }
+
+  @override
+  Future<Keranjang?> keranjangLokal() async {
+    final d = await _salinan(_uri('/keranjang'));
+    return d == null ? null : Keranjang.fromJson(d as Map<String, dynamic>);
+  }
+
+  @override
+  Future<List<RingkasanPesanan>?> riwayatPesananLokal() async {
+    final d = await _salinan(_uri('/pesanan'));
+    return d == null ? null : _keDaftar(d, RingkasanPesanan.fromJson);
+  }
+
   Map<String, List<String>> _kePetaKolom(dynamic errors) {
     if (errors is! Map<String, dynamic>) return {};
     return errors.map((k, v) => MapEntry(k, (v as List).cast<String>()));
   }
 
   // 1. GET /api/produk (Paginasi Lazy Load, Filter, Cari)
+  @override
   Future<List<Produk>> daftarProduk({
     String? kategori,
     String? cari,
     int halaman = 1,
     int perHalaman = 10,
   }) =>
-      _kirim(() => http.get(
-            _uri('/produk', {
-              if (kategori != null && kategori.isNotEmpty) 'kategori': kategori,
-              if (cari != null && cari.isNotEmpty) 'cari': cari,
-              'halaman': '$halaman',
-              'per_halaman': '$perHalaman',
-            }),
-            headers: _header(),
-          )).then((d) => (d
-              as List)
-          .map((j) => Produk.fromJson(j as Map<String, dynamic>))
-          .toList());
+      _ambil(_uriProduk(kategori, cari, halaman, perHalaman))
+          .then((d) => _keDaftar(d, Produk.fromJson));
 
   // 2. GET /api/produk/{id}
-  Future<Produk> rincianProduk(int id) =>
-      _kirim(() => http.get(_uri('/produk/$id'), headers: _header()))
-          .then((d) => Produk.fromJson(d as Map<String, dynamic>));
+  @override
+  Future<Produk> rincianProduk(int id) => _ambilAtauSalinan(_uri('/produk/$id'))
+      .then((d) => Produk.fromJson(d as Map<String, dynamic>));
 
   // 3-5. Mutasi produk (POST/PUT/DELETE /api/produk) sengaja TIDAK disediakan
   // di klien mobile: hanya token admin/web admin yang boleh mengubah katalog.
 
   // 6. GET /api/keranjang
-  Future<Keranjang> ambilKeranjang() =>
-      _kirim(() => http.get(_uri('/keranjang'), headers: _header()))
-          .then((d) => Keranjang.fromJson(d as Map<String, dynamic>));
+  @override
+  Future<Keranjang> ambilKeranjang() => _ambil(_uri('/keranjang'))
+      .then((d) => Keranjang.fromJson(d as Map<String, dynamic>));
 
   // 7. POST /api/keranjang
+  @override
   Future<ItemKeranjang> tambahKeranjang(int produkId, int jumlah) =>
-      _kirim(() => http.post(
+      _kirim(() => _klien.post(
             _uri('/keranjang'),
             headers: _header(),
             body: jsonEncode({'produk_id': produkId, 'jumlah': jumlah}),
           )).then((d) => ItemKeranjang.fromJson(d as Map<String, dynamic>));
 
   // 8. PUT /api/keranjang/{id}
+  @override
   Future<ItemKeranjang> ubahJumlahKeranjang(int id, int jumlah) =>
-      _kirim(() => http.put(
+      _kirim(() => _klien.put(
             _uri('/keranjang/$id'),
             headers: _header(),
             body: jsonEncode({'jumlah': jumlah}),
           )).then((d) => ItemKeranjang.fromJson(d as Map<String, dynamic>));
 
   // 9. DELETE /api/keranjang/{id}
+  @override
   Future<void> hapusItemKeranjang(int id) =>
-      _kirim(() => http.delete(_uri('/keranjang/$id'), headers: _header()));
+      _kirim(() => _klien.delete(_uri('/keranjang/$id'), headers: _header()));
 
   // 10. GET /api/kurir (Memuat estimasi ongkir dinamis dari berat keranjang & RajaOngkir)
-  Future<List<Kurir>> ambilKurir({int? kotaId}) => _kirim(() => http.get(
-            _uri('/kurir', {
-              if (kotaId != null) 'kota_id': '$kotaId',
-            }),
-            headers: _header(),
-          ))
-      .then((d) => (d as List)
-          .map((j) => Kurir.fromJson(j as Map<String, dynamic>))
-          .toList());
+  @override
+  Future<List<Kurir>> ambilKurir({int? kotaId}) =>
+      _ambilAtauSalinan(_uri('/kurir', {
+        if (kotaId != null) 'kota_id': '$kotaId',
+      })).then((d) => _keDaftar(d, Kurir.fromJson));
 
   // 10b. GET /api/kurir?opsi=kota (Daftar kota tujuan RajaOngkir)
-  Future<List<Map<String, dynamic>>> ambilDaftarKota() => _kirim(
-          () => http.get(_uri('/kurir', {'opsi': 'kota'}), headers: _header()))
-      .then((d) => (d as List).cast<Map<String, dynamic>>());
+  @override
+  Future<List<Map<String, dynamic>>> ambilDaftarKota() =>
+      _ambilAtauSalinan(_uri('/kurir', {'opsi': 'kota'}))
+          .then((d) => (d as List).cast<Map<String, dynamic>>());
 
   // 11. POST /api/checkout (Menerima header X-Kunci-Idempoten)
+  @override
   Future<RincianPesanan> checkout({
     required String kunciIdempoten,
     required int kurirId,
     required int metodePembayaranId,
     required String namaPenerima,
     required String alamatPenerima,
-  }) =>
-      _kirim(() => http.post(
-            _uri('/checkout'),
-            headers: _header(kunciIdempoten: kunciIdempoten),
-            body: jsonEncode({
-              'kurir_id': kurirId,
-              'metode_pembayaran_id': metodePembayaranId,
-              'nama_penerima': namaPenerima,
-              'alamat_penerima': alamatPenerima,
-            }),
-          )).then((d) => RincianPesanan.fromJson(d as Map<String, dynamic>));
+  }) async {
+    final d = await _kirim(() => _klien.post(
+          _uri('/checkout'),
+          headers: _header(kunciIdempoten: kunciIdempoten),
+          body: jsonEncode({
+            'kurir_id': kurirId,
+            'metode_pembayaran_id': metodePembayaranId,
+            'nama_penerima': namaPenerima,
+            'alamat_penerima': alamatPenerima,
+          }),
+        )) as Map<String, dynamic>;
+    // Server sudah mengosongkan keranjang; salinan lamanya tidak berlaku lagi
+    await _lokal?.hapus('salinan:${_uri('/keranjang')}');
+    await _simpanSalinan(_uri('/pesanan/${d['id']}'), d);
+    return RincianPesanan.fromJson(d);
+  }
 
   // 12. GET /api/pesanan (Terbaru ke terlama)
-  Future<List<RingkasanPesanan>> riwayatPesanan() =>
-      _kirim(() => http.get(_uri('/pesanan'), headers: _header())).then((d) =>
-          (d as List)
-              .map((j) => RingkasanPesanan.fromJson(j as Map<String, dynamic>))
-              .toList());
+  @override
+  Future<List<RingkasanPesanan>> riwayatPesanan() => _ambil(_uri('/pesanan'))
+      .then((d) => _keDaftar(d, RingkasanPesanan.fromJson));
 
   // 13. GET /api/pesanan/{id}
+  @override
   Future<RincianPesanan> rincianPesanan(int id) =>
-      _kirim(() => http.get(_uri('/pesanan/$id'), headers: _header()))
+      _ambilAtauSalinan(_uri('/pesanan/$id'))
           .then((d) => RincianPesanan.fromJson(d as Map<String, dynamic>));
 
   // 14. PATCH /api/pesanan/{id}/status
-  Future<RincianPesanan> ubahStatusPesanan(int id, String status) =>
-      _kirim(() => http.patch(
-            _uri('/pesanan/$id/status'),
+  @override
+  Future<RincianPesanan> ubahStatusPesanan(
+    int id,
+    String status, {
+    String? kunciIdempoten,
+  }) async {
+    final d = await _kirim(() => _klien.patch(
+          _uri('/pesanan/$id/status'),
+          headers: _header(kunciIdempoten: kunciIdempoten),
+          body: jsonEncode({'status': status}),
+        )) as Map<String, dynamic>;
+    await _simpanSalinan(_uri('/pesanan/$id'), d);
+    return RincianPesanan.fromJson(d);
+  }
+
+  // 14b. POST /api/pesanan/{id}/bukti-bayar (multipart/form-data)
+  @override
+  Future<RincianPesanan> unggahBuktiBayar(
+    int id,
+    Uint8List isi,
+    String namaFile, {
+    String? kunciIdempoten,
+  }) async {
+    final d = await _kirim(() async {
+      final permintaan =
+          http.MultipartRequest('POST', _uri('/pesanan/$id/bukti-bayar'))
+            // Content-Type multipart (beserta boundary) diisi oleh http
+            ..headers.addAll(
+                _header(kunciIdempoten: kunciIdempoten)..remove('Content-Type'))
+            ..files.add(
+                http.MultipartFile.fromBytes('bukti', isi, filename: namaFile));
+      return http.Response.fromStream(await _klien.send(permintaan));
+    }) as Map<String, dynamic>;
+    await _simpanSalinan(_uri('/pesanan/$id'), d);
+    return RincianPesanan.fromJson(d);
+  }
+
+  // 14c. GET /api/pesanan/{id}/bukti-bayar (gambar JPEG, butuh token)
+  @override
+  Future<Uint8List> ambilBuktiBayar(int id) async {
+    final http.Response respons;
+    try {
+      respons = await _klien
+          .get(_uri('/pesanan/$id/bukti-bayar'), headers: _header())
+          .timeout(batasWaktu);
+    } on TimeoutException {
+      throw BatasWaktuException();
+    } on SocketException {
+      throw SambunganGagalException();
+    } on http.ClientException {
+      throw SambunganGagalException();
+    }
+    if (respons.statusCode == 404) throw TidakDitemukanException();
+    if (respons.statusCode != 200) throw ServerException();
+    return respons.bodyBytes;
+  }
+
+  // 17. POST /api/perangkat (token FCM untuk notifikasi push)
+  @override
+  Future<void> daftarkanPerangkat(String token, String platform) =>
+      _kirim(() => _klien.post(
+            _uri('/perangkat'),
             headers: _header(),
-            body: jsonEncode({'status': status}),
-          )).then((d) => RincianPesanan.fromJson(d as Map<String, dynamic>));
+            body: jsonEncode({'token': token, 'platform': platform}),
+          ));
 
   // 15. GET /api/metode-pembayaran
+  @override
   Future<List<MetodePembayaran>> ambilMetodePembayaran() =>
-      _kirim(() => http.get(_uri('/metode-pembayaran'), headers: _header()))
-          .then((d) => (d as List)
-              .map((j) => MetodePembayaran.fromJson(j as Map<String, dynamic>))
-              .toList());
+      _ambilAtauSalinan(_uri('/metode-pembayaran'))
+          .then((d) => _keDaftar(d, MetodePembayaran.fromJson));
 
   // 16. Reverse Geocoding via OpenStreetMap Nominatim (Deteksi Lokasi Otomatis)
+  @override
   Future<String> geocodingBalik(double lat, double lon) async {
     final uri = Uri.parse(
       'https://nominatim.openstreetmap.org/reverse?format=json&lat=$lat&lon=$lon&zoom=18&addressdetails=1',

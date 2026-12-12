@@ -1,5 +1,8 @@
 // F1b — Galat 422 (validasi server per kolom) dan 409 (stok) di aplikasi.
 // Dijalankan terhadap server normal di :8000.
+@Tags(['server'])
+library;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenvora_mobile/services/layanan_api.dart';

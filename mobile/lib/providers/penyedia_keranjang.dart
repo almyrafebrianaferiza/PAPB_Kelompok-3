@@ -2,16 +2,19 @@ import 'package:flutter/foundation.dart';
 import '../enums/keadaan_muat.dart';
 import '../exceptions/galat_api.dart';
 import '../models/keranjang.dart';
-import '../services/layanan_api.dart';
+import '../services/repositori_toko.dart';
 
 class PenyediaKeranjang extends ChangeNotifier {
-  final LayananApi _api;
+  final RepositoriToko _api;
 
   PenyediaKeranjang(this._api);
 
   KeadaanMuat _keadaan = KeadaanMuat.memuat;
   GalatApi? _galat;
   Keranjang? _keranjang;
+
+  // Diisi dari main(): menolak perubahan selagi ada checkout tertunda
+  Future<void> Function()? sebelumUbah;
 
   KeadaanMuat get keadaan => _keadaan;
   GalatApi? get galat => _galat;
@@ -23,12 +26,22 @@ class PenyediaKeranjang extends ChangeNotifier {
     _galat = null;
     notifyListeners();
 
+    // Tampilkan salinan di perangkat dulu, baru segarkan dari server
+    final lokal = await _api.keranjangLokal();
+    if (lokal != null) {
+      _keranjang = lokal;
+      _keadaan = KeadaanMuat.berhasil;
+      notifyListeners();
+    }
+
     try {
       _keranjang = await _api.ambilKeranjang();
       _keadaan = KeadaanMuat.berhasil;
     } on GalatApi catch (e) {
-      _galat = e;
-      _keadaan = KeadaanMuat.galat;
+      if (lokal == null || !e.bisaDicobaLagi) {
+        _galat = e;
+        _keadaan = KeadaanMuat.galat;
+      }
     }
     notifyListeners();
   }
@@ -43,6 +56,7 @@ class PenyediaKeranjang extends ChangeNotifier {
   }
 
   Future<void> tambah(int produkId, int jumlah) async {
+    await sebelumUbah?.call();
     await _api.tambahKeranjang(produkId, jumlah);
     await muatDiam();
   }
@@ -52,11 +66,13 @@ class PenyediaKeranjang extends ChangeNotifier {
       await hapus(idItem);
       return;
     }
+    await sebelumUbah?.call();
     await _api.ubahJumlahKeranjang(idItem, jumlahBaru);
     await muatDiam();
   }
 
   Future<void> hapus(int idItem) async {
+    await sebelumUbah?.call();
     await _api.hapusItemKeranjang(idItem);
     await muatDiam();
   }

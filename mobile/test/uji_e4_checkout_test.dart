@@ -1,6 +1,9 @@
 // E4 — Checkout: validasi server 422 per kolom, ganti kurir (ongkir server),
 // tombol mati saat proses, kunci idempoten dipakai ulang, 409, 201 -> Rincian,
 // ketuk dua kali -> satu pesanan.
+@Tags(['server'])
+library;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenvora_mobile/services/layanan_api.dart';

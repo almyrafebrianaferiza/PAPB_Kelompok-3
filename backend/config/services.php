@@ -14,6 +14,11 @@ return [
     |
     */
 
+    // Firebase Cloud Messaging: jalur file JSON akun layanan (jangan di-commit)
+    'fcm' => [
+        'kredensial' => env('FCM_KREDENSIAL'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

@@ -3,6 +3,10 @@ abstract class GalatApi implements Exception {
   final String pesan;
   GalatApi(this.pesan);
 
+  // true = hasil di server belum pasti; aman diulang dengan kunci yang sama
+  // dan boleh digantikan sementara oleh salinan lokal.
+  bool get bisaDicobaLagi => false;
+
   @override
   String toString() => pesan;
 }
@@ -10,11 +14,17 @@ abstract class GalatApi implements Exception {
 // 1. Tidak ada sambungan (Server mati / mode pesawat)
 class SambunganGagalException extends GalatApi {
   SambunganGagalException([super.pesan = 'Tidak dapat terhubung ke server']);
+
+  @override
+  bool get bisaDicobaLagi => true;
 }
 
 // 2. Batas waktu terlampaui (.timeout 10 detik terpicu)
 class BatasWaktuException extends GalatApi {
   BatasWaktuException([super.pesan = 'Server tidak membalas']);
+
+  @override
+  bool get bisaDicobaLagi => true;
 }
 
 // 3. Validasi gagal (HTTP 422 - membawa pesan per kolom)
@@ -37,4 +47,14 @@ class TidakDitemukanException extends GalatApi {
 // 6. Galat di sisi server (HTTP 500 / format HTML tidak sah)
 class ServerException extends GalatApi {
   ServerException([super.pesan = 'Terjadi kesalahan pada server']);
+
+  @override
+  bool get bisaDicobaLagi => true;
+}
+
+// Keranjang dikunci selama masih ada checkout yang belum terkirim
+class KeranjangTerkunciException extends GalatApi {
+  KeranjangTerkunciException(
+      [super.pesan =
+          'Ada pesanan menunggu dikirim, keranjang belum bisa diubah']);
 }

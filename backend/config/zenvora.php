@@ -42,4 +42,18 @@ return [
 
     'lambat_detik' => (int) env('ZENVORA_LAMBAT_DETIK', 0),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Rekening Tujuan Transfer Manual
+    |--------------------------------------------------------------------------
+    | Ditampilkan di aplikasi sebagai instruksi transfer untuk pesanan dengan
+    | metode transfer_manual. Nilai bawaan adalah rekening simulasi.
+    */
+
+    'rekening' => [
+        'bank' => env('ZENVORA_REKENING_BANK', 'BCA'),
+        'nomor' => env('ZENVORA_REKENING_NOMOR', '8720 1234 56'),
+        'atas_nama' => env('ZENVORA_REKENING_ATAS_NAMA', 'PT Zenvora Digital Indonesia'),
+    ],
+
 ];

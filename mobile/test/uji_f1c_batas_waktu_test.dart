@@ -1,5 +1,8 @@
 // F1c — Galat "batas waktu": ZENVORA_LAMBAT_DETIK=15 di .env (lewat timeout
 // 10 dtk aplikasi). Dijalankan setelah flag diisi, lalu flag dikembalikan.
+@Tags(['server'])
+library;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

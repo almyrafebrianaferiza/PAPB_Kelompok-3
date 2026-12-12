@@ -1,5 +1,8 @@
 // E2 — Rincian produk: berat/garansi/deskripsi null, tombol mati saat habis
 // (stok 0 dan tersedia=false), tambah berhasil, dan 409 di layar yang sama.
+@Tags(['server'])
+library;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenvora_mobile/exceptions/galat_api.dart';

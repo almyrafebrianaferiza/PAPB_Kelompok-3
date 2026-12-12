@@ -1,4 +1,7 @@
 // E6 — Riwayat pesanan: urut terbaru -> terlama, ketuk baris ke Rincian.
+@Tags(['server'])
+library;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenvora_mobile/services/layanan_api.dart';

@@ -57,6 +57,12 @@ class RincianPesanan {
   final int total;
   final List<DetailItemPesanan> item;
   final String dibuatPada;
+  // Hanya terisi untuk metode transfer_manual: {bank, nomor, atas_nama}
+  final Map<String, dynamic>? rekeningTujuan;
+  final bool adaBuktiBayar;
+  final String? buktiBayarDiunggahPada;
+  // Diisi penjual saat menolak bukti; ditampilkan agar pembeli mengunggah ulang
+  final String? catatanPenolakanBukti;
 
   RincianPesanan({
     required this.id,
@@ -75,7 +81,19 @@ class RincianPesanan {
     required this.total,
     required this.item,
     required this.dibuatPada,
+    this.rekeningTujuan,
+    this.adaBuktiBayar = false,
+    this.buktiBayarDiunggahPada,
+    this.catatanPenolakanBukti,
   });
+
+  String? get kodeMetode => metodePembayaran?['kode'] as String?;
+  String get namaMetode => metodePembayaran?['nama'] as String? ?? '-';
+  bool get pakaiTransfer => kodeMetode == 'transfer_manual';
+
+  // Pembayaran dianggap lunas setelah penjual mengonfirmasinya
+  bool get lunas =>
+      const {'dibayar', 'diproses', 'dikirim', 'selesai'}.contains(status);
 
   factory RincianPesanan.fromJson(Map<String, dynamic> json) {
     final rawItems = json['item'] as List<dynamic>? ?? [];
@@ -100,6 +118,10 @@ class RincianPesanan {
           .map((i) => DetailItemPesanan.fromJson(i as Map<String, dynamic>))
           .toList(),
       dibuatPada: json['dibuat_pada'] as String? ?? '',
+      rekeningTujuan: json['rekening_tujuan'] as Map<String, dynamic>?,
+      adaBuktiBayar: json['ada_bukti_bayar'] as bool? ?? false,
+      buktiBayarDiunggahPada: json['bukti_bayar_diunggah_pada'] as String?,
+      catatanPenolakanBukti: json['catatan_penolakan_bukti'] as String?,
     );
   }
 }

@@ -19,6 +19,11 @@ class Pelanggan extends Model
         return $this->hasMany(Keranjang::class, 'pelanggan_id');
     }
 
+    public function perangkat(): HasMany
+    {
+        return $this->hasMany(PerangkatPelanggan::class, 'pelanggan_id');
+    }
+
     public function pesanan(): HasMany
     {
         return $this->hasMany(Pesanan::class, 'pelanggan_id');
