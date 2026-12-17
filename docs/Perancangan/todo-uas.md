@@ -18,7 +18,7 @@
 
 | Fase | Isi | Langkah | Status |
 |---|---|---|---|
-| A | Persiapan | 3 | A1 ✔ A3 ✔ |
+| A | Persiapan | 3 | A1 ✔ A2 ✔ A3 ✔ |
 | B | JWT, daftar, login (backend) | 6 | ☐ |
 | C | Daftar, login, Provider akun (mobile) | 6 | ☐ |
 | D | Midtrans sandbox + webhook | 9 | ☐ |
@@ -79,7 +79,7 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
 - **Verifikasi**: `git ls-files backend/storage/app/public/products` menampilkan 5 berkas. Ukuran total ±5,5 MB; kecilkan dulu bila ingin (opsional).
 - **Commit**: `chore(backend): kembalikan gambar produk seed`
 
-### [ ] A2 ★ Tambah variabel lingkungan UAS ke `.env.example`
+### [x] A2 ★ Tambah variabel lingkungan UAS ke `.env.example`
 - **Perintah**:
   1. Tambahkan ke `backend/.env.example` (nilai rahasia dikosongkan):
      ```dotenv
