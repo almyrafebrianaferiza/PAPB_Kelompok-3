@@ -52,6 +52,12 @@ class ServerException extends GalatApi {
   bool get bisaDicobaLagi => true;
 }
 
+// Token tidak ada, kedaluwarsa, atau salah (HTTP 401); juga untuk gagal masuk
+class TidakTerautentikasiException extends GalatApi {
+  TidakTerautentikasiException(
+      [super.pesan = 'Sesi berakhir, silakan masuk kembali']);
+}
+
 // Keranjang dikunci selama masih ada checkout yang belum terkirim
 class KeranjangTerkunciException extends GalatApi {
   KeranjangTerkunciException(

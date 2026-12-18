@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../config/konfigurasi.dart';
 import '../exceptions/galat_api.dart';
+import '../models/pelanggan.dart';
 import '../models/produk.dart';
 import '../models/keranjang.dart';
 import '../models/item_keranjang.dart';
@@ -13,16 +14,30 @@ import '../models/metode_pembayaran.dart';
 import '../models/rincian_pesanan.dart';
 import '../models/ringkasan_pesanan.dart';
 import 'penyimpanan_lokal.dart';
+import 'penyimpanan_token.dart';
+import 'repositori_auth.dart';
 import 'repositori_toko.dart';
 
-class LayananApi implements RepositoriToko {
+class LayananApi implements RepositoriToko, RepositoriAuth {
   // Tanpa [lokal], tidak ada salinan data (perilaku murni online).
-  LayananApi({PenyimpananLokal? lokal, http.Client? klien})
-      : _lokal = lokal,
+  // Tanpa [penyimpananToken], token hanya hidup di memori.
+  LayananApi({
+    PenyimpananLokal? lokal,
+    PenyimpananToken? penyimpananToken,
+    http.Client? klien,
+  })  : _lokal = lokal,
+        _penyimpananToken = penyimpananToken,
         _klien = klien ?? http.Client();
 
   final PenyimpananLokal? _lokal;
+  final PenyimpananToken? _penyimpananToken;
   final http.Client _klien;
+
+  // Salinan token di memori agar penyimpanan aman tidak dibaca tiap permintaan
+  String? _token;
+
+  @override
+  VoidCallback? saatSesiBerakhir;
 
   // Menyala bila permintaan terakhir tidak sampai ke server
   @override
@@ -32,7 +47,7 @@ class LayananApi implements RepositoriToko {
   Map<String, String> _header({String? kunciIdempoten}) => {
         'Accept': 'application/json',
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer $tokenStatis',
+        if (_token != null) 'Authorization': 'Bearer $_token',
         if (kunciIdempoten != null) 'X-Kunci-Idempoten': kunciIdempoten,
       };
 
@@ -45,7 +60,11 @@ class LayananApi implements RepositoriToko {
 
   // Fungsi pengiriman tunggal yang membungkus seluruh pemanggilan jaringan,
   // batas waktu (timeout), serta pemetaan 5 jenis galat
-  Future<dynamic> _kirim(Future<http.Response> Function() permintaan) async {
+  // [publik]: permintaan masuk/daftar/keluar; 401 di sini bukan sesi berakhir.
+  Future<dynamic> _kirim(
+    Future<http.Response> Function() permintaan, {
+    bool publik = false,
+  }) async {
     http.Response respons;
     try {
       respons = await permintaan().timeout(batasWaktu);
@@ -74,6 +93,9 @@ class LayananApi implements RepositoriToko {
 
     final pesan = badan['message'] as String? ?? 'Terjadi kesalahan';
     switch (kode) {
+      case 401:
+        if (!publik) saatSesiBerakhir?.call();
+        throw TidakTerautentikasiException(pesan);
       case 422:
         throw ValidasiException(pesan, _kePetaKolom(badan['errors']));
       case 409:
@@ -314,6 +336,108 @@ class LayananApi implements RepositoriToko {
             headers: _header(),
             body: jsonEncode({'token': token, 'platform': platform}),
           ));
+
+  // ---- Akun pembeli (JWT) ----
+
+  static const String _kunciProfil = 'profil';
+
+  Future<Pelanggan> _terimaToken(dynamic data) async {
+    final peta = data as Map<String, dynamic>;
+    _token = peta['token'] as String;
+    await _penyimpananToken?.simpan(_token!);
+    final pelanggan =
+        Pelanggan.fromJson(peta['pelanggan'] as Map<String, dynamic>);
+    await _lokal?.tulis(_kunciProfil, jsonEncode(pelanggan.toJson()));
+    return pelanggan;
+  }
+
+  // POST /api/auth/daftar
+  @override
+  Future<Pelanggan> daftar({
+    required String nama,
+    required String email,
+    required String password,
+    required String konfirmasi,
+    String? noHp,
+  }) async =>
+      _terimaToken(await _kirim(
+        () => _klien.post(
+          _uri('/auth/daftar'),
+          headers: _header(),
+          body: jsonEncode({
+            'nama': nama,
+            'email': email,
+            'password': password,
+            'password_confirmation': konfirmasi,
+            if (noHp != null && noHp.isNotEmpty) 'no_hp': noHp,
+          }),
+        ),
+        publik: true,
+      ));
+
+  // POST /api/auth/masuk
+  @override
+  Future<Pelanggan> masuk(String email, String password) async =>
+      _terimaToken(await _kirim(
+        () => _klien.post(
+          _uri('/auth/masuk'),
+          headers: _header(),
+          body: jsonEncode({'email': email, 'password': password}),
+        ),
+        publik: true,
+      ));
+
+  // GET /api/auth/saya. Tanpa sinyal: bila server tidak terjangkau, sesi tetap
+  // dianggap sah memakai profil tersimpan (aplikasi bekerja offline-first).
+  @override
+  Future<Pelanggan?> pulihkanSesi() async {
+    final tersimpan = await _penyimpananToken?.baca();
+    if (tersimpan == null) return null;
+    _token = tersimpan;
+
+    try {
+      final data = await _kirim(
+        () => _klien.get(_uri('/auth/saya'), headers: _header()),
+        publik: true,
+      );
+      final pelanggan = Pelanggan.fromJson(data as Map<String, dynamic>);
+      await _lokal?.tulis(_kunciProfil, jsonEncode(pelanggan.toJson()));
+      return pelanggan;
+    } on TidakTerautentikasiException {
+      await _hapusSesi();
+      return null;
+    } on GalatApi catch (e) {
+      final teks = e.bisaDicobaLagi ? await _lokal?.baca(_kunciProfil) : null;
+      if (teks == null) rethrow;
+      return Pelanggan.fromJson(jsonDecode(teks) as Map<String, dynamic>);
+    }
+  }
+
+  // POST /api/auth/keluar mencabut token di server (upaya terbaik; keluar
+  // lokal tetap berjalan walau server tidak terjangkau).
+  @override
+  Future<void> keluar() async {
+    if (_token != null) {
+      try {
+        await _kirim(
+          () => _klien.post(_uri('/auth/keluar'), headers: _header()),
+          publik: true,
+        );
+      } on GalatApi {
+        // diabaikan: token tetap dihapus dari perangkat
+      }
+    }
+    await _hapusSesi();
+  }
+
+  // Data per-akun dibuang agar tidak terlihat oleh pembeli berikutnya.
+  Future<void> _hapusSesi() async {
+    _token = null;
+    await _penyimpananToken?.hapus();
+    await _lokal?.hapus(_kunciProfil);
+    await _lokal?.hapus('salinan:${_uri('/keranjang')}');
+    await _lokal?.hapus('salinan:${_uri('/pesanan')}');
+  }
 
   // 15. GET /api/metode-pembayaran
   @override

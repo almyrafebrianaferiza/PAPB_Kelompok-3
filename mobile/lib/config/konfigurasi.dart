@@ -45,9 +45,6 @@ String? normalisasiUrlGambar(String? rawUrl) {
   return trimmed;
 }
 
-// Token statis pembeli sesuai instruksi tugas perkuliahan
-const String tokenStatis = 'zenvora-dev-token-2026';
-
 // Batas waktu pemanggilan HTTP sebelum melempar BatasWaktuException
 const Duration batasWaktu = Duration(seconds: 10);
 

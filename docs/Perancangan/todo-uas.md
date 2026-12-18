@@ -20,7 +20,7 @@
 |---|---|---|---|
 | A | Persiapan | 3 | A1 ✔ A2 ✔ A3 ✔ |
 | B | JWT, daftar, login (backend) | 6 | B1 ✔ B2 ✔ B3 ✔ B4 ✔ B5 ✔ B6 ✔ |
-| C | Daftar, login, Provider akun (mobile) | 6 | C1 ✔ |
+| C | Daftar, login, Provider akun (mobile) | 6 | C1 ✔ C2 ✔ |
 | D | Midtrans sandbox + webhook | 9 | ☐ |
 | E | Pengiriman, riwayat status, log notifikasi | 6 | ☐ |
 | F | Kode siap dua server | 6 | ☐ |
@@ -199,7 +199,7 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
 - **Verifikasi**: `flutter analyze` bersih.
 - **Commit**: `feat(mobile): simpan JWT di secure storage`
 
-### [ ] C2 ★ Header Authorization dari token login
+### [x] C2 ★ Header Authorization dari token login
 - **Perintah**:
   1. `lib/services/layanan_api.dart`: `_header()` membaca token dari `PenyimpananToken` (simpan salinan di memori agar tidak membaca storage tiap request).
   2. Tambah fungsi API: `daftar()`, `masuk()`, `saya()`, `keluar()` ke `/auth/...`.
