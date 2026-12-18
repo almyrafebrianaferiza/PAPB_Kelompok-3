@@ -21,7 +21,7 @@
 | A | Persiapan | 3 | A1 ✔ A2 ✔ A3 ✔ |
 | B | JWT, daftar, login (backend) | 6 | B1 ✔ B2 ✔ B3 ✔ B4 ✔ B5 ✔ B6 ✔ |
 | C | Daftar, login, Provider akun (mobile) | 6 | C1 ✔ C2 ✔ C3 ✔ C4 ✔ C5 ✔ C6 ✔ |
-| D | Midtrans sandbox + webhook | 9 | D1 ✔ D2 ✔ D3 ✔ D4 ✔ |
+| D | Midtrans sandbox + webhook | 9 | D1 ✔ D2 ✔ D3 ✔ D4 ✔ D5 ✔ D6 ✔ |
 | E | Pengiriman, riwayat status, log notifikasi | 6 | ☐ |
 | F | Kode siap dua server | 6 | ☐ |
 | G | Swagger | 2 | ☐ |
@@ -293,7 +293,7 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
 - **Verifikasi**: tes dengan `Http::fake()`: sukses 200; pesanan orang lain 404; status bukan menunggu pembayaran 409; dipanggil dua kali → hanya satu permintaan ke Midtrans.
 - **Commit**: `feat(backend): buat transaksi Snap untuk pesanan`
 
-### [ ] D5 ★ Endpoint webhook terverifikasi dan idempoten
+### [x] D5 ★ Endpoint webhook terverifikasi dan idempoten
 - **Perintah**:
   ```bash
   php artisan make:controller Api/NotifikasiMidtransController --invokable --no-interaction
@@ -311,7 +311,7 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
   7. (Disarankan) sebelum menandai dibayar, konfirmasi lewat `GET https://api.sandbox.midtrans.com/v2/{order_id}/status`.
 - **Commit**: `feat(backend): webhook Midtrans dengan verifikasi signature`
 
-### [ ] D6 ★ Tes webhook
+### [x] D6 ★ Tes webhook
 - **Perintah**:
   ```bash
   php artisan make:test --phpunit NotifikasiMidtransTest --no-interaction
