@@ -20,20 +20,12 @@ class ApiProdukAuthTest extends TestCase
 
     private function sebagaiPembeli(): static
     {
-        return $this->withHeader(
-            'Authorization',
-            'Bearer '.config('zenvora.token_pembeli')
-        );
+        return $this->withHeaders($this->headerPembeli());
     }
 
-    private function sebagaiAdmin(): static
-    {
-        return $this->withHeader(
-            'Authorization',
-            'Bearer '.config('zenvora.token_admin')
-        );
-    }
-
+    /**
+     * @return array<string, mixed>
+     */
     private function payloadProduk(Produk $produk, string $nama): array
     {
         return [
@@ -97,38 +89,23 @@ class ApiProdukAuthTest extends TestCase
         $this->assertSame('gambar-uji', $response->streamedContent());
     }
 
-    public function test_token_pembeli_ditolak_pada_seluruh_mutasi_produk(): void
+    public function test_mutasi_produk_tidak_tersedia_lewat_api(): void
     {
         $produk = Produk::findOrFail(1);
         $payload = $this->payloadProduk($produk, 'Tidak Boleh Diubah');
 
-        $this->sebagaiPembeli()->postJson('/api/produk', $payload)->assertForbidden();
-        $this->sebagaiPembeli()->putJson('/api/produk/1', $payload)->assertForbidden();
-        $this->sebagaiPembeli()->deleteJson('/api/produk/1')->assertForbidden();
+        $this->sebagaiPembeli()->postJson('/api/produk', $payload)->assertStatus(405);
+        $this->sebagaiPembeli()->putJson('/api/produk/1', $payload)->assertStatus(405);
+        $this->sebagaiPembeli()->deleteJson('/api/produk/1')->assertStatus(405);
 
         $this->assertSame($produk->nama, Produk::findOrFail(1)->nama);
         $this->assertNull(Produk::withTrashed()->find(1)->deleted_at);
     }
 
-    public function test_token_admin_dapat_mengubah_produk(): void
+    public function test_produk_tanpa_token_ditolak(): void
     {
-        $produk = Produk::findOrFail(1);
-        $payload = $this->payloadProduk($produk, 'Nama Produk Versi Admin');
-
-        $this->sebagaiAdmin()
-            ->putJson('/api/produk/1', $payload)
-            ->assertOk()
-            ->assertJsonPath('status', 'sukses')
-            ->assertJsonPath('data.nama', 'Nama Produk Versi Admin');
-
-        $this->assertSame('Nama Produk Versi Admin', Produk::findOrFail(1)->nama);
-    }
-
-    public function test_token_admin_tidak_berlaku_di_luar_jalur_produk(): void
-    {
-        $this->sebagaiAdmin()
-            ->getJson('/api/pesanan')
-            ->assertForbidden()
+        $this->getJson('/api/produk')
+            ->assertUnauthorized()
             ->assertJsonPath('status', 'gagal');
     }
 

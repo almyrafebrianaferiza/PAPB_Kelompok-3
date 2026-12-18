@@ -18,7 +18,7 @@ class ApiCheckoutIdempotenTest extends TestCase
         parent::setUp();
 
         $this->seed();
-        $this->withHeader('Authorization', 'Bearer '.config('zenvora.token_pembeli'));
+        $this->withHeaders($this->headerPembeli());
         Keranjang::query()->delete();
         $this->postJson('/api/keranjang', ['produk_id' => 1, 'jumlah' => 1])->assertSuccessful();
     }

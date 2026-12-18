@@ -25,10 +25,7 @@ class ApiKeranjangTest extends TestCase
             'jumlah' => 1,
         ]);
 
-        $this->withHeader(
-            'Authorization',
-            'Bearer '.config('zenvora.token_pembeli')
-        )
+        $this->withHeaders($this->headerPembeli())
             ->getJson('/api/keranjang')
             ->assertOk()
             ->assertJsonPath(

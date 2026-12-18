@@ -25,7 +25,7 @@ class ApiBuktiBayarTest extends TestCase
 
         $this->seed();
         Storage::fake(ServisBuktiBayar::DISK);
-        $this->withHeader('Authorization', 'Bearer '.config('zenvora.token_pembeli'));
+        $this->withHeaders($this->headerPembeli());
     }
 
     private function buatPesanan(int $metodeId = self::METODE_TRANSFER): int

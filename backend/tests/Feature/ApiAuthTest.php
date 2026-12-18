@@ -24,18 +24,6 @@ class ApiAuthTest extends TestCase
         ], $timpa);
     }
 
-    /**
-     * Dalam satu proses tes, guard JWT menyimpan token request sebelumnya.
-     * Di produksi tiap request punya proses sendiri, jadi ini hanya untuk tes.
-     */
-    private function mulaiRequestBaru(): void
-    {
-        foreach (['tymon.jwt', 'tymon.jwt.auth', 'tymon.jwt.parser', 'tymon.jwt.manager', 'tymon.jwt.payload.factory'] as $layanan) {
-            $this->app->forgetInstance($layanan);
-        }
-        $this->app['auth']->forgetGuards();
-    }
-
     public function test_pembeli_dapat_mendaftar_dan_langsung_menerima_token(): void
     {
         $this->postJson('/api/auth/daftar', $this->dataDaftar())
@@ -132,7 +120,6 @@ class ApiAuthTest extends TestCase
         [$header, , $tandaTangan] = explode('.', $token);
         $payloadPalsu = rtrim(strtr(base64_encode((string) json_encode(['sub' => 1, 'peran' => 'admin', 'exp' => time() + 3600])), '+/', '-_'), '=');
 
-        $this->mulaiRequestBaru();
         $this->withToken("{$header}.{$payloadPalsu}.{$tandaTangan}")->getJson('/api/auth/saya')
             ->assertUnauthorized();
     }
@@ -143,7 +130,6 @@ class ApiAuthTest extends TestCase
 
         $this->withToken($token)->postJson('/api/auth/keluar')->assertOk();
 
-        $this->mulaiRequestBaru();
         $this->withToken($token)->getJson('/api/auth/saya')->assertUnauthorized();
     }
 
@@ -157,10 +143,8 @@ class ApiAuthTest extends TestCase
 
         $this->assertNotSame($lama, $baru);
 
-        $this->mulaiRequestBaru();
         $this->withToken($lama)->getJson('/api/auth/saya')->assertUnauthorized();
 
-        $this->mulaiRequestBaru();
         $this->withToken($baru)->getJson('/api/auth/saya')->assertOk();
     }
 }

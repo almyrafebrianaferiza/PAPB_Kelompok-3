@@ -7,29 +7,10 @@ return [
     | Kategori Produk Resmi
     |--------------------------------------------------------------------------
     | Nilai persis kontrak api-contract (Bagian 2.1). Digunakan oleh aturan
-    | validasi SimpanProdukRequest.
+    | validasi produk di web admin.
     */
 
     'kategori' => ['gadget', 'laptop', 'tv', 'monitor', 'tablet'],
-
-    /*
-    |--------------------------------------------------------------------------
-    | Token Statis Pembeli (pengembangan)
-    |--------------------------------------------------------------------------
-    | Nilai default dipakai PelangganSeeder untuk kolom pelanggan.token_statis.
-    */
-
-    'token_pembeli' => env('ZENVORA_TOKEN_PEMBELI', 'zenvora-dev-token-2026'),
-
-    /*
-    |--------------------------------------------------------------------------
-    | Token Statis Admin (pengembangan)
-    |--------------------------------------------------------------------------
-    | Hanya berlaku untuk jalur /api/produk (khususnya mutasi). Token pembeli
-    | tidak dapat menambah, mengubah, atau menghapus produk melalui API.
-    */
-
-    'token_admin' => env('ZENVORA_TOKEN_ADMIN', 'zenvora-dev-admin-token-2026'),
 
     /*
     |--------------------------------------------------------------------------

@@ -43,7 +43,7 @@ php artisan serve
 Uji cepat:
 
 ```bash
-curl -H "Authorization: Bearer zenvora-dev-token-2026" http://127.0.0.1:8000/api/produk
+curl -X POST http://127.0.0.1:8000/api/auth/masuk -H "Accept: application/json" -d "email=pembeli@zenvora.test&password=zenvora2026"
 ```
 
 Berkas `.env` asli tidak di-commit; yang ada di repositori hanya `.env.example`.
@@ -72,23 +72,19 @@ Android: `android:usesCleartextTraffic="true"` sudah aktif di `mobile/android/ap
 - Chrome/desktop: `http://127.0.0.1:8000/api`.
 - HP fisik: jalankan `php artisan serve --host=0.0.0.0`, lalu pakai IP LAN laptop, misalnya `http://192.168.1.10:8000/api`.
 
-## 6. Identitas pelanggan dan token statis
+## 6. Autentikasi JWT
 
-Semua permintaan mengirim header:
-
-```http
-Authorization: Bearer zenvora-dev-token-2026
-```
-
-Server memetakan token tersebut ke `pelanggan_id = 1`. Header dibentuk hanya di satu tempat: `mobile/lib/services/layanan_api.dart` pada `_header()`. Token ini token pengembangan untuk tugas, bukan rahasia produksi.
-
-Mutasi produk API (POST/PUT/DELETE `/api/produk`) memakai token admin terpisah, hanya berlaku untuk jalur `/api/produk`:
+Pembeli mendaftar atau masuk lewat `POST /api/auth/daftar` dan `POST /api/auth/masuk`, lalu mengirim token pada setiap permintaan lain:
 
 ```http
-Authorization: Bearer zenvora-dev-admin-token-2026
+Authorization: Bearer <token>
 ```
 
-Token pembeli yang mencoba mutasi produk mendapat **403**; token admin di luar jalur produk juga **403**. Nilai diatur lewat `ZENVORA_TOKEN_ADMIN` di `backend/.env`.
+Akun uji hasil seeder: `pembeli@zenvora.test` / `zenvora2026`. Header dibentuk hanya di satu tempat: `mobile/lib/services/layanan_api.dart` pada `_header()`.
+
+- Tanpa token, token rusak, atau token kedaluwarsa: **401**.
+- Token berlaku 1440 menit (`JWT_TTL`) dan ditandatangani `JWT_SECRET`; nilai ini harus sama di semua server aplikasi.
+- Produk di API hanya dapat dibaca (`GET`). Menambah, mengubah, dan menghapus produk dilakukan lewat web admin.
 
 ## 7. Daftar endpoint (15)
 

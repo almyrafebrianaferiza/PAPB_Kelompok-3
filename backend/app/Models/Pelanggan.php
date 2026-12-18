@@ -20,7 +20,6 @@ class Pelanggan extends Authenticatable implements JWTSubject
         'email',
         'password',
         'no_hp',
-        'token_statis',
     ];
 
     /**
@@ -28,7 +27,6 @@ class Pelanggan extends Authenticatable implements JWTSubject
      */
     protected $hidden = [
         'password',
-        'token_statis',
     ];
 
     /**

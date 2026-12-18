@@ -9,7 +9,7 @@ use App\Http\Controllers\Api\MetodePembayaranController;
 use App\Http\Controllers\Api\PerangkatController;
 use App\Http\Controllers\Api\PesananController;
 use App\Http\Controllers\Api\ProdukController;
-use App\Http\Middleware\AutentikasiTokenStatis;
+use App\Http\Middleware\AutentikasiJwt;
 use App\Http\Middleware\MiddlewareDemo;
 use Illuminate\Support\Facades\Route;
 
@@ -31,13 +31,10 @@ Route::prefix('auth')->middleware(MiddlewareDemo::class)->group(function () {
     });
 });
 
-Route::middleware([MiddlewareDemo::class, AutentikasiTokenStatis::class])->group(function () {
-    // 1-5: Operasi CRUD Produk
+Route::middleware([MiddlewareDemo::class, AutentikasiJwt::class])->group(function () {
+    // 1-2: Katalog produk (baca saja; mutasi hanya lewat web admin)
     Route::get('/produk', [ProdukController::class, 'index']);
     Route::get('/produk/{id}', [ProdukController::class, 'show']);
-    Route::post('/produk', [ProdukController::class, 'store']);
-    Route::put('/produk/{id}', [ProdukController::class, 'update']);
-    Route::delete('/produk/{id}', [ProdukController::class, 'destroy']);
 
     // 6-9: Keranjang Belanja
     Route::get('/keranjang', [KeranjangController::class, 'index']);

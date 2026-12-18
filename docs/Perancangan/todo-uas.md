@@ -19,7 +19,7 @@
 | Fase | Isi | Langkah | Status |
 |---|---|---|---|
 | A | Persiapan | 3 | A1 ✔ A2 ✔ A3 ✔ |
-| B | JWT, daftar, login (backend) | 6 | B1 ✔ B2 ✔ B3 ✔ |
+| B | JWT, daftar, login (backend) | 6 | B1 ✔ B2 ✔ B3 ✔ B4 ✔ |
 | C | Daftar, login, Provider akun (mobile) | 6 | ☐ |
 | D | Midtrans sandbox + webhook | 9 | ☐ |
 | E | Pengiriman, riwayat status, log notifikasi | 6 | ☐ |
@@ -153,7 +153,7 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
   Login benar → 200 + token; password salah → 401; daftar email ganda → 422.
 - **Commit**: `feat(backend): endpoint daftar dan masuk dengan JWT`
 
-### [ ] B4 ★ Ganti middleware token statis dengan JWT
+### [x] B4 ★ Ganti middleware token statis dengan JWT
 - **Perintah**:
   ```bash
   php artisan make:middleware AutentikasiJwt --no-interaction
@@ -162,6 +162,7 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
   2. Mutasi `/api/produk` (POST/PUT/DELETE): wajib klaim `peran=admin`. Terbitkan token admin lewat `POST /api/auth/admin/masuk` memakai kredensial admin yang sama dengan web admin (guard `admin` ber-driver `jwt` dengan provider model `User`), atau hapus mutasi produk dari API dan arahkan ke web admin saja (pilih satu, catat di README).
   3. Ganti `AutentikasiTokenStatis::class` di `routes/api.php` dengan `AutentikasiJwt::class`, lalu hapus berkas `AutentikasiTokenStatis.php` dan `config('zenvora.token_*')` yang tidak terpakai.
 - **Verifikasi**: tanpa token → 401; token diubah satu karakter → 401; token pembeli ke `POST /api/produk` → 403.
+- **Keputusan**: mutasi produk dihapus dari API (hanya web admin); `POST/PUT/DELETE /api/produk` kini 405. Kolom `token_statis`, `SimpanProdukRequest`, dan config token dihapus. Tes lama sudah dipindah ke helper `headerPembeli()` di `tests/TestCase.php` (mengerjakan sebagian B6); `call()` di TestCase otomatis mereset singleton JWT sebelum tiap request.
 - **Commit**: `refactor(backend): ganti token statis dengan JWT`
 
 ### [ ] B5 ★ Matikan `MiddlewareDemo` di produksi

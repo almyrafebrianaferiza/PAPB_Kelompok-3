@@ -18,12 +18,9 @@ class ApiPesananTest extends TestCase
         $this->seed();
     }
 
-    private function sebagaiPembeli(?string $token = null): static
+    private function sebagaiPembeli(?Pelanggan $pelanggan = null): static
     {
-        return $this->withHeader(
-            'Authorization',
-            'Bearer '.($token ?? config('zenvora.token_pembeli'))
-        );
+        return $this->withHeaders($this->headerPembeli($pelanggan));
     }
 
     public function test_rincian_pesanan_mengirimkan_url_gambar_produk(): void
@@ -64,13 +61,9 @@ class ApiPesananTest extends TestCase
 
     public function test_pembeli_tidak_dapat_mengubah_pesanan_milik_pelanggan_lain(): void
     {
-        Pelanggan::create([
-            'id' => 2,
-            'nama' => 'Pembeli Lain',
-            'token_statis' => 'token-pembeli-lain-2026',
-        ]);
+        $pembeliLain = Pelanggan::factory()->create(['id' => 2]);
 
-        $this->sebagaiPembeli('token-pembeli-lain-2026')
+        $this->sebagaiPembeli($pembeliLain)
             ->patchJson('/api/pesanan/1/status', ['status' => 'menunggu_konfirmasi'])
             ->assertNotFound();
 

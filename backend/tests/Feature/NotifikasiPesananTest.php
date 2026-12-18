@@ -36,7 +36,7 @@ class NotifikasiPesananTest extends TestCase
 
     private function sebagaiPembeli(): static
     {
-        return $this->withHeader('Authorization', 'Bearer '.config('zenvora.token_pembeli'));
+        return $this->withHeaders($this->headerPembeli());
     }
 
     private function sebagaiAdmin(): static
