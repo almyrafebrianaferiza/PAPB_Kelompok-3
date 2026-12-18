@@ -11,6 +11,7 @@ import '../providers/penyedia_antrean.dart';
 import '../providers/penyedia_checkout.dart';
 import '../providers/penyedia_keranjang.dart';
 import '../theme/zenvora_warna.dart';
+import '../widgets/gambar_produk.dart';
 import '../widgets/tampilan_galat.dart';
 import 'rincian_pesanan_page.dart';
 
@@ -530,23 +531,10 @@ class _CheckoutPageState extends State<CheckoutPage> {
                                   child: SizedBox(
                                     width: 44,
                                     height: 44,
-                                    child: item.gambarUrl != null &&
-                                            item.gambarUrl!.isNotEmpty
-                                        ? Image.network(
-                                            item.gambarUrl!,
-                                            fit: BoxFit.cover,
-                                            errorBuilder: (_, __, ___) =>
-                                                const ColoredBox(
-                                              color: ZWarna.permukaanTinggi,
-                                              child: Icon(Icons.devices_other,
-                                                  color: ZWarna.teksSamar),
-                                            ),
-                                          )
-                                        : const ColoredBox(
-                                            color: ZWarna.permukaanTinggi,
-                                            child: Icon(Icons.devices_other,
-                                                color: ZWarna.teksSamar),
-                                          ),
+                                    child: GambarProduk(
+                                      gambarUrl: item.gambarUrl,
+                                      ukuranIkon: 22,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(width: 10),

@@ -7,6 +7,7 @@ import '../models/produk.dart';
 import '../providers/penyedia_katalog.dart';
 import '../providers/penyedia_keranjang.dart';
 import '../theme/zenvora_warna.dart';
+import '../widgets/gambar_produk.dart';
 import '../widgets/penanda_habis.dart';
 import '../widgets/tampilan_galat.dart';
 
@@ -152,22 +153,12 @@ class _RincianProdukPageState extends State<RincianProdukPage> {
             color: ZWarna.permukaanTinggi,
             child: Stack(
               children: [
-                if (p.gambarUrl != null && p.gambarUrl!.isNotEmpty)
-                  Positioned.fill(
-                    child: Image.network(
-                      p.gambarUrl!,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => const Center(
-                        child: Icon(Icons.devices_other,
-                            size: 80, color: ZWarna.teksSamar),
-                      ),
-                    ),
-                  )
-                else
-                  const Center(
-                    child: Icon(Icons.devices_other,
-                        size: 80, color: ZWarna.teksSamar),
+                Positioned.fill(
+                  child: GambarProduk(
+                    gambarUrl: p.gambarUrl,
+                    ukuranIkon: 80,
                   ),
+                ),
                 if (apakahHabis)
                   const Positioned(
                     top: 16,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/produk.dart';
 import '../theme/zenvora_warna.dart';
+import 'gambar_produk.dart';
 import 'penanda_habis.dart';
 
 class KartuProduk extends StatelessWidget {
@@ -41,20 +42,11 @@ class KartuProduk extends StatelessWidget {
                     borderRadius: BorderRadius.vertical(
                         top: Radius.circular(ZRadius.besar)),
                   ),
-                  child:
-                      produk.gambarUrl != null && produk.gambarUrl!.isNotEmpty
-                          ? Image.network(
-                              produk.gambarUrl!,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => const Center(
-                                child: Icon(Icons.devices_other,
-                                    size: 48, color: ZWarna.teksSamar),
-                              ),
-                            )
-                          : const Center(
-                              child: Icon(Icons.devices_other,
-                                  size: 48, color: ZWarna.teksSamar),
-                            ),
+                  clipBehavior: Clip.antiAlias,
+                  child: GambarProduk(
+                    gambarUrl: produk.gambarUrl,
+                    ukuranIkon: 48,
+                  ),
                 ),
                 if (apakahHabis)
                   const Positioned(

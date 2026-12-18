@@ -6,6 +6,7 @@ import '../exceptions/galat_api.dart';
 import '../providers/penyedia_checkout.dart';
 import '../providers/penyedia_keranjang.dart';
 import '../theme/zenvora_warna.dart';
+import '../widgets/gambar_produk.dart';
 import '../widgets/tampilan_galat.dart';
 import '../widgets/tampilan_kosong.dart';
 import 'checkout_page.dart';
@@ -144,20 +145,10 @@ class _KeranjangPageState extends State<KeranjangPage> {
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(8),
-                      child:
-                          item.gambarUrl != null && item.gambarUrl!.isNotEmpty
-                              ? Image.network(
-                                  item.gambarUrl!,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => const Center(
-                                    child: Icon(Icons.devices_other,
-                                        color: ZWarna.teksSamar),
-                                  ),
-                                )
-                              : const Center(
-                                  child: Icon(Icons.devices_other,
-                                      color: ZWarna.teksSamar),
-                                ),
+                      child: GambarProduk(
+                        gambarUrl: item.gambarUrl,
+                        ukuranIkon: 28,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),

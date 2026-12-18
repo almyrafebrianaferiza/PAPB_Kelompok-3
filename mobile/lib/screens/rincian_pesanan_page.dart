@@ -7,6 +7,7 @@ import '../models/rincian_pesanan.dart';
 import '../providers/penyedia_antrean.dart';
 import '../providers/penyedia_pesanan.dart';
 import '../widgets/gambar_bukti.dart';
+import '../widgets/gambar_produk.dart';
 import '../widgets/kartu_transfer.dart';
 import '../widgets/pemilih_bukti.dart';
 import '../widgets/tampilan_galat.dart';
@@ -482,23 +483,11 @@ class _RincianPesananPageState extends State<RincianPesananPage> {
                                 child: SizedBox(
                                   width: 48,
                                   height: 48,
-                                  child: item.gambarUrl != null &&
-                                          item.gambarUrl!.isNotEmpty
-                                      ? Image.network(
-                                          item.gambarUrl!,
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (_, __, ___) =>
-                                              const ColoredBox(
-                                            color: ZWarna.permukaan,
-                                            child: Icon(Icons.devices_other,
-                                                color: ZWarna.teksSamar),
-                                          ),
-                                        )
-                                      : const ColoredBox(
-                                          color: ZWarna.permukaan,
-                                          child: Icon(Icons.devices_other,
-                                              color: ZWarna.teksSamar),
-                                        ),
+                                  child: GambarProduk(
+                                    gambarUrl: item.gambarUrl,
+                                    ukuranIkon: 24,
+                                    warnaLatar: ZWarna.permukaan,
+                                  ),
                                 ),
                               ),
                               const SizedBox(width: 8),
