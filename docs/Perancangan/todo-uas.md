@@ -19,7 +19,7 @@
 | Fase | Isi | Langkah | Status |
 |---|---|---|---|
 | A | Persiapan | 3 | A1 ✔ A2 ✔ A3 ✔ |
-| B | JWT, daftar, login (backend) | 6 | B1 ✔ B2 ✔ |
+| B | JWT, daftar, login (backend) | 6 | B1 ✔ B2 ✔ B3 ✔ |
 | C | Daftar, login, Provider akun (mobile) | 6 | ☐ |
 | D | Midtrans sandbox + webhook | 9 | ☐ |
 | E | Pengiriman, riwayat status, log notifikasi | 6 | ☐ |
@@ -129,7 +129,7 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
 - **Verifikasi**: `php artisan tinker --execute 'echo App\Models\Pelanggan::where("email","pembeli@zenvora.test")->exists();'` → `1`.
 - **Commit**: `feat(backend): tambah email dan password pelanggan`
 
-### [ ] B3 ★ Endpoint daftar, masuk, profil, keluar, segarkan token
+### [x] B3 ★ Endpoint daftar, masuk, profil, keluar, segarkan token
 - **Perintah**:
   ```bash
   php artisan make:controller Api/AuthController --no-interaction
@@ -177,6 +177,7 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
   1. Di `tests/TestCase.php` buat helper `headerPembeli(?Pelanggan $pelanggan = null): array` yang membuat pelanggan dari factory dan mengembalikan `['Authorization' => 'Bearer '.auth('api')->login($pelanggan)]`.
   2. Ganti semua pemakaian token statis di tes lama dengan helper itu: `grep -rn "zenvora-dev" tests/`.
   3. `ApiAuthTest`: daftar sukses, daftar email ganda 422, masuk sukses, masuk salah 401, endpoint pesanan tanpa token 401, token rusak 401, token pembeli mutasi produk 403.
+  4. *Catatan*: `ApiAuthTest` sudah dibuat di B3 (11 tes: daftar, masuk, profil, keluar, segarkan, token palsu). Di B6 tinggal menambah kasus yang bergantung pada middleware baru (endpoint pesanan tanpa token 401, token pembeli mutasi produk 403) dan memigrasi tes lama dari token statis. Di tes yang memanggil beberapa request berturut-turut dengan token berbeda, panggil `mulaiRequestBaru()` (membuang singleton JWT) supaya state antar request tidak bocor.
   ```bash
   php artisan test --compact
   vendor/bin/pint --dirty --format agent

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BuktiBayarController;
 use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\Api\KeranjangController;
@@ -17,6 +18,18 @@ use Illuminate\Support\Facades\Route;
 | REST API Routes Toko Online Zenvorā (15 Endpoint Resmi)
 |--------------------------------------------------------------------------
 */
+
+// Autentikasi JWT: daftar dan masuk publik; sisanya wajib membawa token.
+Route::prefix('auth')->middleware(MiddlewareDemo::class)->group(function () {
+    Route::post('/daftar', [AuthController::class, 'daftar'])->middleware('throttle:10,1');
+    Route::post('/masuk', [AuthController::class, 'masuk'])->middleware('throttle:10,1');
+
+    Route::middleware('auth:api')->group(function () {
+        Route::get('/saya', [AuthController::class, 'saya']);
+        Route::post('/keluar', [AuthController::class, 'keluar']);
+        Route::post('/segarkan', [AuthController::class, 'segarkan']);
+    });
+});
 
 Route::middleware([MiddlewareDemo::class, AutentikasiTokenStatis::class])->group(function () {
     // 1-5: Operasi CRUD Produk

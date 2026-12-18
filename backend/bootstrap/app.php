@@ -4,6 +4,7 @@ use App\Exceptions\BentrokException;
 use App\Exceptions\TokenTidakValidException;
 use App\Http\Middleware\PastikanAdmin;
 use App\Support\Respons;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -68,6 +69,13 @@ return Application::configure(basePath: dirname(__DIR__))
         // 409 — bentrok bisnis (stok/tidak tersedia/Transisi status)
         $exceptions->render(function (BentrokException $e) {
             return Respons::gagal($e->getMessage(), 409, null, $e->getData());
+        });
+
+        // 401 — guard JWT (auth:api) menolak token yang hilang, rusak, atau kedaluwarsa
+        $exceptions->render(function (AuthenticationException $e, Request $request) use ($keJson) {
+            if ($keJson($request)) {
+                return Respons::gagal('Token tidak valid atau sudah kedaluwarsa', 401);
+            }
         });
 
         // 401 — token tidak valid
