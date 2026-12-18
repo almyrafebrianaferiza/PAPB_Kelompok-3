@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'providers/penyedia_auth.dart';
 import 'providers/penyedia_katalog.dart';
 import 'providers/penyedia_keranjang.dart';
 import 'providers/penyedia_pesanan.dart';
@@ -12,6 +13,8 @@ import 'services/layanan_notifikasi.dart';
 import 'services/penangan_notifikasi.dart';
 import 'services/repositori_toko.dart';
 import 'services/penyimpanan_lokal.dart';
+import 'services/penyimpanan_token.dart';
+import 'services/repositori_auth.dart';
 import 'widgets/spanduk_sinkronisasi.dart';
 import 'screens/katalog_page.dart';
 import 'screens/rincian_pesanan_page.dart';
@@ -23,7 +26,10 @@ final kunciNavigator = GlobalKey<NavigatorState>();
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   final lokal = PenyimpananPerangkat();
-  final api = LayananApi(lokal: lokal);
+  final api = LayananApi(
+    lokal: lokal,
+    penyimpananToken: PenyimpananTokenAman(),
+  );
 
   late final LayananNotifikasi notifikasi;
   notifikasi = LayananNotifikasi(
@@ -40,7 +46,12 @@ void main() {
     ),
   );
 
-  runApp(susunAplikasi(api, lokal, kunciNavigator: kunciNavigator));
+  runApp(susunAplikasi(
+    api,
+    lokal,
+    repositoriAuth: api,
+    kunciNavigator: kunciNavigator,
+  ));
   unawaited(notifikasi.mulai());
 }
 
@@ -61,10 +72,18 @@ void _bukaRincianPesanan(int idPesanan) {
 Widget susunAplikasi(
   RepositoriToko layananApi,
   PenyimpananLokal lokal, {
+  // Tanpa [repositoriAuth] tidak ada akun/penjaga sesi (dipakai tes layar toko)
+  RepositoriAuth? repositoriAuth,
   GlobalKey<NavigatorState>? kunciNavigator,
 }) {
   return MultiProvider(
     providers: [
+      if (repositoriAuth != null)
+        ChangeNotifierProvider(
+          // Tidak lazy: sesi dipulihkan sejak aplikasi dibuka
+          lazy: false,
+          create: (_) => PenyediaAuth(repositoriAuth)..pulihkanSesi(),
+        ),
       ChangeNotifierProvider(create: (_) => PenyediaKeranjang(layananApi)),
       ChangeNotifierProvider(create: (_) => PenyediaKatalog(layananApi)),
       ChangeNotifierProvider(create: (_) => PenyediaPesanan(layananApi)),
@@ -86,6 +105,13 @@ Widget susunAplikasi(
             },
           );
           keranjang.sebelumUbah = antrean.pastikanKeranjangBebas;
+          if (repositoriAuth != null) {
+            context.read<PenyediaAuth>().saatKeluar = () async {
+              keranjang.bersihkan();
+              pesanan.bersihkan();
+              await antrean.batalkanSemua();
+            };
+          }
           return antrean;
         },
       ),

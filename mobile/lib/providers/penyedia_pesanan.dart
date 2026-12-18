@@ -115,4 +115,13 @@ class PenyediaPesanan extends ChangeNotifier {
     _cacheRincian.clear();
     _cacheBukti.clear();
   }
+
+  // Membuang seluruh data pesanan (saat pembeli keluar)
+  void bersihkan() {
+    invalidasi();
+    _daftar = [];
+    _keadaan = KeadaanMuat.memuat;
+    _galat = null;
+    notifyListeners();
+  }
 }

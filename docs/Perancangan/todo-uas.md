@@ -20,7 +20,7 @@
 |---|---|---|---|
 | A | Persiapan | 3 | A1 ✔ A2 ✔ A3 ✔ |
 | B | JWT, daftar, login (backend) | 6 | B1 ✔ B2 ✔ B3 ✔ B4 ✔ B5 ✔ B6 ✔ |
-| C | Daftar, login, Provider akun (mobile) | 6 | C1 ✔ C2 ✔ |
+| C | Daftar, login, Provider akun (mobile) | 6 | C1 ✔ C2 ✔ C3 ✔ |
 | D | Midtrans sandbox + webhook | 9 | ☐ |
 | E | Pengiriman, riwayat status, log notifikasi | 6 | ☐ |
 | F | Kode siap dua server | 6 | ☐ |
@@ -208,7 +208,7 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
 - **Verifikasi**: `git grep -n "zenvora-dev-token" mobile/lib` → kosong; `flutter analyze` bersih.
 - **Commit**: `refactor(mobile): pakai JWT pada setiap permintaan`
 
-### [ ] C3 ★ `PenyediaAuth` (Provider akun)
+### [x] C3 ★ `PenyediaAuth` (Provider akun)
 - **Perintah**:
   1. Buat `lib/providers/penyedia_auth.dart` (`ChangeNotifier`): status `belumMasuk / memuat / masuk`, data `pelanggan`, pesan galat; metode `pulihkanSesi()` (baca token → `GET /auth/saya`), `masuk()`, `daftar()`, `keluar()` (hapus token + kosongkan keranjang).
   2. Daftarkan di `MultiProvider` pada `lib/main.dart`, dan panggil `pulihkanSesi()` saat aplikasi dibuka.
