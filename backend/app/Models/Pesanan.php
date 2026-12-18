@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Pesanan extends Model
 {
@@ -54,6 +55,11 @@ class Pesanan extends Model
     public function metodePembayaran(): BelongsTo
     {
         return $this->belongsTo(MetodePembayaran::class, 'metode_pembayaran_id');
+    }
+
+    public function pembayaran(): HasOne
+    {
+        return $this->hasOne(Pembayaran::class, 'pesanan_id');
     }
 
     public function detail(): HasMany

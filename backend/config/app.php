@@ -17,6 +17,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Nama Server
+    |--------------------------------------------------------------------------
+    |
+    | Penanda server aplikasi (mis. S2 atau S3) yang dicatat pada log notifikasi
+    | pembayaran dan dikirim sebagai header respons.
+    |
+    */
+
+    'nama_server' => env('NAMA_SERVER', 'lokal'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------
     |
