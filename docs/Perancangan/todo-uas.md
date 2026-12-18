@@ -19,7 +19,7 @@
 | Fase | Isi | Langkah | Status |
 |---|---|---|---|
 | A | Persiapan | 3 | A1 ✔ A2 ✔ A3 ✔ |
-| B | JWT, daftar, login (backend) | 6 | B1 ✔ B2 ✔ B3 ✔ B4 ✔ |
+| B | JWT, daftar, login (backend) | 6 | B1 ✔ B2 ✔ B3 ✔ B4 ✔ B5 ✔ |
 | C | Daftar, login, Provider akun (mobile) | 6 | ☐ |
 | D | Midtrans sandbox + webhook | 9 | ☐ |
 | E | Pengiriman, riwayat status, log notifikasi | 6 | ☐ |
@@ -165,7 +165,7 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
 - **Keputusan**: mutasi produk dihapus dari API (hanya web admin); `POST/PUT/DELETE /api/produk` kini 405. Kolom `token_statis`, `SimpanProdukRequest`, dan config token dihapus. Tes lama sudah dipindah ke helper `headerPembeli()` di `tests/TestCase.php` (mengerjakan sebagian B6); `call()` di TestCase otomatis mereset singleton JWT sebelum tiap request.
 - **Commit**: `refactor(backend): ganti token statis dengan JWT`
 
-### [ ] B5 ★ Matikan `MiddlewareDemo` di produksi
+### [x] B5 ★ Matikan `MiddlewareDemo` di produksi
 - **Perintah**: di `app/Http/Middleware/MiddlewareDemo.php`, langsung `return $next($request)` bila `! app()->environment('local', 'testing')`.
 - **Verifikasi**: tes dengan `app()->detectEnvironment(fn () => 'production')` + header `X-Demo-Error: true` → bukan 500.
 - **Commit**: `fix(backend): nonaktifkan pemicu galat demo di produksi`

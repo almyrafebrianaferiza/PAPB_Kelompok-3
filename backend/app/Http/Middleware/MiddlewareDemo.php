@@ -11,9 +11,14 @@ class MiddlewareDemo
 {
     /**
      * Menyediakan pemicu galat terukur untuk keperluan perekaman video demo 5 jenis galat.
+     * Hanya aktif di environment local dan testing; di server produksi diteruskan apa adanya.
      */
     public function handle(Request $request, Closure $next): Response
     {
+        if (! app()->environment('local', 'testing')) {
+            return $next($request);
+        }
+
         // 1. Simulasi Galat Server 500
         $paksaGalatEnv = (bool) config('zenvora.paksa_galat');
         $headerGalat = $request->header('X-Demo-Error') === 'true';
