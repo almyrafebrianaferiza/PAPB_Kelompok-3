@@ -18,7 +18,7 @@ class CheckoutRequest extends FormRequest
     {
         return [
             'kurir_id' => 'required|integer|exists:kurir,id',
-            'metode_pembayaran_id' => 'required|integer|exists:metode_pembayaran,id',
+            'metode_pembayaran_id' => 'required|integer|exists:metode_pembayaran,id,aktif,1',
             'nama_penerima' => 'required|string|max:100',
             'alamat_penerima' => 'required|string|min:10|max:500',
         ];

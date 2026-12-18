@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Keranjang;
+use App\Models\MetodePembayaran;
 use App\Models\Pesanan;
 use App\Models\Produk;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -108,5 +109,19 @@ class ApiCheckoutIdempotenTest extends TestCase
         $id = $this->checkout('kunci-uji-0001')->json('data.id');
 
         $this->patchJson("/api/pesanan/{$id}/status", ['status' => 'dikirim'])->assertForbidden();
+    }
+
+    public function test_metode_pembayaran_yang_tidak_aktif_ditolak(): void
+    {
+        MetodePembayaran::create(['id' => 2, 'kode' => 'transfer_manual', 'nama' => 'Transfer Manual', 'aktif' => false]);
+
+        $this->postJson('/api/checkout', [
+            'kurir_id' => 1,
+            'metode_pembayaran_id' => 2,
+            'nama_penerima' => 'Ahmad Fauzi',
+            'alamat_penerima' => 'Jl. Ijen No. 45, Klojen, Kota Malang',
+        ], ['X-Kunci-Idempoten' => 'kunci-uji-metode'])
+            ->assertUnprocessable()
+            ->assertJsonStructure(['errors' => ['metode_pembayaran_id']]);
     }
 }

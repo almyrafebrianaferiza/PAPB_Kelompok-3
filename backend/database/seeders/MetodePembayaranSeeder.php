@@ -9,13 +9,13 @@ class MetodePembayaranSeeder extends Seeder
 {
     public function run(): void
     {
-        $metodes = [
-            ['id' => 1, 'kode' => 'tunai_di_tempat', 'nama' => 'Bayar Tunai di Tempat', 'aktif' => true],
-            ['id' => 2, 'kode' => 'transfer_manual', 'nama' => 'Transfer Manual', 'aktif' => true],
-        ];
+        // Semua pembayaran lewat payment gateway; pilihan bank/e-wallet ada di halaman Midtrans.
+        MetodePembayaran::updateOrCreate(
+            ['id' => 1],
+            ['kode' => 'midtrans', 'nama' => 'Pembayaran Online (Midtrans)', 'aktif' => true]
+        );
 
-        foreach ($metodes as $m) {
-            MetodePembayaran::updateOrCreate(['id' => $m['id']], $m);
-        }
+        // Metode lama (tunai, transfer manual) pada database yang sudah ada dinonaktifkan.
+        MetodePembayaran::where('id', '!=', 1)->update(['aktif' => false]);
     }
 }

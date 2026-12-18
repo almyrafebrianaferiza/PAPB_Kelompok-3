@@ -18,7 +18,7 @@ class PesananContohSeeder extends Seeder
             id: 1,
             nomorPesanan: 'ZNV-20261106-00001',
             kurirId: 2, // Zenvora Jawa (7500/kg)
-            metodeId: 2, // transfer_manual
+            metodeId: 1, // midtrans
             status: 'menunggu_pembayaran',
             penerima: 'Andi Pratama',
             alamat: 'Jl. Ahmad Yani No. 45, Malang, Jawa Timur',
@@ -34,7 +34,7 @@ class PesananContohSeeder extends Seeder
             id: 2,
             nomorPesanan: 'ZNV-20261106-00002',
             kurirId: 1, // Zenvora Kota (4000/kg)
-            metodeId: 1, // tunai_di_tempat
+            metodeId: 1, // midtrans
             status: 'dibayar',
             penerima: 'Siti Rahmawati',
             alamat: 'Jl. Darmo Permai II No. 12, Surabaya, Jawa Timur',
@@ -49,7 +49,7 @@ class PesananContohSeeder extends Seeder
             id: 3,
             nomorPesanan: 'ZNV-20261106-00003',
             kurirId: 3, // Zenvora Nusantara (15000/kg)
-            metodeId: 2, // transfer_manual
+            metodeId: 1, // midtrans
             status: 'selesai',
             penerima: 'Budi Santoso',
             alamat: 'Jl. Gajah Mada No. 88, Denpasar, Bali',
