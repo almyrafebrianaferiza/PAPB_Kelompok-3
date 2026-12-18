@@ -20,7 +20,7 @@
 |---|---|---|---|
 | A | Persiapan | 3 | A1 ✔ A2 ✔ A3 ✔ |
 | B | JWT, daftar, login (backend) | 6 | B1 ✔ B2 ✔ B3 ✔ B4 ✔ B5 ✔ B6 ✔ |
-| C | Daftar, login, Provider akun (mobile) | 6 | C1 ✔ C2 ✔ C3 ✔ C4 ✔ C5 ✔ |
+| C | Daftar, login, Provider akun (mobile) | 6 | C1 ✔ C2 ✔ C3 ✔ C4 ✔ C5 ✔ C6 ✔ |
 | D | Midtrans sandbox + webhook | 9 | ☐ |
 | E | Pengiriman, riwayat status, log notifikasi | 6 | ☐ |
 | F | Kode siap dua server | 6 | ☐ |
@@ -227,7 +227,7 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
 - **Verifikasi**: jalankan `flutter run --dart-define=ALAMAT_SERVER=http://10.0.2.2:8000/api`; daftar → otomatis masuk; tutup lalu buka aplikasi → tetap masuk; keluar → kembali ke layar masuk.
 - **Commit**: `feat(mobile): layar daftar dan gerbang sesi`
 
-### [ ] C6 ★ Tes mobile auth
+### [x] C6 ★ Tes mobile auth
 - **Perintah**:
   1. Tambah metode auth ke `test/palsu/repositori_palsu.dart`.
   2. Buat `test/uji_auth_test.dart`: masuk sukses mengubah status, masuk gagal menampilkan pesan, keluar menghapus token, gerbang sesi menampilkan layar yang tepat.
