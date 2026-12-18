@@ -20,7 +20,7 @@
 |---|---|---|---|
 | A | Persiapan | 3 | A1 ✔ A2 ✔ A3 ✔ |
 | B | JWT, daftar, login (backend) | 6 | B1 ✔ B2 ✔ B3 ✔ B4 ✔ B5 ✔ B6 ✔ |
-| C | Daftar, login, Provider akun (mobile) | 6 | C1 ✔ C2 ✔ C3 ✔ C4 ✔ |
+| C | Daftar, login, Provider akun (mobile) | 6 | C1 ✔ C2 ✔ C3 ✔ C4 ✔ C5 ✔ |
 | D | Midtrans sandbox + webhook | 9 | ☐ |
 | E | Pengiriman, riwayat status, log notifikasi | 6 | ☐ |
 | F | Kode siap dua server | 6 | ☐ |
@@ -219,7 +219,7 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
 - **Perintah**: buat `lib/screens/masuk_page.dart`: `Form` email + password (validasi format email dan wajib isi), tombol masuk dengan indikator memuat (`Consumer<PenyediaAuth>`), pesan galat 401 "Email atau kata sandi salah", tautan ke layar daftar. Gaya mengikuti `lib/theme/zenvora_warna.dart`.
 - **Commit**: `feat(mobile): layar masuk`
 
-### [ ] C5 ★ Layar daftar + gerbang sesi
+### [x] C5 ★ Layar daftar + gerbang sesi
 - **Perintah**:
   1. Buat `lib/screens/daftar_page.dart`: nama, email, no HP, kata sandi, konfirmasi; galat 422 ditampilkan per kolom.
   2. Di `lib/main.dart`, `home` memakai `Selector<PenyediaAuth, StatusAuth>`: `memuat` → splash, `belumMasuk` → `MasukPage`, `masuk` → `KatalogPage`.

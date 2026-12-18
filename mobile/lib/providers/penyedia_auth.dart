@@ -39,6 +39,13 @@ class PenyediaAuth extends ChangeNotifier {
     return daftar == null || daftar.isEmpty ? null : daftar.first;
   }
 
+  // Menghapus pesan/galat kolom sisa layar sebelumnya
+  void hapusPesan() {
+    _pesan = null;
+    _errorKolom = {};
+    notifyListeners();
+  }
+
   Future<void> pulihkanSesi() async {
     _status = StatusAuth.memuat;
     notifyListeners();

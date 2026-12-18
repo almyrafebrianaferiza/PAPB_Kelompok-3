@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../enums/keadaan_muat.dart';
 import '../exceptions/galat_api.dart';
+import '../providers/penyedia_auth.dart';
 import '../providers/penyedia_katalog.dart';
 import '../providers/penyedia_keranjang.dart';
 import '../theme/zenvora_warna.dart';
@@ -83,6 +84,29 @@ class _KatalogPageState extends State<KatalogPage> {
     super.dispose();
   }
 
+  Future<void> _konfirmasiKeluar() async {
+    final auth = context.read<PenyediaAuth>();
+    final yakin = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Keluar dari akun?'),
+        content: const Text('Anda perlu masuk lagi untuk berbelanja.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            key: const Key('tombol-keluar-ya'),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Keluar'),
+          ),
+        ],
+      ),
+    );
+    if (yakin == true) await auth.keluar();
+  }
+
   void _padaGulir() {
     if (!_pengontrolGulir.hasClients) return;
     final katalog = context.read<PenyediaKatalog>();
@@ -127,6 +151,13 @@ class _KatalogPageState extends State<KatalogPage> {
           ],
         ),
         actions: [
+          if (context.read<PenyediaAuth?>() != null)
+            IconButton(
+              key: const Key('tombol-keluar'),
+              icon: const Icon(Icons.logout_rounded),
+              tooltip: 'Keluar',
+              onPressed: _konfirmasiKeluar,
+            ),
           IconButton(
             icon: const Icon(Icons.history_rounded),
             tooltip: 'Riwayat Pesanan',

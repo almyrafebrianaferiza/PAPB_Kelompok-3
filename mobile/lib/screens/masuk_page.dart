@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../providers/penyedia_auth.dart';
 import '../theme/zenvora_warna.dart';
+import 'daftar_page.dart';
 
 final RegExp _polaEmail = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
@@ -137,6 +138,19 @@ class _MasukPageState extends State<MasukPage> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Text('Masuk'),
+                    ),
+                    const SizedBox(height: 12),
+                    TextButton(
+                      key: const Key('tautan-daftar'),
+                      onPressed: auth.sedangProses
+                          ? null
+                          : () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const DaftarPage(),
+                                ),
+                              ),
+                      child: const Text('Belum punya akun? Daftar'),
                     ),
                   ],
                 ),

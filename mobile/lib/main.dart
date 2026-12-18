@@ -17,6 +17,7 @@ import 'services/penyimpanan_token.dart';
 import 'services/repositori_auth.dart';
 import 'widgets/spanduk_sinkronisasi.dart';
 import 'screens/katalog_page.dart';
+import 'screens/masuk_page.dart';
 import 'screens/rincian_pesanan_page.dart';
 import 'theme/zenvora_warna.dart';
 
@@ -108,6 +109,7 @@ Widget susunAplikasi(
           if (repositoriAuth != null) {
             context.read<PenyediaAuth>().saatKeluar = () async {
               keranjang.bersihkan();
+              kunciNavigator?.currentState?.popUntil((rute) => rute.isFirst);
               pesanan.bersihkan();
               await antrean.batalkanSemua();
             };
@@ -116,14 +118,24 @@ Widget susunAplikasi(
         },
       ),
     ],
-    child: AplikasiZenvora(kunciNavigator: kunciNavigator),
+    child: AplikasiZenvora(
+      kunciNavigator: kunciNavigator,
+      denganAkun: repositoriAuth != null,
+    ),
   );
 }
 
 class AplikasiZenvora extends StatelessWidget {
   final GlobalKey<NavigatorState>? kunciNavigator;
 
-  const AplikasiZenvora({super.key, this.kunciNavigator});
+  // false = tanpa penjaga sesi (tes layar toko)
+  final bool denganAkun;
+
+  const AplikasiZenvora({
+    super.key,
+    this.kunciNavigator,
+    this.denganAkun = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -232,7 +244,27 @@ class AplikasiZenvora extends StatelessWidget {
         ),
       ),
       builder: (context, child) => SpandukSinkronisasi(child: child!),
-      home: const KatalogPage(),
+      home: denganAkun ? const _PenjagaSesi() : const KatalogPage(),
+    );
+  }
+}
+
+// Memilih layar awal menurut status sesi: pulih -> splash, belum masuk ->
+// layar masuk, sudah masuk -> katalog.
+class _PenjagaSesi extends StatelessWidget {
+  const _PenjagaSesi();
+
+  @override
+  Widget build(BuildContext context) {
+    return Selector<PenyediaAuth, StatusAuth>(
+      selector: (_, auth) => auth.status,
+      builder: (_, status, __) => switch (status) {
+        StatusAuth.memuat => const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          ),
+        StatusAuth.belumMasuk => const MasukPage(),
+        StatusAuth.masuk => const KatalogPage(),
+      },
     );
   }
 }
