@@ -20,7 +20,7 @@
 |---|---|---|---|
 | A | Persiapan | 3 | A1 ✔ A2 ✔ A3 ✔ |
 | B | JWT, daftar, login (backend) | 6 | B1 ✔ B2 ✔ B3 ✔ B4 ✔ B5 ✔ B6 ✔ |
-| C | Daftar, login, Provider akun (mobile) | 6 | C1 ✔ C2 ✔ C3 ✔ |
+| C | Daftar, login, Provider akun (mobile) | 6 | C1 ✔ C2 ✔ C3 ✔ C4 ✔ |
 | D | Midtrans sandbox + webhook | 9 | ☐ |
 | E | Pengiriman, riwayat status, log notifikasi | 6 | ☐ |
 | F | Kode siap dua server | 6 | ☐ |
@@ -215,7 +215,7 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
   3. Saat `TidakTerautentikasiException` muncul dari penyedia lain → panggil `keluar()`.
 - **Commit**: `feat(mobile): provider akun untuk sesi pembeli`
 
-### [ ] C4 ★ Layar masuk
+### [x] C4 ★ Layar masuk
 - **Perintah**: buat `lib/screens/masuk_page.dart`: `Form` email + password (validasi format email dan wajib isi), tombol masuk dengan indikator memuat (`Consumer<PenyediaAuth>`), pesan galat 401 "Email atau kata sandi salah", tautan ke layar daftar. Gaya mengikuti `lib/theme/zenvora_warna.dart`.
 - **Commit**: `feat(mobile): layar masuk`
 
