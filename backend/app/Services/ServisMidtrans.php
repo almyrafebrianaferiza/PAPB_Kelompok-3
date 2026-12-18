@@ -88,7 +88,7 @@ class ServisMidtrans
      */
     public function tandaTanganSah(array $payload): bool
     {
-        $kunci = (string) config('services.midtrans.server_key');
+        $kunci = (string) (config('services.midtrans.signature_key') ?: config('services.midtrans.server_key'));
         $dikirim = $payload['signature_key'] ?? null;
 
         if ($kunci === '' || ! is_string($dikirim)) {

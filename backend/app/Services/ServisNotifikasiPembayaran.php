@@ -15,6 +15,9 @@ class ServisNotifikasiPembayaran
 
     public const STATUS_GAGAL = ['expire', 'cancel', 'deny', 'failure'];
 
+    /** Awalan order_id dari tombol uji Notification URL di dashboard Midtrans. */
+    public const AWALAN_UJI = 'payment_notif_test_';
+
     public function __construct(
         protected ServisMidtrans $servisMidtrans,
         protected ServisPesanan $servisPesanan,
@@ -47,6 +50,10 @@ class ServisNotifikasiPembayaran
         }
 
         $log->update(['signature_valid' => true]);
+
+        if (str_starts_with((string) $payload['order_id'], self::AWALAN_UJI)) {
+            return $this->tutup($log, 200, 'Notifikasi uji diterima', 'notifikasi_uji');
+        }
 
         $pembayaran = Pembayaran::where('order_id', (string) $payload['order_id'])->first();
 

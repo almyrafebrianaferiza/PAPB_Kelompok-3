@@ -104,6 +104,25 @@ class NotifikasiMidtransTest extends TestCase
         $this->assertSame('menunggu_pembayaran', $this->statusPesanan());
     }
 
+    public function test_signature_memakai_signature_secret_key_bila_diisi(): void
+    {
+        config(['services.midtrans.signature_key' => 'kunci-tanda-tangan-uji']);
+
+        $this->kirim($this->notifikasi('settlement'))->assertForbidden();
+        $this->assertSame('menunggu_pembayaran', $this->statusPesanan());
+
+        $this->kirim($this->notifikasi('settlement', [], 'kunci-tanda-tangan-uji'))->assertOk();
+        $this->assertSame('dibayar', $this->statusPesanan());
+    }
+
+    public function test_notifikasi_uji_dashboard_dibalas_200_tanpa_mengubah_data(): void
+    {
+        $this->kirim($this->notifikasi('settlement', ['order_id' => 'payment_notif_test_M1_abc']))->assertOk();
+
+        $this->assertSame('menunggu_pembayaran', $this->statusPesanan());
+        $this->assertDatabaseHas('log_notifikasi_pembayaran', ['alasan' => 'notifikasi_uji', 'diproses' => false]);
+    }
+
     public function test_notifikasi_tanpa_kolom_wajib_ditolak(): void
     {
         $this->kirim(['order_id' => $this->pesanan->nomor_pesanan, 'transaction_status' => 'settlement'])
