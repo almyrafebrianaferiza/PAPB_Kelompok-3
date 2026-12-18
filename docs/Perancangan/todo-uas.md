@@ -19,7 +19,7 @@
 | Fase | Isi | Langkah | Status |
 |---|---|---|---|
 | A | Persiapan | 3 | A1 ✔ A2 ✔ A3 ✔ |
-| B | JWT, daftar, login (backend) | 6 | ☐ |
+| B | JWT, daftar, login (backend) | 6 | B1 ✔ |
 | C | Daftar, login, Provider akun (mobile) | 6 | ☐ |
 | D | Midtrans sandbox + webhook | 9 | ☐ |
 | E | Pengiriman, riwayat status, log notifikasi | 6 | ☐ |
@@ -100,7 +100,7 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
 
 ## Fase B — JWT, daftar, login (backend)
 
-### [ ] B1 ★ Pasang dan konfigurasi paket JWT
+### [x] B1 ★ Pasang dan konfigurasi paket JWT
 - **Perintah**:
   ```bash
   composer require php-open-source-saver/jwt-auth
