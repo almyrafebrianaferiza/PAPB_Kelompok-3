@@ -19,7 +19,7 @@
 | Fase | Isi | Langkah | Status |
 |---|---|---|---|
 | A | Persiapan | 3 | A1 ✔ A2 ✔ A3 ✔ |
-| B | JWT, daftar, login (backend) | 6 | B1 ✔ |
+| B | JWT, daftar, login (backend) | 6 | B1 ✔ B2 ✔ |
 | C | Daftar, login, Provider akun (mobile) | 6 | ☐ |
 | D | Midtrans sandbox + webhook | 9 | ☐ |
 | E | Pengiriman, riwayat status, log notifikasi | 6 | ☐ |
@@ -114,7 +114,7 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
 - **Verifikasi**: `php artisan config:show auth.guards.api` menampilkan driver `jwt`.
 - **Commit**: `feat(backend): pasang jwt-auth dan guard api`
 
-### [ ] B2 ★ Migrasi akun pelanggan
+### [x] B2 ★ Migrasi akun pelanggan
 - **Perintah**:
   ```bash
   php artisan make:migration add_akun_to_pelanggan_table --table=pelanggan --no-interaction
