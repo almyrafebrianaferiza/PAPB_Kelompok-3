@@ -21,7 +21,7 @@
 | A | Persiapan | 3 | A1 ✔ A2 ✔ A3 ✔ |
 | B | JWT, daftar, login (backend) | 6 | B1 ✔ B2 ✔ B3 ✔ B4 ✔ B5 ✔ B6 ✔ |
 | C | Daftar, login, Provider akun (mobile) | 6 | C1 ✔ C2 ✔ C3 ✔ C4 ✔ C5 ✔ C6 ✔ |
-| D | Midtrans sandbox + webhook | 9 | ☐ |
+| D | Midtrans sandbox + webhook | 9 | D1 ✔ |
 | E | Pengiriman, riwayat status, log notifikasi | 6 | ☐ |
 | F | Kode siap dua server | 6 | ☐ |
 | G | Swagger | 2 | ☐ |
@@ -243,7 +243,7 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
 
 > Aturan dosen: status **dibayar hanya berubah lewat notifikasi terverifikasi**; notifikasi ganda tidak boleh mengubah data dua kali; server key hanya di backend.
 
-### [ ] D1 ★ Akun dan konfigurasi Midtrans sandbox
+### [x] D1 ★ Akun dan konfigurasi Midtrans sandbox
 - **Perintah**:
   1. Daftar di dashboard Midtrans dengan akun **milik kelompok sendiri**, pilih lingkungan **Sandbox** → *Settings → Access Keys*, salin Server Key dan Client Key ke `backend/.env` (bukan `.env.example`).
   2. `config/services.php`:
