@@ -28,6 +28,8 @@
         <env name="DB_URL" value=""/>
         <env name="JWT_SECRET" value="rahasia-khusus-tes-jwt-zenvora-minimal-32-karakter"/>
         <env name="MAIL_MAILER" value="array"/>
+        <env name="MIDTRANS_SERVER_KEY" value="SB-Mid-server-kunci-uji-lokal"/>
+        <env name="MIDTRANS_CLIENT_KEY" value="SB-Mid-client-kunci-uji-lokal"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>

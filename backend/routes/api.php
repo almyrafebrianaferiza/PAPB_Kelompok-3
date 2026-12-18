@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\Api\KeranjangController;
 use App\Http\Controllers\Api\KurirController;
 use App\Http\Controllers\Api\MetodePembayaranController;
+use App\Http\Controllers\Api\PembayaranController;
 use App\Http\Controllers\Api\PerangkatController;
 use App\Http\Controllers\Api\PesananController;
 use App\Http\Controllers\Api\ProdukController;
@@ -51,6 +52,9 @@ Route::middleware([MiddlewareDemo::class, AutentikasiJwt::class])->group(functio
     Route::get('/pesanan', [PesananController::class, 'index']);
     Route::get('/pesanan/{id}', [PesananController::class, 'show']);
     Route::patch('/pesanan/{id}/status', [PesananController::class, 'ubahStatus']);
+
+    // 14b: Transaksi Midtrans Snap untuk pesanan
+    Route::post('/pesanan/{id}/bayar', [PembayaranController::class, 'bayar']);
 
     // 16: Token FCM perangkat untuk notifikasi status pesanan
     Route::post('/perangkat', [PerangkatController::class, 'store']);
