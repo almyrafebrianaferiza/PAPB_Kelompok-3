@@ -4,7 +4,6 @@ import 'package:printing/printing.dart';
 import '../models/rincian_pesanan.dart';
 import '../services/pembuat_invoice.dart';
 import '../theme/zenvora_warna.dart';
-import '../widgets/gambar_bukti.dart';
 
 // Invoice / bukti pembayaran pesanan. Tampil di aplikasi dan bisa
 // dibagikan atau dicetak sebagai PDF.
@@ -49,8 +48,6 @@ class _InvoicePageState extends State<InvoicePage> {
       StatusTagihan.dibatalkan => ZWarna.galat,
       _ => ZWarna.peringatan,
     };
-    final rekening = p.rekeningTujuan;
-
     return Scaffold(
       backgroundColor: ZWarna.hitam,
       appBar: AppBar(
@@ -131,12 +128,6 @@ class _InvoicePageState extends State<InvoicePage> {
                 const _Judul('Pembayaran'),
                 Text(p.namaMetode,
                     style: const TextStyle(fontWeight: FontWeight.w600)),
-                if (rekening != null)
-                  Text(
-                    '${rekening['bank']} ${rekening['nomor']} a.n. ${rekening['atas_nama']}',
-                    style: const TextStyle(
-                        fontSize: 12.5, color: ZWarna.teksSekunder),
-                  ),
                 const Divider(height: 28, color: ZWarna.batas),
                 const _Judul('Rincian'),
                 for (final i in p.item)
@@ -174,11 +165,6 @@ class _InvoicePageState extends State<InvoicePage> {
               ],
             ),
           ),
-          if (p.adaBuktiBayar) ...[
-            const SizedBox(height: 14),
-            const _Judul('Bukti Transfer'),
-            GambarBukti(idPesanan: p.id),
-          ],
           const SizedBox(height: 16),
           SizedBox(
             width: double.infinity,

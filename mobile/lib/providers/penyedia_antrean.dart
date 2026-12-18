@@ -9,7 +9,7 @@ import '../models/rincian_pesanan.dart';
 import '../services/repositori_toko.dart';
 import '../services/penyimpanan_lokal.dart';
 
-// Antrean pembayaran (pola "outbox"): setiap aksi DISIMPAN dulu di perangkat,
+// Antrean checkout (pola "outbox"): setiap aksi DISIMPAN dulu di perangkat,
 // baru dikirim. Aksi dihapus hanya setelah server memberi jawaban pasti.
 class PenyediaAntrean extends ChangeNotifier {
   static const _kunciSimpan = 'antrean_pembayaran';
@@ -39,11 +39,6 @@ class PenyediaAntrean extends ChangeNotifier {
   ValueListenable<bool> get offline => _api.offline;
   bool get adaCheckout => _antrean.any((a) => a.jenis == AksiTertunda.checkout);
 
-  // Konfirmasi bayar atau bukti transfer untuk pesanan ini belum terkirim
-  bool menungguKonfirmasi(int idPesanan) => _antrean.any((a) =>
-      (a.jenis == AksiTertunda.konfirmasi || a.jenis == AksiTertunda.bukti) &&
-      a.data['pesanan_id'] == idPesanan);
-
   // Mengembalikan null bila belum terkirim dan masih menunggu di antrean.
   Future<RincianPesanan?> checkout({
     required int kurirId,
@@ -60,32 +55,6 @@ class PenyediaAntrean extends ChangeNotifier {
           'alamat_penerima': alamatPenerima,
         },
         (a) => a.jenis == AksiTertunda.checkout,
-      );
-
-  Future<RincianPesanan?> konfirmasiBayar(int idPesanan) => _antrekan(
-        AksiTertunda.konfirmasi,
-        {'pesanan_id': idPesanan},
-        (a) =>
-            a.jenis == AksiTertunda.konfirmasi &&
-            a.data['pesanan_id'] == idPesanan,
-      );
-
-  // Foto ikut disimpan di antrean (base64) agar bisa dikirim ulang setelah
-  // aplikasi ditutup. Ukurannya kecil karena sudah diperkecil saat diambil.
-  Future<RincianPesanan?> kirimBukti(
-    int idPesanan,
-    Uint8List isi,
-    String namaFile,
-  ) =>
-      _antrekan(
-        AksiTertunda.bukti,
-        {
-          'pesanan_id': idPesanan,
-          'nama_file': namaFile,
-          'isi_base64': base64Encode(isi),
-        },
-        (a) =>
-            a.jenis == AksiTertunda.bukti && a.data['pesanan_id'] == idPesanan,
       );
 
   Future<RincianPesanan?> _antrekan(
@@ -158,26 +127,13 @@ class PenyediaAntrean extends ChangeNotifier {
   Future<RincianPesanan> _kirim(AksiTertunda aksi) async {
     try {
       final d = aksi.data;
-      final hasil = switch (aksi.jenis) {
-        AksiTertunda.checkout => await _api.checkout(
-            kunciIdempoten: aksi.kunci,
-            kurirId: d['kurir_id'] as int,
-            metodePembayaranId: d['metode_pembayaran_id'] as int,
-            namaPenerima: d['nama_penerima'] as String,
-            alamatPenerima: d['alamat_penerima'] as String,
-          ),
-        AksiTertunda.bukti => await _api.unggahBuktiBayar(
-            d['pesanan_id'] as int,
-            base64Decode(d['isi_base64'] as String),
-            d['nama_file'] as String,
-            kunciIdempoten: aksi.kunci,
-          ),
-        _ => await _api.ubahStatusPesanan(
-            d['pesanan_id'] as int,
-            'menunggu_konfirmasi',
-            kunciIdempoten: aksi.kunci,
-          ),
-      };
+      final hasil = await _api.checkout(
+        kunciIdempoten: aksi.kunci,
+        kurirId: d['kurir_id'] as int,
+        metodePembayaranId: d['metode_pembayaran_id'] as int,
+        namaPenerima: d['nama_penerima'] as String,
+        alamatPenerima: d['alamat_penerima'] as String,
+      );
       await _buang(aksi);
       saatTerkirim?.call();
       notifyListeners();
@@ -195,8 +151,11 @@ class PenyediaAntrean extends ChangeNotifier {
   Future<void> _pulihkan() async {
     final teks = await _lokal.baca(_kunciSimpan);
     if (teks == null) return;
+    // Antrean versi lama (konfirmasi/bukti transfer) dibuang: endpointnya sudah tidak ada
     _antrean.addAll((jsonDecode(teks) as List)
-        .map((j) => AksiTertunda.fromJson(j as Map<String, dynamic>)));
+        .map((j) => AksiTertunda.fromJson(j as Map<String, dynamic>))
+        .where((a) => a.jenis == AksiTertunda.checkout));
+    await _simpan();
     _aturPewaktu();
     notifyListeners();
     unawaited(Future(sinkronkan));

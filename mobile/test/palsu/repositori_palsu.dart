@@ -214,8 +214,7 @@ class RepositoriPalsu implements RepositoriToko {
           ]);
 
   static const metode = [
-    {'id': 1, 'kode': 'tunai_di_tempat', 'nama': 'Bayar Tunai di Tempat'},
-    {'id': 2, 'kode': 'transfer_manual', 'nama': 'Transfer Manual'},
+    {'id': 1, 'kode': 'midtrans', 'nama': 'Pembayaran Online (Midtrans)'},
   ];
 
   @override
@@ -284,8 +283,8 @@ class RepositoriPalsu implements RepositoriToko {
   // ---- Pesanan ----
 
   static const _transisi = {
-    'menunggu_pembayaran': ['menunggu_konfirmasi', 'dibatalkan'],
-    'menunggu_konfirmasi': ['dibayar', 'dibatalkan'],
+    // Seperti server: "dibayar" hanya dari gateway, bukan aksi pengguna
+    'menunggu_pembayaran': ['dibatalkan'],
     'dibayar': ['diproses'],
     'diproses': ['dikirim'],
     'dikirim': ['selesai'],
@@ -295,29 +294,14 @@ class RepositoriPalsu implements RepositoriToko {
       (p) => p['id'] == id,
       orElse: () => throw TidakDitemukanException('Pesanan tidak ditemukan'));
 
-  static const rekening = {
-    'bank': 'BCA',
-    'nomor': '8720 1234 56',
-    'atas_nama': 'PT Zenvora Digital Indonesia',
-  };
-
   RincianPesanan _rincian(Map<String, dynamic> p) => RincianPesanan.fromJson({
         ...p,
         'status_berikutnya': _transisi[p['status']] ?? const [],
-        'rekening_tujuan':
-            (p['metode_pembayaran'] as Map)['kode'] == 'transfer_manual'
-                ? rekening
-                : null,
-        'ada_bukti_bayar': buktiBayar.containsKey(p['id']),
       });
-
-  // id pesanan -> isi foto bukti yang diterima "server"
-  final Map<int, Uint8List> buktiBayar = {};
 
   // Pintasan untuk tes: membuat pesanan langsung dengan status tertentu
   RincianPesanan tambahPesanan({
     String status = 'menunggu_pembayaran',
-    String metodeKode = 'transfer_manual',
     int total = 100000,
   }) {
     final id = pesanan.length + 1;
@@ -328,7 +312,7 @@ class RepositoriPalsu implements RepositoriToko {
       'nama_penerima': 'Ahmad Fauzi',
       'alamat_penerima': 'Jl. Ijen No. 45, Malang',
       'kurir': {'nama': 'Zenvora Express', 'wilayah': 'Malang Raya'},
-      'metode_pembayaran': metode.firstWhere((m) => m['kode'] == metodeKode),
+      'metode_pembayaran': metode.first,
       'subtotal': total - 9000,
       'ongkir': 9000,
       'total': total,
@@ -367,36 +351,11 @@ class RepositoriPalsu implements RepositoriToko {
       _jalankan('rincianPesanan', () => _rincian(_cariPesanan(id)));
 
   @override
-  Future<RincianPesanan> unggahBuktiBayar(
-    int id,
-    Uint8List isi,
-    String namaFile, {
-    String? kunciIdempoten,
-  }) =>
-      _jalankan('unggahBuktiBayar', () {
-        final p = _cariPesanan(id);
-        if ((p['metode_pembayaran'] as Map)['kode'] != 'transfer_manual') {
-          throw ValidasiException('Bukti hanya untuk transfer', const {});
+  Future<String> bayarPesanan(int id) => _jalankan('bayarPesanan', () {
+        if (_cariPesanan(id)['status'] != 'menunggu_pembayaran') {
+          throw BentrokException('Pesanan tidak menunggu pembayaran');
         }
-        if (kunciIdempoten != null &&
-            p['status'] == 'menunggu_konfirmasi' &&
-            buktiBayar.containsKey(id)) {
-          return _rincian(p);
-        }
-        if (p['status'] != 'menunggu_pembayaran') {
-          throw BentrokException('Bukti tidak dapat diunggah');
-        }
-        buktiBayar[id] = isi;
-        p['status'] = 'menunggu_konfirmasi';
-        p['catatan_penolakan_bukti'] = null;
-        return _rincian(p);
-      });
-
-  @override
-  Future<Uint8List> ambilBuktiBayar(int id) => _jalankan('ambilBuktiBayar', () {
-        final isi = buktiBayar[id];
-        if (isi == null) throw TidakDitemukanException();
-        return isi;
+        return 'https://app.sandbox.midtrans.com/snap/v4/redirection/uji-$id';
       });
 
   // token FCM -> platform yang didaftarkan aplikasi
@@ -416,13 +375,6 @@ class RepositoriPalsu implements RepositoriToko {
         final p = _cariPesanan(id);
         // Sama seperti server: ulangan berkunci ke status yang sudah tercapai aman
         if (kunciIdempoten != null && p['status'] == status) return _rincian(p);
-        // Sama seperti server: transfer dikonfirmasi lewat unggah bukti
-        if (status == 'menunggu_konfirmasi' &&
-            (p['metode_pembayaran'] as Map)['kode'] == 'transfer_manual') {
-          throw ValidasiException('Unggah foto bukti transfer', const {
-            'bukti': ['Bukti transfer wajib dilampirkan']
-          });
-        }
         if (!(_transisi[p['status']] ?? const []).contains(status)) {
           throw BentrokException(
               'Pesanan berstatus ${p['status']} tidak dapat dipindah ke $status');

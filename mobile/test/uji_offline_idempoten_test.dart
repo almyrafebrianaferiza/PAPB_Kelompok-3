@@ -107,13 +107,28 @@ void main() {
     expect(antrean.jumlah, 0);
   });
 
-  test('konfirmasi bayar offline tidak digandakan', () async {
-    server.online = false;
-    await antrean.konfirmasiBayar(7);
-    await antrean.konfirmasiBayar(7);
+  test('antrean versi lama (bukti/konfirmasi) dibuang saat dipulihkan',
+      () async {
+    await server.lokal.tulis(
+        'antrean_pembayaran',
+        jsonEncode([
+          {
+            'jenis': 'konfirmasi',
+            'kunci': 'lama-1',
+            'data': {'pesanan_id': 7}
+          },
+          {
+            'jenis': 'bukti',
+            'kunci': 'lama-2',
+            'data': {'pesanan_id': 8}
+          },
+        ]));
 
-    expect(antrean.jumlah, 1);
-    expect(antrean.menungguKonfirmasi(7), isTrue);
+    final dipulihkan = server.antrean();
+    await dipulihkan.sinkronkan();
+
+    expect(dipulihkan.jumlah, 0);
+    expect(await server.lokal.baca('antrean_pembayaran'), '[]');
   });
 
   test('penolakan server (409) tidak diulang terus', () async {

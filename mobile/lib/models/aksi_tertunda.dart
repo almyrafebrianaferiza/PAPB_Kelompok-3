@@ -8,14 +8,12 @@ String buatKunciIdempoten() {
       .join();
 }
 
-// Satu permintaan pembayaran yang belum dipastikan diterima server.
-// Kunci idempoten disimpan bersama datanya agar pengiriman ulang
-// (termasuk setelah aplikasi ditutup) memakai kunci yang sama.
+// Satu checkout yang belum dipastikan diterima server. Kunci idempoten
+// disimpan bersama datanya agar pengiriman ulang (termasuk setelah aplikasi
+// ditutup) memakai kunci yang sama. Pembayaran tidak diantrekan: transaksi
+// Midtrans harus dibuat selagi online.
 class AksiTertunda {
   static const checkout = 'checkout';
-  static const konfirmasi = 'konfirmasi';
-  // Unggah bukti transfer; foto (sudah diperkecil) disimpan base64 di data
-  static const bukti = 'bukti';
 
   final String jenis;
   final String kunci;

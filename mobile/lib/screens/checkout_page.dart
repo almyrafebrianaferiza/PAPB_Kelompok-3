@@ -265,6 +265,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
           MaterialPageRoute(
             builder: (ctx) => RincianPesananPage(
               idPesanan: respon.id,
+              bayarLangsung: true,
             ),
           ),
         );

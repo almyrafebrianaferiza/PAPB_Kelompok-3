@@ -126,8 +126,7 @@ void main() {
 
       expect(checkout.sudahDimuat, isTrue);
       expect(checkout.daftarKurir, isNotEmpty);
-      expect(checkout.daftarMetode.map((m) => m.kode),
-          containsAll(['tunai_di_tempat', 'transfer_manual']));
+      expect(checkout.daftarMetode.map((m) => m.kode), ['midtrans']);
     });
   });
 
@@ -143,7 +142,7 @@ void main() {
         for (var i = 0; i < 2; i++)
           antrean.checkout(
             kurirId: 1,
-            metodePembayaranId: 2,
+            metodePembayaranId: 1,
             namaPenerima: 'Ahmad',
             alamatPenerima: 'Malang',
           ),

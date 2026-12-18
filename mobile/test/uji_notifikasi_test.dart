@@ -92,16 +92,16 @@ void main() {
     addTearDown(tester.view.reset);
 
     final repo = RepositoriPalsu()
-      ..tambahPesanan(status: 'menunggu_konfirmasi');
+      ..tambahPesanan();
     await tester.pumpWidget(susunAplikasi(repo, PenyimpananMemori()));
     await tester.pumpAndSettle();
     tester.state<NavigatorState>(find.byType(Navigator).first).push(
         MaterialPageRoute(
             builder: (_) => const RincianPesananPage(idPesanan: 1)));
     await tester.pumpAndSettle();
-    expect(find.text('Menunggu Konfirmasi'), findsOneWidget);
+    expect(find.text('Menunggu Pembayaran'), findsOneWidget);
 
-    // Penjual memverifikasi di panel admin -> FCM tiba saat app dibuka
+    // Midtrans mengonfirmasi pembayaran di server -> FCM tiba saat app dibuka
     repo.pesanan.single['status'] = 'dibayar';
     final konteks = tester.element(find.byType(RincianPesananPage));
     // Tidak di-await: di zona waktu tes, Future selesai saat frame dipompa
@@ -109,6 +109,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Dibayar'), findsOneWidget);
-    expect(find.text('Menunggu Konfirmasi'), findsNothing);
+    expect(find.text('Menunggu Pembayaran'), findsNothing);
   });
 }

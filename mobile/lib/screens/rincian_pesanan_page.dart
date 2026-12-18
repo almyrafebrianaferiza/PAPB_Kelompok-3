@@ -4,25 +4,25 @@ import 'package:provider/provider.dart';
 import '../enums/keadaan_muat.dart';
 import '../exceptions/galat_api.dart';
 import '../models/rincian_pesanan.dart';
-import '../providers/penyedia_antrean.dart';
 import '../providers/penyedia_pesanan.dart';
-import '../widgets/gambar_bukti.dart';
 import '../widgets/gambar_produk.dart';
-import '../widgets/kartu_transfer.dart';
-import '../widgets/pemilih_bukti.dart';
 import '../widgets/tampilan_galat.dart';
+import '../services/pembuka_tautan.dart';
 import '../theme/zenvora_warna.dart';
 import 'invoice_page.dart';
 
 class RincianPesananPage extends StatefulWidget {
   final int idPesanan;
-  // Dapat diganti di widget test (kamera/galeri tidak tersedia di tes)
-  final PengambilGambar ambilGambar;
+  // Dapat diganti di widget test (plugin url_launcher tidak tersedia di tes)
+  final PembukaTautan bukaTautan;
+  // true setelah checkout: halaman bayar langsung dibuka
+  final bool bayarLangsung;
 
   const RincianPesananPage({
     super.key,
     required this.idPesanan,
-    this.ambilGambar = ambilGambarBawaan,
+    this.bukaTautan = bukaTautanBawaan,
+    this.bayarLangsung = false,
   });
 
   @override
@@ -33,27 +33,27 @@ class _RincianPesananPageState extends State<RincianPesananPage> {
   KeadaanMuat _keadaan = KeadaanMuat.memuat;
   GalatApi? _galat;
   RincianPesanan? _pesanan;
-  bool _sedangMengonfirmasi = false;
+  bool _sedangMembayar = false;
   bool _sedangMengubah = false;
 
-  late final PenyediaAntrean _antrean;
   late final PenyediaPesanan _penyediaPesanan;
-  bool _tadiTertunda = false;
 
   @override
   void initState() {
     super.initState();
-    _antrean = context.read<PenyediaAntrean>();
     _penyediaPesanan = context.read<PenyediaPesanan>();
-    _tadiTertunda = _antrean.menungguKonfirmasi(widget.idPesanan);
-    _antrean.addListener(_saatAntreanBerubah);
     _penyediaPesanan.pesananDiperbarui.addListener(_saatServerMemberiTahu);
-    _muatRincian();
+    _muatRincian().then((_) {
+      if (mounted &&
+          widget.bayarLangsung &&
+          _pesanan?.status == 'menunggu_pembayaran') {
+        _bayar();
+      }
+    });
   }
 
   @override
   void dispose() {
-    _antrean.removeListener(_saatAntreanBerubah);
     _penyediaPesanan.pesananDiperbarui.removeListener(_saatServerMemberiTahu);
     super.dispose();
   }
@@ -63,17 +63,6 @@ class _RincianPesananPageState extends State<RincianPesananPage> {
   void _saatServerMemberiTahu() {
     final id = _penyediaPesanan.pesananDiperbarui.value.id;
     if (id == null || id == widget.idPesanan) _muatRincian();
-  }
-
-  // Muat ulang rincian saat konfirmasi tertunda akhirnya diproses
-  void _saatAntreanBerubah() {
-    final tertunda = _antrean.menungguKonfirmasi(widget.idPesanan);
-    if (tertunda == _tadiTertunda) return;
-    setState(() => _tadiTertunda = tertunda);
-    if (!tertunda && !_sedangMengonfirmasi) {
-      context.read<PenyediaPesanan>().hapusCache(widget.idPesanan);
-      _muatRincian();
-    }
   }
 
   Future<void> _muatRincian() async {
@@ -106,64 +95,51 @@ class _RincianPesananPageState extends State<RincianPesananPage> {
     return format.format(nominal);
   }
 
-  Future<void> _konfirmasiPembayaran() async {
-    if (_pesanan == null || _sedangMengonfirmasi) {
-      return;
+  // Membuka halaman bayar Midtrans. Status tidak pernah ditandai di perangkat:
+  // hanya server (lewat notifikasi Midtrans) yang menetapkan "dibayar".
+  Future<void> _bayar() async {
+    if (_pesanan == null || _sedangMembayar) return;
+    setState(() => _sedangMembayar = true);
+
+    String? galat;
+    try {
+      final alamat = Uri.tryParse(
+          await context.read<PenyediaPesanan>().tautanBayar(_pesanan!.id));
+      if (!mounted) return;
+      if (alamat == null || !alamat.isScheme('https')) {
+        galat = 'Alamat pembayaran tidak valid.';
+      } else if (!await widget.bukaTautan(alamat)) {
+        galat = 'Tidak dapat membuka halaman pembayaran.';
+      }
+    } on SambunganGagalException {
+      galat = 'Butuh koneksi internet. Coba lagi saat online.';
+    } on BatasWaktuException {
+      galat = 'Server tidak membalas. Coba lagi.';
+    } on ServerException {
+      galat = 'Layanan pembayaran sedang tidak tersedia. Coba lagi nanti.';
+    } on GalatApi catch (e) {
+      galat = e.pesan;
+      // Mis. status sudah berubah di server: tampilkan yang terbaru
+      await _muatUlangDiam();
     }
 
-    setState(() => _sedangMengonfirmasi = true);
-
-    try {
-      final pesanan = await _antrean.konfirmasiBayar(_pesanan!.id);
-      if (mounted) {
-        setState(() {
-          if (pesanan != null) _pesanan = pesanan;
-          _sedangMengonfirmasi = false;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-              content: Text(pesanan != null
-                  ? 'Konfirmasi pembayaran terkirim ke penjual.'
-                  : 'Konfirmasi disimpan dan dikirim otomatis saat online.')),
-        );
-      }
-    } on GalatApi catch (e) {
-      if (mounted) {
-        setState(() => _sedangMengonfirmasi = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.pesan)),
-        );
-      }
+    if (!mounted) return;
+    setState(() => _sedangMembayar = false);
+    if (galat != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(galat)));
     }
   }
 
-  // Transfer manual: foto bukti -> antrean (kunci idempoten) -> server
-  Future<void> _unggahBukti() async {
-    if (_pesanan == null || _sedangMengonfirmasi) return;
-
-    final bukti = await pilihBuktiTransfer(context, ambil: widget.ambilGambar);
-    if (bukti == null || !mounted) return;
-
-    setState(() => _sedangMengonfirmasi = true);
+  // Membaca ulang status dari server tanpa mengganti layar dengan indikator
+  Future<void> _muatUlangDiam() async {
+    final penyedia = context.read<PenyediaPesanan>();
+    penyedia.hapusCache(widget.idPesanan);
     try {
-      final pesanan =
-          await _antrean.kirimBukti(_pesanan!.id, bukti.isi, bukti.namaFile);
-      if (!mounted) return;
-      context.read<PenyediaPesanan>().hapusCache(_pesanan!.id);
-      setState(() {
-        if (pesanan != null) _pesanan = pesanan;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(pesanan != null
-              ? 'Bukti transfer terkirim. Menunggu verifikasi penjual.'
-              : 'Bukti disimpan dan dikirim otomatis saat online.')));
-    } on GalatApi catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.pesan)));
-      }
-    } finally {
-      if (mounted) setState(() => _sedangMengonfirmasi = false);
+      final p = await penyedia.rincian(widget.idPesanan);
+      if (mounted) setState(() => _pesanan = p);
+    } on GalatApi catch (_) {
+      // status lama tetap ditampilkan
     }
   }
 
@@ -614,76 +590,13 @@ class _RincianPesananPageState extends State<RincianPesananPage> {
               ),
             ),
             const SizedBox(height: 14),
-            if (p.pakaiTransfer && p.adaBuktiBayar) ...[
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: ZWarna.permukaan,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: ZWarna.batas),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Bukti Transfer',
-                        style: TextStyle(
-                            fontSize: 14, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 4),
-                    Text(
-                      p.status == 'menunggu_konfirmasi'
-                          ? 'Sedang diverifikasi penjual.'
-                          : 'Pembayaran sudah diverifikasi penjual.',
-                      style: const TextStyle(
-                          fontSize: 12, color: ZWarna.teksSekunder),
-                    ),
-                    const SizedBox(height: 10),
-                    GambarBukti(idPesanan: p.id),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-            ],
-            if (p.status == 'menunggu_pembayaran' && p.pakaiTransfer) ...[
-              KartuTransfer(pesanan: p),
-              const SizedBox(height: 10),
+            if (p.status == 'menunggu_pembayaran') ...[
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed:
-                      _sedangMengonfirmasi || _tadiTertunda || _sedangMengubah
-                          ? null
-                          : _unggahBukti,
-                  icon: _sedangMengonfirmasi
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                              strokeWidth: 2, color: ZWarna.hitam),
-                        )
-                      : const Icon(Icons.upload_file_outlined),
-                  label: Text(_sedangMengonfirmasi
-                      ? 'Mengirim Bukti...'
-                      : _tadiTertunda
-                          ? 'Menunggu Koneksi'
-                          : 'Unggah Bukti Transfer'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: ZWarna.oranye,
-                    foregroundColor: ZWarna.hitam,
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-            ],
-            if (p.status == 'menunggu_pembayaran' && !p.pakaiTransfer) ...[
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed:
-                      _sedangMengonfirmasi || _tadiTertunda || _sedangMengubah
-                          ? null
-                          : _konfirmasiPembayaran,
-                  icon: _sedangMengonfirmasi
+                  key: const Key('tombol-bayar'),
+                  onPressed: _sedangMembayar || _sedangMengubah ? null : _bayar,
+                  icon: _sedangMembayar
                       ? const SizedBox(
                           width: 16,
                           height: 16,
@@ -691,11 +604,9 @@ class _RincianPesananPageState extends State<RincianPesananPage> {
                               strokeWidth: 2, color: ZWarna.hitam),
                         )
                       : const Icon(Icons.payments_outlined),
-                  label: Text(_sedangMengonfirmasi
-                      ? 'Mengirim Konfirmasi...'
-                      : _tadiTertunda
-                          ? 'Menunggu Koneksi'
-                          : 'Saya Sudah Bayar'),
+                  label: Text(_sedangMembayar
+                      ? 'Membuka Pembayaran...'
+                      : 'Bayar Sekarang'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: ZWarna.oranye,
                     foregroundColor: ZWarna.hitam,
@@ -709,12 +620,9 @@ class _RincianPesananPageState extends State<RincianPesananPage> {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
-                  // Dikunci selama konfirmasi bayar masih di antrean, agar
-                  // pesanan tidak dibatalkan lalu "dibayar" saat online.
-                  onPressed:
-                      _sedangMengonfirmasi || _tadiTertunda || _sedangMengubah
-                          ? null
-                          : _batalkanPesanan,
+                  onPressed: _sedangMembayar || _sedangMengubah
+                      ? null
+                      : _batalkanPesanan,
                   icon: const Icon(Icons.cancel_outlined),
                   label: const Text('Batalkan Pesanan'),
                   style: OutlinedButton.styleFrom(
@@ -763,10 +671,11 @@ class _RincianPesananPageState extends State<RincianPesananPage> {
                   SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Pembeli dapat mengonfirmasi pembayaran (transfer: unggah bukti), '
-                      'membatalkan pesanan yang belum dibayar, dan menandai pesanan '
-                      'diterima. Status '
-                      'pengemasan dan pengiriman diperbarui penjual melalui panel admin web.',
+                      'Pembayaran diproses Midtrans; status dibayar ditetapkan '
+                      'otomatis setelah pembayaran terverifikasi. Pembeli dapat '
+                      'membatalkan pesanan yang belum dibayar dan menandai pesanan '
+                      'diterima. Status pengemasan dan pengiriman diperbarui '
+                      'penjual melalui panel admin web.',
                       style:
                           TextStyle(fontSize: 11.5, color: ZWarna.teksSekunder),
                     ),
@@ -791,11 +700,15 @@ class _RincianPesananPageState extends State<RincianPesananPage> {
                 fontSize: 13,
                 color: ZWarna.teksSekunder,
                 fontWeight: tebal ? FontWeight.bold : FontWeight.normal)),
-        Text(nilai,
-            style: TextStyle(
-                fontSize: 13,
-                fontWeight: tebal ? FontWeight.bold : FontWeight.w600,
-                color: warna ?? ZWarna.putih)),
+        const SizedBox(width: 12),
+        Flexible(
+          child: Text(nilai,
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: tebal ? FontWeight.bold : FontWeight.w600,
+                  color: warna ?? ZWarna.putih)),
+        ),
       ],
     );
   }

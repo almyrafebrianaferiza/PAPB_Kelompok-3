@@ -62,14 +62,8 @@ abstract interface class RepositoriToko {
     String? kunciIdempoten,
   });
 
-  // Multipart: foto bukti transfer yang sudah diperkecil di perangkat
-  Future<RincianPesanan> unggahBuktiBayar(
-    int id,
-    Uint8List isi,
-    String namaFile, {
-    String? kunciIdempoten,
-  });
-  Future<Uint8List> ambilBuktiBayar(int id);
+  // Membuat/mengambil transaksi Midtrans; mengembalikan URL halaman bayar
+  Future<String> bayarPesanan(int id);
 
   // ---- Notifikasi ----
   // Token FCM perangkat ini, agar server tahu ke mana notifikasi dikirim

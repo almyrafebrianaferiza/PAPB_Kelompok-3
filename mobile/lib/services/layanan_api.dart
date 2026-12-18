@@ -286,46 +286,13 @@ class LayananApi implements RepositoriToko, RepositoriAuth {
     return RincianPesanan.fromJson(d);
   }
 
-  // 14b. POST /api/pesanan/{id}/bukti-bayar (multipart/form-data)
+  // 14b. POST /api/pesanan/{id}/bayar (transaksi Midtrans Snap)
   @override
-  Future<RincianPesanan> unggahBuktiBayar(
-    int id,
-    Uint8List isi,
-    String namaFile, {
-    String? kunciIdempoten,
-  }) async {
-    final d = await _kirim(() async {
-      final permintaan =
-          http.MultipartRequest('POST', _uri('/pesanan/$id/bukti-bayar'))
-            // Content-Type multipart (beserta boundary) diisi oleh http
-            ..headers.addAll(
-                _header(kunciIdempoten: kunciIdempoten)..remove('Content-Type'))
-            ..files.add(
-                http.MultipartFile.fromBytes('bukti', isi, filename: namaFile));
-      return http.Response.fromStream(await _klien.send(permintaan));
-    }) as Map<String, dynamic>;
-    await _simpanSalinan(_uri('/pesanan/$id'), d);
-    return RincianPesanan.fromJson(d);
-  }
-
-  // 14c. GET /api/pesanan/{id}/bukti-bayar (gambar JPEG, butuh token)
-  @override
-  Future<Uint8List> ambilBuktiBayar(int id) async {
-    final http.Response respons;
-    try {
-      respons = await _klien
-          .get(_uri('/pesanan/$id/bukti-bayar'), headers: _header())
-          .timeout(batasWaktu);
-    } on TimeoutException {
-      throw BatasWaktuException();
-    } on SocketException {
-      throw SambunganGagalException();
-    } on http.ClientException {
-      throw SambunganGagalException();
-    }
-    if (respons.statusCode == 404) throw TidakDitemukanException();
-    if (respons.statusCode != 200) throw ServerException();
-    return respons.bodyBytes;
+  Future<String> bayarPesanan(int id) async {
+    final d = await _kirim(
+            () => _klien.post(_uri('/pesanan/$id/bayar'), headers: _header()))
+        as Map<String, dynamic>;
+    return d['redirect_url'] as String;
   }
 
   // 17. POST /api/perangkat (token FCM untuk notifikasi push)

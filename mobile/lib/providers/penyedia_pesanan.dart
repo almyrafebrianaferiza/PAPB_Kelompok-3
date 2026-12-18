@@ -75,19 +75,8 @@ class PenyediaPesanan extends ChangeNotifier {
     return p;
   }
 
-  // Foto bukti transfer milik pesanan ini (disimpan agar tidak diunduh ulang)
-  final Map<int, Future<Uint8List>> _cacheBukti = {};
-
-  Future<Uint8List> buktiBayar(int id) {
-    final tersimpan = _cacheBukti[id];
-    if (tersimpan != null) return tersimpan;
-
-    final unduhan = _api.ambilBuktiBayar(id);
-    _cacheBukti[id] = unduhan;
-    // Gagal (mis. offline) tidak disimpan agar bisa dicoba lagi nanti
-    unduhan.then((_) {}, onError: (Object _) => _cacheBukti.remove(id));
-    return unduhan;
-  }
+  // Halaman bayar Midtrans untuk pesanan ini (harus online)
+  Future<String> tautanBayar(int id) => _api.bayarPesanan(id);
 
   // Diubah setiap kali server memberi tahu ada perubahan pesanan (notifikasi
   // push saat aplikasi terbuka). [versi] selalu naik agar notifikasi kedua
@@ -106,15 +95,9 @@ class PenyediaPesanan extends ChangeNotifier {
     await muat();
   }
 
-  void hapusCache(int id) {
-    _cacheBukti.remove(id);
-    _cacheRincian.remove(id);
-  }
+  void hapusCache(int id) => _cacheRincian.remove(id);
 
-  void invalidasi() {
-    _cacheRincian.clear();
-    _cacheBukti.clear();
-  }
+  void invalidasi() => _cacheRincian.clear();
 
   // Membuang seluruh data pesanan (saat pembeli keluar)
   void bersihkan() {

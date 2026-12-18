@@ -16,20 +16,16 @@ String formatRupiah(num nominal) => _rupiah.format(nominal);
 
 String nomorInvoice(RincianPesanan p) => 'INV/${p.nomorPesanan}';
 
-enum StatusTagihan { lunas, menungguVerifikasi, belumDibayar, dibatalkan }
+enum StatusTagihan { lunas, belumDibayar, dibatalkan }
 
 StatusTagihan statusTagihan(RincianPesanan p) {
   if (p.status == 'dibatalkan') return StatusTagihan.dibatalkan;
   if (p.lunas) return StatusTagihan.lunas;
-  if (p.status == 'menunggu_konfirmasi') {
-    return StatusTagihan.menungguVerifikasi;
-  }
   return StatusTagihan.belumDibayar;
 }
 
 String labelTagihan(StatusTagihan s) => switch (s) {
       StatusTagihan.lunas => 'LUNAS',
-      StatusTagihan.menungguVerifikasi => 'MENUNGGU VERIFIKASI',
       StatusTagihan.belumDibayar => 'BELUM DIBAYAR',
       StatusTagihan.dibatalkan => 'DIBATALKAN',
     };
@@ -56,7 +52,6 @@ Future<Uint8List> buatPdfInvoice(RincianPesanan p) async {
     _ => PdfColors.orange800,
   };
   const oranye = PdfColor.fromInt(0xFFFF6A00);
-  final rekening = p.rekeningTujuan;
 
   final dokumen = pw.Document(
     title: 'Invoice ${p.nomorPesanan}',
@@ -130,8 +125,6 @@ Future<Uint8List> buatPdfInvoice(RincianPesanan p) async {
             pw.Expanded(
               child: _blok('Pembayaran', [
                 p.namaMetode,
-                if (rekening != null)
-                  '${rekening['bank']} ${rekening['nomor']} a.n. ${rekening['atas_nama']}',
                 'Kurir: ${p.kurir?['nama'] ?? '-'}',
                 'No. Pesanan: ${p.nomorPesanan}',
               ]),

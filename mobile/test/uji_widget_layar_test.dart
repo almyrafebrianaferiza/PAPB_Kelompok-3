@@ -90,18 +90,18 @@ void main() {
   group('Rincian pesanan', () {
     testWidgets('belum dibayar: bisa bayar dan batal', (tester) async {
       final repo = RepositoriPalsu()
-        ..tambahPesanan(metodeKode: 'tunai_di_tempat');
+        ..tambahPesanan();
       await pasang(tester, repo,
           halaman: const RincianPesananPage(idPesanan: 1));
 
-      expect(find.text('Saya Sudah Bayar'), findsOneWidget);
+      expect(find.text('Bayar Sekarang'), findsOneWidget);
       expect(find.text('Batalkan Pesanan'), findsOneWidget);
       expect(find.text('Pesanan Diterima'), findsNothing);
     });
 
     testWidgets('membatalkan lewat dialog konfirmasi', (tester) async {
       final repo = RepositoriPalsu()
-        ..tambahPesanan(metodeKode: 'tunai_di_tempat');
+        ..tambahPesanan();
       await pasang(tester, repo,
           halaman: const RincianPesananPage(idPesanan: 1));
 
@@ -136,7 +136,7 @@ void main() {
     testWidgets('batal saat offline menampilkan pesan butuh koneksi',
         (tester) async {
       final repo = RepositoriPalsu()
-        ..tambahPesanan(metodeKode: 'tunai_di_tempat');
+        ..tambahPesanan();
       await pasang(tester, repo,
           halaman: const RincianPesananPage(idPesanan: 1));
 
