@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Exceptions\BentrokException;
 use App\Models\Pelanggan;
 use App\Models\Pesanan;
+use App\Services\ServisPesanan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -34,19 +36,34 @@ class ApiPesananTest extends TestCase
             );
     }
 
-    public function test_pembeli_dapat_mengonfirmasi_pembayaran_tunai(): void
+    public function test_pembeli_dapat_membatalkan_pesanan_yang_belum_dibayar(): void
     {
-        // Pesanan seed #1 memakai transfer manual, yang kini wajib lewat
-        // unggah bukti (lihat ApiBuktiBayarTest); di sini diuji jalur tunai.
-        Pesanan::whereKey(1)->update(['metode_pembayaran_id' => 1]);
-
         $this->sebagaiPembeli()
-            ->patchJson('/api/pesanan/1/status', ['status' => 'menunggu_konfirmasi'])
+            ->patchJson('/api/pesanan/1/status', ['status' => 'dibatalkan'])
             ->assertOk()
             ->assertJsonPath('status', 'sukses')
-            ->assertJsonPath('data.status', 'menunggu_konfirmasi');
+            ->assertJsonPath('data.status', 'dibatalkan');
 
-        $this->assertSame('menunggu_konfirmasi', Pesanan::findOrFail(1)->status);
+        $this->assertSame('dibatalkan', Pesanan::findOrFail(1)->status);
+    }
+
+    public function test_pembeli_tidak_dapat_lagi_mengonfirmasi_pembayaran_sendiri(): void
+    {
+        $this->sebagaiPembeli()
+            ->patchJson('/api/pesanan/1/status', ['status' => 'menunggu_konfirmasi'])
+            ->assertForbidden();
+
+        $this->assertSame('menunggu_pembayaran', Pesanan::findOrFail(1)->status);
+    }
+
+    public function test_rincian_pesanan_tidak_menawarkan_status_dibayar(): void
+    {
+        $this->sebagaiPembeli()
+            ->getJson('/api/pesanan/1')
+            ->assertOk()
+            ->assertJsonPath('data.status_berikutnya', ['dibatalkan'])
+            ->assertJsonMissingPath('data.rekening_tujuan')
+            ->assertJsonMissingPath('data.ada_bukti_bayar');
     }
 
     public function test_pembeli_tidak_dapat_menandai_pesanan_dibayar(): void
@@ -64,9 +81,25 @@ class ApiPesananTest extends TestCase
         $pembeliLain = Pelanggan::factory()->create(['id' => 2]);
 
         $this->sebagaiPembeli($pembeliLain)
-            ->patchJson('/api/pesanan/1/status', ['status' => 'menunggu_konfirmasi'])
+            ->patchJson('/api/pesanan/1/status', ['status' => 'dibatalkan'])
             ->assertNotFound();
 
         $this->assertSame('menunggu_pembayaran', Pesanan::findOrFail(1)->status);
+    }
+
+    public function test_servis_menolak_status_dibayar_kecuali_dari_gateway(): void
+    {
+        $servis = app(ServisPesanan::class);
+
+        try {
+            $servis->ubahStatus(1, 'dibayar');
+            $this->fail('Status dibayar seharusnya ditolak tanpa pihak gateway');
+        } catch (BentrokException) {
+            $this->assertSame('menunggu_pembayaran', Pesanan::findOrFail(1)->status);
+        }
+
+        $servis->ubahStatus(1, 'dibayar', oleh: ServisPesanan::OLEH_GATEWAY);
+
+        $this->assertSame('dibayar', Pesanan::findOrFail(1)->status);
     }
 }

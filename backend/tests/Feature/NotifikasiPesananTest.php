@@ -68,10 +68,10 @@ class NotifikasiPesananTest extends TestCase
             ->assertOk();
     }
 
-    private function pesananMenungguKonfirmasi(): Pesanan
+    private function pesananDibayar(): Pesanan
     {
         $pesanan = Pesanan::findOrFail(1);
-        $pesanan->update(['status' => 'menunggu_konfirmasi']);
+        $pesanan->update(['status' => 'dibayar']);
 
         return $pesanan;
     }
@@ -101,32 +101,32 @@ class NotifikasiPesananTest extends TestCase
     {
         Http::fake();
         $this->daftarkanPerangkatPembeli();
-        $pesanan = $this->pesananMenungguKonfirmasi();
+        $pesanan = $this->pesananDibayar();
 
         $this->sebagaiAdmin()
-            ->post(route('admin.pesanan.status', $pesanan), ['status' => 'dibayar'])
+            ->post(route('admin.pesanan.status', $pesanan), ['status' => 'diproses'])
             ->assertRedirect();
 
         Http::assertNothingSent();
-        $this->assertSame('dibayar', $pesanan->fresh()->status);
+        $this->assertSame('diproses', $pesanan->fresh()->status);
     }
 
-    public function test_konfirmasi_pembayaran_mengirim_notifikasi_ke_perangkat_pembeli(): void
+    public function test_pesanan_diproses_mengirim_notifikasi_ke_perangkat_pembeli(): void
     {
         $this->aktifkanFcm();
         Http::fake(['fcm.googleapis.com/*' => Http::response(['name' => 'projects/zenvora-uji/messages/1'])]);
         $this->daftarkanPerangkatPembeli();
-        $pesanan = $this->pesananMenungguKonfirmasi();
+        $pesanan = $this->pesananDibayar();
 
         $this->sebagaiAdmin()
-            ->post(route('admin.pesanan.status', $pesanan), ['status' => 'dibayar'])
+            ->post(route('admin.pesanan.status', $pesanan), ['status' => 'diproses'])
             ->assertRedirect();
 
         Http::assertSent(function (Request $permintaan) use ($pesanan) {
             return $permintaan->url() === 'https://fcm.googleapis.com/v1/projects/zenvora-uji/messages:send'
                 && $permintaan->hasHeader('Authorization', 'Bearer token-akses-uji')
                 && $permintaan['message']['token'] === 'token-fcm-hp-1'
-                && $permintaan['message']['notification']['title'] === 'Pembayaran diterima'
+                && $permintaan['message']['notification']['title'] === 'Pesanan dikemas'
                 && $permintaan['message']['data']['pesanan_id'] === (string) $pesanan->id
                 && $permintaan['message']['android']['notification']['channel_id'] === 'pesanan';
         });
@@ -148,22 +148,6 @@ class NotifikasiPesananTest extends TestCase
             && $p['message']['data']['status'] === 'dikirim');
     }
 
-    public function test_penolakan_bukti_dikabarkan_beserta_alasannya(): void
-    {
-        $this->aktifkanFcm();
-        Http::fake(['fcm.googleapis.com/*' => Http::response([])]);
-        $this->daftarkanPerangkatPembeli();
-        $pesanan = $this->pesananMenungguKonfirmasi();
-        $pesanan->update(['bukti_bayar_path' => 'bukti-bayar/contoh.jpg']);
-
-        $this->sebagaiAdmin()
-            ->post(route('admin.pesanan.tolak-bukti', $pesanan), ['catatan' => 'Nominal kurang'])
-            ->assertRedirect();
-
-        Http::assertSent(fn (Request $p) => $p['message']['notification']['title'] === 'Bukti transfer ditolak'
-            && str_contains($p['message']['notification']['body'], 'Nominal kurang'));
-    }
-
     public function test_token_yang_tidak_terdaftar_lagi_dihapus(): void
     {
         $this->aktifkanFcm();
@@ -175,10 +159,10 @@ class NotifikasiPesananTest extends TestCase
             ],
         ], 404)]);
         $this->daftarkanPerangkatPembeli();
-        $pesanan = $this->pesananMenungguKonfirmasi();
+        $pesanan = $this->pesananDibayar();
 
         $this->sebagaiAdmin()
-            ->post(route('admin.pesanan.status', $pesanan), ['status' => 'dibayar'])
+            ->post(route('admin.pesanan.status', $pesanan), ['status' => 'diproses'])
             ->assertRedirect();
 
         $this->assertDatabaseMissing('perangkat_pelanggan', ['token' => 'token-fcm-hp-1']);
@@ -189,14 +173,14 @@ class NotifikasiPesananTest extends TestCase
         $this->aktifkanFcm();
         Http::fake(['fcm.googleapis.com/*' => Http::response(['error' => ['status' => 'INTERNAL']], 500)]);
         $this->daftarkanPerangkatPembeli();
-        $pesanan = $this->pesananMenungguKonfirmasi();
+        $pesanan = $this->pesananDibayar();
 
         $this->sebagaiAdmin()
-            ->post(route('admin.pesanan.status', $pesanan), ['status' => 'dibayar'])
+            ->post(route('admin.pesanan.status', $pesanan), ['status' => 'diproses'])
             ->assertRedirect()
             ->assertSessionHas('status');
 
-        $this->assertSame('dibayar', $pesanan->fresh()->status);
+        $this->assertSame('diproses', $pesanan->fresh()->status);
         $this->assertDatabaseHas('perangkat_pelanggan', ['token' => 'token-fcm-hp-1']);
     }
 

@@ -54,25 +54,25 @@ class ApiCheckoutIdempotenTest extends TestCase
         $this->assertSame($jumlahAwal + 1, Pesanan::count());
     }
 
-    public function test_konfirmasi_pembayaran_berkunci_aman_diulang(): void
+    public function test_pembatalan_berkunci_aman_diulang(): void
     {
         $id = $this->checkout('kunci-uji-0001')->json('data.id');
 
         foreach (range(1, 2) as $percobaan) {
             $this->patchJson(
                 "/api/pesanan/{$id}/status",
-                ['status' => 'menunggu_konfirmasi'],
-                ['X-Kunci-Idempoten' => 'kunci-bayar-0001']
-            )->assertOk()->assertJsonPath('data.status', 'menunggu_konfirmasi');
+                ['status' => 'dibatalkan'],
+                ['X-Kunci-Idempoten' => 'kunci-batal-0001']
+            )->assertOk()->assertJsonPath('data.status', 'dibatalkan');
         }
     }
 
-    public function test_konfirmasi_ulang_tanpa_kunci_tetap_bentrok(): void
+    public function test_pembatalan_ulang_tanpa_kunci_tetap_bentrok(): void
     {
         $id = $this->checkout('kunci-uji-0001')->json('data.id');
 
-        $this->patchJson("/api/pesanan/{$id}/status", ['status' => 'menunggu_konfirmasi'])->assertOk();
-        $this->patchJson("/api/pesanan/{$id}/status", ['status' => 'menunggu_konfirmasi'])->assertConflict();
+        $this->patchJson("/api/pesanan/{$id}/status", ['status' => 'dibatalkan'])->assertOk();
+        $this->patchJson("/api/pesanan/{$id}/status", ['status' => 'dibatalkan'])->assertConflict();
     }
 
     public function test_pembeli_dapat_membatalkan_dan_stok_kembali(): void

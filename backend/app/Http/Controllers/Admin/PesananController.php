@@ -6,20 +6,16 @@ use App\Enums\StatusPesanan;
 use App\Exceptions\BentrokException;
 use App\Http\Controllers\Controller;
 use App\Models\Pesanan;
-use App\Services\ServisBuktiBayar;
 use App\Services\ServisNotifikasi;
 use App\Services\ServisPesanan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\Response;
 
 class PesananController extends Controller
 {
     public function __construct(
         protected ServisPesanan $servisPesanan,
-        protected ServisBuktiBayar $servisBuktiBayar,
         protected ServisNotifikasi $servisNotifikasi
     ) {}
 
@@ -68,7 +64,7 @@ class PesananController extends Controller
         return view('admin.pesanan.show', [
             'judulHalaman' => 'Rincian Pesanan',
             'pesanan' => $pesanan,
-            'statusBerikutnya' => $statusSekarang->berikutnya(),
+            'statusBerikutnya' => $statusSekarang->berikutnyaManual(),
         ]);
     }
 
@@ -128,43 +124,5 @@ class PesananController extends Controller
         $this->servisNotifikasi->pesananBerubah($pesanan->fresh());
 
         return back()->with('status', "Resi {$data['nomor_resi']} tersimpan dan pesanan ditandai dikirim.");
-    }
-
-    /**
-     * Mengalirkan foto bukti transfer dari disk privat (hanya untuk admin).
-     */
-    public function buktiBayar(Pesanan $pesanan): Response
-    {
-        $jalur = $pesanan->bukti_bayar_path;
-        abort_unless($jalur && Storage::disk(ServisBuktiBayar::DISK)->exists($jalur), 404);
-
-        return Storage::disk(ServisBuktiBayar::DISK)->response($jalur, null, [
-            'Content-Type' => 'image/jpeg',
-            'Cache-Control' => 'private, no-store',
-        ]);
-    }
-
-    /**
-     * Menolak bukti transfer: pesanan kembali menunggu pembayaran dan
-     * pembeli melihat alasannya di aplikasi.
-     */
-    public function tolakBukti(Request $request, Pesanan $pesanan): RedirectResponse
-    {
-        $data = $request->validate([
-            'catatan' => ['required', 'string', 'max:255'],
-        ], [
-            'catatan.required' => 'Alasan penolakan wajib diisi agar pembeli tahu yang harus diperbaiki.',
-            'catatan.max' => 'Alasan penolakan maksimal 255 karakter.',
-        ]);
-
-        try {
-            $pesananBaru = $this->servisBuktiBayar->tolak($pesanan->id, $data['catatan']);
-        } catch (BentrokException $exception) {
-            return back()->withErrors(['catatan' => $exception->getMessage()]);
-        }
-
-        $this->servisNotifikasi->pesananBerubah($pesananBaru);
-
-        return back()->with('status', "Bukti transfer {$pesanan->nomor_pesanan} ditolak. Pembeli diminta mengunggah ulang.");
     }
 }

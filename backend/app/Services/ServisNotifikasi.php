@@ -53,14 +53,11 @@ class ServisNotifikasi
         $nomor = $pesanan->nomor_pesanan;
 
         return match ($pesanan->status) {
-            'dibayar' => ['judul' => 'Pembayaran diterima', 'isi' => "Pembayaran {$nomor} sudah diverifikasi penjual."],
+            'dibayar' => ['judul' => 'Pembayaran diterima', 'isi' => "Pembayaran {$nomor} berhasil diterima."],
             'diproses' => ['judul' => 'Pesanan dikemas', 'isi' => "Pesanan {$nomor} sedang disiapkan penjual."],
             'dikirim' => ['judul' => 'Pesanan dikirim', 'isi' => "Pesanan {$nomor} dalam perjalanan. Resi: {$pesanan->nomor_resi}."],
             'selesai' => ['judul' => 'Pesanan selesai', 'isi' => "Terima kasih! Pesanan {$nomor} telah selesai."],
             'dibatalkan' => ['judul' => 'Pesanan dibatalkan', 'isi' => "Pesanan {$nomor} dibatalkan oleh penjual."],
-            'menunggu_pembayaran' => $pesanan->catatan_penolakan_bukti
-                ? ['judul' => 'Bukti transfer ditolak', 'isi' => "{$nomor}: {$pesanan->catatan_penolakan_bukti}. Silakan unggah ulang."]
-                : null,
             default => null,
         };
     }

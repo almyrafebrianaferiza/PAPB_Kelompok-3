@@ -21,7 +21,7 @@
 | A | Persiapan | 3 | A1 ✔ A2 ✔ A3 ✔ |
 | B | JWT, daftar, login (backend) | 6 | B1 ✔ B2 ✔ B3 ✔ B4 ✔ B5 ✔ B6 ✔ |
 | C | Daftar, login, Provider akun (mobile) | 6 | C1 ✔ C2 ✔ C3 ✔ C4 ✔ C5 ✔ C6 ✔ |
-| D | Midtrans sandbox + webhook | 9 | D1 ✔ D2 ✔ |
+| D | Midtrans sandbox + webhook | 9 | D1 ✔ D2 ✔ D3 ✔ |
 | E | Pengiriman, riwayat status, log notifikasi | 6 | ☐ |
 | F | Kode siap dua server | 6 | ☐ |
 | G | Swagger | 2 | ☐ |
@@ -271,7 +271,7 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
   ```
 - **Commit**: `feat(backend): tabel pembayaran dan log notifikasi`
 
-### [ ] D3 ★ Status dibayar hanya dari gateway
+### [x] D3 ★ (sisi backend; penyesuaian mobile digabung di D7) Status dibayar hanya dari gateway
 - **Perintah**:
   1. `app/Enums/StatusPesanan.php`: `MenungguPembayaran → [Dibayar, Dibatalkan]`; hapus `MenungguKonfirmasi` dari alur (biarkan case untuk data lama bila perlu).
   2. `ServisPesanan::ubahStatus()`: tolak tujuan `dibayar` kecuali dipanggil dari servis webhook (mis. parameter `oleh: 'midtrans'`).

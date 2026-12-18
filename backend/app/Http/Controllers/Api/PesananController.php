@@ -83,21 +83,11 @@ class PesananController extends Controller
 
         $statusTujuan = StatusPesanan::tryFrom($validated['status']);
 
-        // Transisi selebihnya (dibayar, diproses, dikirim) milik penjual di panel admin.
-        $statusMilikPembeli = [StatusPesanan::MenungguKonfirmasi, StatusPesanan::Dibatalkan, StatusPesanan::Selesai];
+        // Dibayar hanya dari payment gateway; diproses dan dikirim milik penjual di panel admin.
+        $statusMilikPembeli = [StatusPesanan::Dibatalkan, StatusPesanan::Selesai];
 
         if (! $statusTujuan || ! in_array($statusTujuan, $statusMilikPembeli, true)) {
-            return Respons::gagal('Pembeli hanya dapat mengonfirmasi pembayaran, membatalkan, atau menyelesaikan pesanan', 403);
-        }
-
-        // Pesanan transfer dikonfirmasi lewat unggah bukti, bukan tombol biasa.
-        $pesanan->loadMissing('metodePembayaran');
-        if ($statusTujuan === StatusPesanan::MenungguKonfirmasi
-            && $pesanan->metodePembayaran?->kode === 'transfer_manual'
-            && $pesanan->status === StatusPesanan::MenungguPembayaran->value) {
-            return Respons::gagal('Unggah foto bukti transfer untuk mengonfirmasi pembayaran', 422, [
-                'bukti' => ['Bukti transfer wajib dilampirkan'],
-            ]);
+            return Respons::gagal('Pembeli hanya dapat membatalkan atau menyelesaikan pesanan', 403);
         }
 
         try {

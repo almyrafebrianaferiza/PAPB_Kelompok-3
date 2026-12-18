@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
-use App\Http\Controllers\Api\BuktiBayarController;
 use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\Api\KeranjangController;
 use App\Http\Controllers\Api\KurirController;
@@ -52,10 +51,6 @@ Route::middleware([MiddlewareDemo::class, AutentikasiJwt::class])->group(functio
     Route::get('/pesanan', [PesananController::class, 'index']);
     Route::get('/pesanan/{id}', [PesananController::class, 'show']);
     Route::patch('/pesanan/{id}/status', [PesananController::class, 'ubahStatus']);
-
-    // 14b: Bukti transfer manual (multipart) dan pengambilan gambarnya
-    Route::post('/pesanan/{id}/bukti-bayar', [BuktiBayarController::class, 'store']);
-    Route::get('/pesanan/{id}/bukti-bayar', [BuktiBayarController::class, 'show']);
 
     // 16: Token FCM perangkat untuk notifikasi status pesanan
     Route::post('/perangkat', [PerangkatController::class, 'store']);

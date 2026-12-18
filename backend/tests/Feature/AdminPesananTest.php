@@ -56,12 +56,34 @@ class AdminPesananTest extends TestCase
 
     public function test_transisi_status_sah_diproses(): void
     {
+        Pesanan::whereKey(1)->update(['status' => StatusPesanan::Dibayar->value]);
+
         $this->sebagaiAdmin()
-            ->post(route('admin.pesanan.status', 1), ['status' => StatusPesanan::MenungguKonfirmasi->value])
+            ->post(route('admin.pesanan.status', 1), ['status' => StatusPesanan::Diproses->value])
             ->assertRedirect()
             ->assertSessionHasNoErrors();
 
-        $this->assertSame(StatusPesanan::MenungguKonfirmasi->value, Pesanan::findOrFail(1)->status);
+        $this->assertSame(StatusPesanan::Diproses->value, Pesanan::findOrFail(1)->status);
+    }
+
+    public function test_admin_tidak_dapat_menandai_pesanan_dibayar(): void
+    {
+        $this->sebagaiAdmin()
+            ->from(route('admin.pesanan.show', 1))
+            ->post(route('admin.pesanan.status', 1), ['status' => StatusPesanan::Dibayar->value])
+            ->assertRedirect(route('admin.pesanan.show', 1))
+            ->assertSessionHasErrors('status');
+
+        $this->assertSame(StatusPesanan::MenungguPembayaran->value, Pesanan::findOrFail(1)->status);
+    }
+
+    public function test_rincian_admin_tidak_menawarkan_aksi_dibayar(): void
+    {
+        $this->sebagaiAdmin()
+            ->get(route('admin.pesanan.show', 1))
+            ->assertOk()
+            ->assertDontSee('Konfirmasi Pembayaran')
+            ->assertSee('Batalkan Pesanan');
     }
 
     public function test_transisi_status_tidak_sah_ditolak(): void

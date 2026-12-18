@@ -21,6 +21,21 @@ enum StatusPesanan: string
     }
 
     /**
+     * Status berikutnya yang boleh dipilih orang (penjual atau pembeli).
+     * Dibayar tidak termasuk: hanya notifikasi terverifikasi dari payment
+     * gateway yang dapat menetapkannya.
+     *
+     * @return StatusPesanan[]
+     */
+    public function berikutnyaManual(): array
+    {
+        return array_values(array_filter(
+            $this->berikutnya(),
+            fn (StatusPesanan $status) => $status !== self::Dibayar
+        ));
+    }
+
+    /**
      * Mengembalikan daftar status berikutnya yang sah.
      *
      * @return StatusPesanan[]
@@ -28,8 +43,9 @@ enum StatusPesanan: string
     public function berikutnya(): array
     {
         return match ($this) {
-            self::MenungguPembayaran => [self::MenungguKonfirmasi, self::Dibatalkan],
-            self::MenungguKonfirmasi => [self::Dibayar, self::Dibatalkan],
+            self::MenungguPembayaran => [self::Dibayar, self::Dibatalkan],
+            // Status lama (alur bukti transfer); pesanan lama hanya bisa dibatalkan.
+            self::MenungguKonfirmasi => [self::Dibatalkan],
             self::Dibayar => [self::Diproses],
             self::Diproses => [self::Dikirim],
             self::Dikirim => [self::Selesai],

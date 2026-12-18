@@ -27,9 +27,6 @@ class Pesanan extends Model
         'ongkir',
         'total',
         'kunci_idempoten',
-        'bukti_bayar_path',
-        'bukti_bayar_diunggah_pada',
-        'catatan_penolakan_bukti',
     ];
 
     protected $casts = [
@@ -39,7 +36,6 @@ class Pesanan extends Model
         'tarif_per_kg_saat_pesan' => 'integer',
         'ongkir' => 'integer',
         'total' => 'integer',
-        'bukti_bayar_diunggah_pada' => 'datetime',
     ];
 
     public function pelanggan(): BelongsTo

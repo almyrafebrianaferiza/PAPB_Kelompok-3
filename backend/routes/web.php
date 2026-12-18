@@ -23,8 +23,6 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::get('pesanan/{pesanan}', [PesananController::class, 'show'])->name('pesanan.show');
         Route::post('pesanan/{pesanan}/status', [PesananController::class, 'ubahStatus'])->name('pesanan.status');
         Route::post('pesanan/{pesanan}/resi', [PesananController::class, 'simpanResi'])->name('pesanan.resi');
-        Route::get('pesanan/{pesanan}/bukti-bayar', [PesananController::class, 'buktiBayar'])->name('pesanan.bukti');
-        Route::post('pesanan/{pesanan}/tolak-bukti', [PesananController::class, 'tolakBukti'])->name('pesanan.tolak-bukti');
 
         Route::get('produk', [ProdukController::class, 'index'])->name('produk.index');
         Route::get('produk/create', [ProdukController::class, 'create'])->name('produk.create');

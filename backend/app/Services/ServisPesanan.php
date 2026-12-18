@@ -14,11 +14,26 @@ class ServisPesanan
     ) {}
 
     /**
+     * Satu-satunya pihak yang boleh menetapkan status dibayar.
+     */
+    public const OLEH_GATEWAY = 'midtrans';
+
+    /**
      * $abaikanUlangan: bila true, permintaan ulang ke status yang sudah tercapai
      * dibalas dengan pesanan apa adanya (tanpa efek kedua), bukan 409.
+     * $oleh: diisi OLEH_GATEWAY hanya oleh servis webhook; status dibayar
+     * ditolak dari pemanggil lain (admin, pembeli, API).
      */
-    public function ubahStatus(int $pesananId, string $statusBaruNilai, bool $abaikanUlangan = false): Pesanan
-    {
+    public function ubahStatus(
+        int $pesananId,
+        string $statusBaruNilai,
+        bool $abaikanUlangan = false,
+        ?string $oleh = null
+    ): Pesanan {
+        if ($statusBaruNilai === StatusPesanan::Dibayar->value && $oleh !== self::OLEH_GATEWAY) {
+            throw new BentrokException('Status dibayar hanya dapat ditetapkan oleh payment gateway');
+        }
+
         return DB::transaction(function () use ($pesananId, $statusBaruNilai, $abaikanUlangan) {
             // Baris dikunci sebelum status diperiksa agar dua permintaan
             // bersamaan tidak sama-sama lolos.
@@ -54,7 +69,7 @@ class ServisPesanan
         $pesanan->loadMissing('detail.produk');
 
         $statusEnum = StatusPesanan::from($pesanan->status);
-        $statusBerikutnya = array_map(fn ($s) => $s->value, $statusEnum->berikutnya());
+        $statusBerikutnya = array_map(fn ($s) => $s->value, $statusEnum->berikutnyaManual());
 
         $items = $pesanan->detail->map(function ($d) {
             return [
@@ -88,12 +103,6 @@ class ServisPesanan
                 'kode' => $pesanan->metodePembayaran?->kode,
                 'nama' => $pesanan->metodePembayaran?->nama,
             ],
-            'rekening_tujuan' => $pesanan->metodePembayaran?->kode === 'transfer_manual'
-                ? config('zenvora.rekening')
-                : null,
-            'ada_bukti_bayar' => (bool) $pesanan->bukti_bayar_path,
-            'bukti_bayar_diunggah_pada' => $pesanan->bukti_bayar_diunggah_pada?->toISOString(),
-            'catatan_penolakan_bukti' => $pesanan->catatan_penolakan_bukti,
             'subtotal' => $pesanan->subtotal,
             'total_berat_gram' => $pesanan->total_berat_gram,
             'berat_kg_tertagih' => $pesanan->berat_kg_tertagih,
