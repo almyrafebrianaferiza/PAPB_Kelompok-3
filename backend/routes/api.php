@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\Api\KeranjangController;
 use App\Http\Controllers\Api\KurirController;
 use App\Http\Controllers\Api\MetodePembayaranController;
+use App\Http\Controllers\Api\NotifikasiMidtransController;
 use App\Http\Controllers\Api\PembayaranController;
 use App\Http\Controllers\Api\PerangkatController;
 use App\Http\Controllers\Api\PesananController;
@@ -30,6 +31,9 @@ Route::prefix('auth')->middleware(MiddlewareDemo::class)->group(function () {
         Route::post('/segarkan', [AuthController::class, 'segarkan']);
     });
 });
+
+// Webhook payment gateway: publik, keasliannya diperiksa lewat signature_key.
+Route::post('/pembayaran/notifikasi', NotifikasiMidtransController::class);
 
 Route::middleware([MiddlewareDemo::class, AutentikasiJwt::class])->group(function () {
     // 1-2: Katalog produk (baca saja; mutasi hanya lewat web admin)

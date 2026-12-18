@@ -23,6 +23,8 @@ return [
         'server_key' => env('MIDTRANS_SERVER_KEY'),
         'client_key' => env('MIDTRANS_CLIENT_KEY'),
         'is_production' => (bool) env('MIDTRANS_IS_PRODUCTION', false),
+        // Sebelum menandai dibayar, status transaksi dikonfirmasi ulang ke API Midtrans.
+        'konfirmasi_status' => (bool) env('MIDTRANS_KONFIRMASI_STATUS', true),
     ],
 
     'postmark' => [
