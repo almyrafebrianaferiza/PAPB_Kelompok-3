@@ -19,7 +19,7 @@
 | Fase | Isi | Langkah | Status |
 |---|---|---|---|
 | A | Persiapan | 3 | A1 ✔ A2 ✔ A3 ✔ |
-| B | JWT, daftar, login (backend) | 6 | B1 ✔ B2 ✔ B3 ✔ B4 ✔ B5 ✔ |
+| B | JWT, daftar, login (backend) | 6 | B1 ✔ B2 ✔ B3 ✔ B4 ✔ B5 ✔ B6 ✔ |
 | C | Daftar, login, Provider akun (mobile) | 6 | ☐ |
 | D | Midtrans sandbox + webhook | 9 | ☐ |
 | E | Pengiriman, riwayat status, log notifikasi | 6 | ☐ |
@@ -170,7 +170,7 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
 - **Verifikasi**: tes dengan `app()->detectEnvironment(fn () => 'production')` + header `X-Demo-Error: true` → bukan 500.
 - **Commit**: `fix(backend): nonaktifkan pemicu galat demo di produksi`
 
-### [ ] B6 ★ Tes fitur auth
+### [x] B6 ★ Tes fitur auth
 - **Perintah**:
   ```bash
   php artisan make:test --phpunit ApiAuthTest --no-interaction

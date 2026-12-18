@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Pelanggan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class ApiAuthTest extends TestCase
@@ -146,5 +147,55 @@ class ApiAuthTest extends TestCase
         $this->withToken($lama)->getJson('/api/auth/saya')->assertUnauthorized();
 
         $this->withToken($baru)->getJson('/api/auth/saya')->assertOk();
+    }
+
+    /**
+     * @return list<array{0: string, 1: string}>
+     */
+    public static function rutePelanggan(): array
+    {
+        return [
+            ['GET', '/api/keranjang'],
+            ['GET', '/api/pesanan'],
+            ['GET', '/api/pesanan/1'],
+            ['POST', '/api/checkout'],
+            ['GET', '/api/kurir'],
+            ['POST', '/api/perangkat'],
+            ['GET', '/api/metode-pembayaran'],
+            ['GET', '/api/produk'],
+        ];
+    }
+
+    #[DataProvider('rutePelanggan')]
+    public function test_rute_pelanggan_tanpa_token_ditolak_401(string $metode, string $jalur): void
+    {
+        $this->json($metode, $jalur)
+            ->assertUnauthorized()
+            ->assertJsonPath('status', 'gagal');
+    }
+
+    #[DataProvider('rutePelanggan')]
+    public function test_rute_pelanggan_dengan_token_rusak_ditolak_401(string $metode, string $jalur): void
+    {
+        $this->withToken('bukan.token.jwt')
+            ->json($metode, $jalur)
+            ->assertUnauthorized();
+    }
+
+    public function test_token_statis_lama_tidak_lagi_berlaku(): void
+    {
+        $this->withToken('zenvora-dev-token-2026')
+            ->getJson('/api/pesanan')
+            ->assertUnauthorized();
+    }
+
+    public function test_token_pembeli_baru_hanya_melihat_pesanannya_sendiri(): void
+    {
+        $token = $this->postJson('/api/auth/daftar', $this->dataDaftar())->json('data.token');
+
+        $this->withToken($token)
+            ->getJson('/api/pesanan')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
     }
 }
