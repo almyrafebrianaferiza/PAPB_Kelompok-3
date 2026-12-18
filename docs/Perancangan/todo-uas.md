@@ -21,7 +21,7 @@
 | A | Persiapan | 3 | A1 ✔ A2 ✔ A3 ✔ |
 | B | JWT, daftar, login (backend) | 6 | B1 ✔ B2 ✔ B3 ✔ B4 ✔ B5 ✔ B6 ✔ |
 | C | Daftar, login, Provider akun (mobile) | 6 | C1 ✔ C2 ✔ C3 ✔ C4 ✔ C5 ✔ C6 ✔ |
-| D | Midtrans sandbox + webhook | 9 | D1 ✔ D2 ✔ D3 ✔ D4 ✔ D5 ✔ D6 ✔ D7 ✔ |
+| D | Midtrans sandbox + webhook | 9 | D1 ✔ D2 ✔ D3 ✔ D4 ✔ D5 ✔ D6 ✔ D7 ✔ D8 ✔ |
 | E | Pengiriman, riwayat status, log notifikasi | 6 | ☐ |
 | F | Kode siap dua server | 6 | ☐ |
 | G | Swagger | 2 | ☐ |
@@ -332,7 +332,7 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
   3. Di `rincian_pesanan_page.dart`: tombol **Bayar** untuk status `menunggu_pembayaran`; setelah checkout langsung arahkan ke pembayaran.
 - **Commit**: `feat(mobile): bayar pesanan lewat Midtrans Snap`
 
-### [ ] D8 ★ Baca ulang status setelah bayar
+### [x] D8 ★ Baca ulang status setelah bayar
 - **Perintah**: setelah `PembayaranPage` ditutup, `PenyediaPesanan` memuat ulang rincian dari server (jangan menandai dibayar di perangkat); tambah `RefreshIndicator` (tarik untuk menyegarkan) dan pesan "Menunggu konfirmasi pembayaran" bila masih `menunggu_pembayaran`.
 - **Commit**: `feat(mobile): muat ulang status setelah pembayaran`
 

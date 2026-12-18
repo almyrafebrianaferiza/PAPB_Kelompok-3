@@ -39,6 +39,7 @@ Future<void> ketuk(WidgetTester tester, Finder sasaran) async {
 }
 
 final tombolBayar = find.byKey(const Key('tombol-bayar'));
+final pesanMenunggu = find.byKey(const Key('menunggu-konfirmasi-bayar'));
 
 void main() {
   group('Invoice (logika & PDF)', () {
@@ -124,18 +125,37 @@ void main() {
 
     setUp(() => dibuka = []);
 
-    testWidgets('membuka halaman Midtrans tanpa mengubah status',
+    testWidgets('membuka halaman Midtrans dan menunggu konfirmasi',
         (tester) async {
       final repo = RepositoriPalsu()..tambahPesanan();
       await pasang(tester, repo,
           RincianPesananPage(idPesanan: 1, bukaTautan: bukaBerhasil));
+      expect(pesanMenunggu, findsNothing);
 
       await ketuk(tester, tombolBayar);
 
       expect(dibuka.single.host, 'app.sandbox.midtrans.com');
+      expect(pesanMenunggu, findsOneWidget);
       // Perangkat tidak boleh menandai dibayar sendiri
       expect(repo.pesanan.single['status'], 'menunggu_pembayaran');
       expect(find.text('Menunggu Pembayaran'), findsOneWidget);
+    });
+
+    testWidgets('kembali ke aplikasi membaca ulang status dari server',
+        (tester) async {
+      final repo = RepositoriPalsu()..tambahPesanan();
+      await pasang(tester, repo,
+          RincianPesananPage(idPesanan: 1, bukaTautan: bukaBerhasil));
+      await ketuk(tester, tombolBayar);
+
+      // Server menerima notifikasi Midtrans selagi pembeli di browser
+      repo.pesanan.single['status'] = 'dibayar';
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Dibayar'), findsOneWidget);
+      expect(tombolBayar, findsNothing);
     });
 
     testWidgets('browser tidak bisa dibuka menampilkan pesan', (tester) async {
@@ -146,6 +166,7 @@ void main() {
 
       expect(
           find.text('Tidak dapat membuka halaman pembayaran.'), findsOneWidget);
+      expect(pesanMenunggu, findsNothing);
     });
 
     testWidgets('offline menampilkan pesan butuh koneksi', (tester) async {

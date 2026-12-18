@@ -29,12 +29,14 @@ class RincianPesananPage extends StatefulWidget {
   State<RincianPesananPage> createState() => _RincianPesananPageState();
 }
 
-class _RincianPesananPageState extends State<RincianPesananPage> {
+class _RincianPesananPageState extends State<RincianPesananPage>
+    with WidgetsBindingObserver {
   KeadaanMuat _keadaan = KeadaanMuat.memuat;
   GalatApi? _galat;
   RincianPesanan? _pesanan;
   bool _sedangMembayar = false;
   bool _sedangMengubah = false;
+  bool _sudahMembukaBayar = false;
 
   late final PenyediaPesanan _penyediaPesanan;
 
@@ -43,6 +45,7 @@ class _RincianPesananPageState extends State<RincianPesananPage> {
     super.initState();
     _penyediaPesanan = context.read<PenyediaPesanan>();
     _penyediaPesanan.pesananDiperbarui.addListener(_saatServerMemberiTahu);
+    WidgetsBinding.instance.addObserver(this);
     _muatRincian().then((_) {
       if (mounted &&
           widget.bayarLangsung &&
@@ -54,6 +57,7 @@ class _RincianPesananPageState extends State<RincianPesananPage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _penyediaPesanan.pesananDiperbarui.removeListener(_saatServerMemberiTahu);
     super.dispose();
   }
@@ -108,7 +112,9 @@ class _RincianPesananPageState extends State<RincianPesananPage> {
       if (!mounted) return;
       if (alamat == null || !alamat.isScheme('https')) {
         galat = 'Alamat pembayaran tidak valid.';
-      } else if (!await widget.bukaTautan(alamat)) {
+      } else if (await widget.bukaTautan(alamat)) {
+        _sudahMembukaBayar = true;
+      } else {
         galat = 'Tidak dapat membuka halaman pembayaran.';
       }
     } on SambunganGagalException {
@@ -140,6 +146,16 @@ class _RincianPesananPageState extends State<RincianPesananPage> {
       if (mounted) setState(() => _pesanan = p);
     } on GalatApi catch (_) {
       // status lama tetap ditampilkan
+    }
+  }
+
+  // Pembeli kembali dari browser setelah membayar
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        _sudahMembukaBayar &&
+        _pesanan?.status == 'menunggu_pembayaran') {
+      _muatUlangDiam();
     }
   }
 
@@ -591,6 +607,16 @@ class _RincianPesananPageState extends State<RincianPesananPage> {
             ),
             const SizedBox(height: 14),
             if (p.status == 'menunggu_pembayaran') ...[
+              if (_sudahMembukaBayar) ...[
+                const Text(
+                  'Menunggu konfirmasi pembayaran. Status diperbarui otomatis '
+                  'setelah Midtrans mengonfirmasi; tarik ke bawah untuk '
+                  'memeriksa lagi.',
+                  key: Key('menunggu-konfirmasi-bayar'),
+                  style: TextStyle(fontSize: 12, color: ZWarna.peringatan),
+                ),
+                const SizedBox(height: 10),
+              ],
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
