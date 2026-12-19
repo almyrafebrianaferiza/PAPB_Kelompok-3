@@ -40,6 +40,19 @@ class DetailItemPesanan {
   }
 }
 
+class RiwayatStatus {
+  final String status;
+  final String oleh;
+  final String? catatan;
+  final String waktu;
+
+  RiwayatStatus.fromJson(Map<String, dynamic> json)
+      : status = json['status_ke'] as String,
+        oleh = json['oleh'] as String? ?? 'sistem',
+        catatan = json['catatan'] as String?,
+        waktu = json['waktu'] as String? ?? '';
+}
+
 class RincianPesanan {
   final int id;
   final String nomorPesanan;
@@ -57,6 +70,7 @@ class RincianPesanan {
   final int total;
   final List<DetailItemPesanan> item;
   final String dibuatPada;
+  final List<RiwayatStatus> riwayatStatus;
 
   RincianPesanan({
     required this.id,
@@ -75,6 +89,7 @@ class RincianPesanan {
     required this.total,
     required this.item,
     required this.dibuatPada,
+    this.riwayatStatus = const [],
   });
 
   String get namaMetode => metodePembayaran?['nama'] as String? ?? '-';
@@ -106,6 +121,9 @@ class RincianPesanan {
           .map((i) => DetailItemPesanan.fromJson(i as Map<String, dynamic>))
           .toList(),
       dibuatPada: json['dibuat_pada'] as String? ?? '',
+      riwayatStatus: (json['riwayat_status'] as List<dynamic>? ?? [])
+          .map((r) => RiwayatStatus.fromJson(r as Map<String, dynamic>))
+          .toList(),
     );
   }
 }

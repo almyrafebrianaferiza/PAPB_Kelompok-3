@@ -5,6 +5,7 @@ import '../enums/keadaan_muat.dart';
 import '../exceptions/galat_api.dart';
 import '../models/ringkasan_pesanan.dart';
 import '../providers/penyedia_pesanan.dart';
+import '../services/pembuat_invoice.dart' show formatTanggal;
 import '../widgets/tampilan_galat.dart';
 import '../widgets/tampilan_kosong.dart';
 import '../theme/zenvora_warna.dart';
@@ -254,7 +255,7 @@ class _RiwayatPesananPageState extends State<RiwayatPesananPage> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      p.dibuatPada,
+                      formatTanggal(p.dibuatPada),
                       style: const TextStyle(
                           fontSize: 11, color: ZWarna.teksSekunder),
                     ),

@@ -219,6 +219,34 @@ void main() {
     });
   });
 
+  group('Lacak pesanan', () {
+    testWidgets('linimasa dan nomor resi tampil dari data server',
+        (tester) async {
+      final repo = RepositoriPalsu()..tambahPesanan(status: 'dikirim');
+      repo.pesanan.single['nomor_resi'] = 'ZNV-RESI-9';
+      repo.pesanan.single['riwayat_status'] = [
+        {
+          'status_ke': 'menunggu_pembayaran',
+          'oleh': 'pembeli',
+          'waktu': '2026-12-12T08:00:00Z'
+        },
+        {
+          'status_ke': 'dikirim',
+          'oleh': 'admin',
+          'waktu': '2026-12-13T08:00:00Z'
+        },
+      ];
+
+      await pasang(tester, repo, const RincianPesananPage(idPesanan: 1));
+
+      expect(find.text('Lacak Pesanan'), findsOneWidget);
+      expect(find.text('Pesanan dikirim'), findsOneWidget);
+      expect(find.textContaining('Desember 2026'), findsWidgets);
+      expect(find.textContaining('Penjual'), findsWidgets);
+      expect(find.text('Nomor resi: ZNV-RESI-9'), findsOneWidget);
+    });
+  });
+
   group('Halaman invoice', () {
     testWidgets('dibuka dari rincian dan berstatus LUNAS setelah dibayar',
         (tester) async {

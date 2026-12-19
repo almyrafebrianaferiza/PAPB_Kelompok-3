@@ -5,7 +5,9 @@ import '../enums/keadaan_muat.dart';
 import '../exceptions/galat_api.dart';
 import '../models/rincian_pesanan.dart';
 import '../providers/penyedia_pesanan.dart';
+import '../services/pembuat_invoice.dart' show formatTanggal;
 import '../widgets/gambar_produk.dart';
+import '../widgets/linimasa_status.dart';
 import '../widgets/tampilan_galat.dart';
 import '../services/pembuka_tautan.dart';
 import '../theme/zenvora_warna.dart';
@@ -354,7 +356,7 @@ class _RincianPesananPageState extends State<RincianPesananPage>
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          p.dibuatPada,
+                          formatTanggal(p.dibuatPada),
                           style: const TextStyle(
                               fontSize: 12, color: ZWarna.teksSekunder),
                         ),
@@ -591,6 +593,29 @@ class _RincianPesananPageState extends State<RincianPesananPage>
                 ],
               ),
             ),
+            if (p.riwayatStatus.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: ZWarna.permukaan,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: ZWarna.batas),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Lacak Pesanan',
+                      style:
+                          TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 12),
+                    LinimasaStatus(riwayat: p.riwayatStatus),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 10),
             SizedBox(
               width: double.infinity,
