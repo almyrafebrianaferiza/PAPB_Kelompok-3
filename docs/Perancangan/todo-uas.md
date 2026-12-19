@@ -22,7 +22,7 @@
 | B | JWT, daftar, login (backend) | 6 | B1 ✔ B2 ✔ B3 ✔ B4 ✔ B5 ✔ B6 ✔ |
 | C | Daftar, login, Provider akun (mobile) | 6 | C1 ✔ C2 ✔ C3 ✔ C4 ✔ C5 ✔ C6 ✔ |
 | D | Midtrans sandbox + webhook | 9 | D1 ✔ D2 ✔ D3 ✔ D4 ✔ D5 ✔ D6 ✔ D7 ✔ D8 ✔ D9 ✔ |
-| E | Pengiriman, riwayat status, log notifikasi | 6 | ☐ |
+| E | Pengiriman, riwayat status, log notifikasi | 6 | E1 ✔ E2 ✔ E3 ✔ E4 ✔ E5 ✔ E6 ✔ |
 | F | Kode siap dua server | 6 | ☐ |
 | G | Swagger | 2 | ☐ |
 | H | **Setup 3 VPS** | 13 | ☐ |
@@ -352,7 +352,7 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
 
 ## Fase E — Pengiriman, riwayat status, log notifikasi
 
-### [ ] E1 ★ Tabel `riwayat_status_pesanan`
+### [x] E1 ★ Tabel `riwayat_status_pesanan`
 - **Perintah**:
   ```bash
   php artisan make:model RiwayatStatusPesanan -m --no-interaction
@@ -362,22 +362,22 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
   3. Catat di: `ServisCheckout` (status awal, `status_dari = null`), `ServisPesanan::ubahStatus()` (tambah parameter `oleh`), webhook (D5).
 - **Commit**: `feat(backend): catat riwayat status pesanan`
 
-### [ ] E2 ★ Riwayat dan resi di API rincian pesanan
+### [x] E2 ★ Riwayat dan resi di API rincian pesanan
 - **Perintah**: `Api/PesananController::show()` menambah `riwayat_status` (`status_ke`, `oleh`, `catatan`, `waktu`), `nomor_resi`, `kurir`, `pembayaran.status`; eager-load agar tidak N+1. Perbarui `ApiPesananTest`.
 - **Commit**: `feat(backend): sertakan riwayat status di rincian pesanan`
 
-### [ ] E3 ★ Layar lacak pesanan (linimasa)
+### [x] E3 ★ Layar lacak pesanan (linimasa)
 - **Perintah**:
   1. `lib/models/rincian_pesanan.dart`: parse `riwayat_status`, `nomor_resi`.
   2. Buat `lib/widgets/linimasa_status.dart` (titik + garis vertikal, status, waktu, catatan).
   3. Pasang di `rincian_pesanan_page.dart` di bawah ringkasan, plus kartu nomor resi bila status `dikirim`/`selesai`.
 - **Commit**: `feat(mobile): linimasa lacak pesanan`
 
-### [ ] E4 ★ Riwayat status dan pemrosesan pengiriman di admin
+### [x] E4 ★ Riwayat status dan pemrosesan pengiriman di admin
 - **Perintah**: `admin/pesanan/show.blade.php`: bagian **Riwayat status** (tabel waktu, dari → ke, oleh); tombol aksi hanya untuk transisi sah: `dibayar → diproses`, `diproses → dikirim` (form nomor resi wajib), status pembayaran Midtrans tampil read-only.
 - **Commit**: `feat(admin): riwayat status dan pemrosesan pengiriman`
 
-### [ ] E5 ★ Halaman log notifikasi pembayaran
+### [x] E5 ★ Halaman log notifikasi pembayaran
 - **Perintah**:
   ```bash
   php artisan make:controller Admin/LogNotifikasiController --no-interaction
@@ -387,7 +387,7 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
   3. Tambah menu di `admin/layouts/sidebar.blade.php`.
 - **Commit**: `feat(admin): halaman log notifikasi pembayaran`
 
-### [ ] E6 ★ Tes fitur E1–E5
+### [x] E6 ★ Tes fitur E1–E5
 - **Perintah**:
   ```bash
   php artisan make:test --phpunit RiwayatStatusTest --no-interaction
