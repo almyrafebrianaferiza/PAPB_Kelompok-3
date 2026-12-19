@@ -13,6 +13,9 @@ Route::get('/', function () {
     return view('welcome');
 });
 
+// Dokumentasi API (Swagger UI), spesifikasinya di public/openapi.json
+Route::view('/api/documentation', 'swagger')->name('swagger');
+
 Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::get('masuk', [AuthController::class, 'formulir'])->name('masuk');
     Route::post('masuk', [AuthController::class, 'masuk'])->name('masuk.proses');

@@ -24,7 +24,7 @@
 | D | Midtrans sandbox + webhook | 9 | D1 ✔ D2 ✔ D3 ✔ D4 ✔ D5 ✔ D6 ✔ D7 ✔ D8 ✔ D9 ✔ |
 | E | Pengiriman, riwayat status, log notifikasi | 6 | E1 ✔ E2 ✔ E3 ✔ E4 ✔ E5 ✔ E6 ✔ |
 | F | Kode siap dua server | 6 | F1 ✔ F2 ✔ F3 ✔ F4 ✔ F5 ✔ F6 ✔ |
-| G | Swagger | 2 | ☐ |
+| G | Swagger | 2 | G1 ✔ G2 ✔ |
 | H | **Setup 3 VPS** | 13 | ☐ |
 | I | **Deploy aplikasi dan uji kegagalan** | 7 | ☐ |
 | J | APK release | 3 | ☐ |
@@ -465,7 +465,7 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
 
 ## Fase G — Swagger
 
-### [ ] G1 ★ Perbarui spesifikasi OpenAPI
+### [x] G1 ★ Perbarui spesifikasi OpenAPI
 - **Perintah**:
   1. Salin `docs/postman/openapi.json` ke `backend/public/openapi.json` (sumber utama mulai sekarang).
   2. Tambah `components.securitySchemes.bearerAuth` (`type: http, scheme: bearer, bearerFormat: JWT`) dan `security` global.
@@ -473,7 +473,7 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
 - **Verifikasi**: tempel ke https://editor.swagger.io → tanpa galat.
 - **Commit**: `docs(api): perbarui OpenAPI untuk JWT dan pembayaran`
 
-### [ ] G2 ★ Halaman Swagger UI
+### [x] G2 ★ Halaman Swagger UI
 - **Perintah**:
   1. Buat `resources/views/swagger.blade.php` yang memuat `swagger-ui-dist` dari CDN (`swagger-ui.css` + `swagger-ui-bundle.js`) dan `SwaggerUIBundle({ url: '/openapi.json', dom_id: '#swagger-ui' })`.
   2. `routes/web.php`: `Route::view('/api/documentation', 'swagger')->name('swagger');`

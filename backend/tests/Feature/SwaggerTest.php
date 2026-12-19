@@ -7,6 +7,11 @@ use Tests\TestCase;
 
 class SwaggerTest extends TestCase
 {
+    public function test_halaman_swagger_dapat_dibuka_tanpa_token(): void
+    {
+        $this->get('/api/documentation')->assertOk()->assertSee('/openapi.json');
+    }
+
     public function test_spesifikasi_mencakup_persis_semua_rute_api(): void
     {
         $spesifikasi = json_decode((string) file_get_contents(public_path('openapi.json')), true, flags: JSON_THROW_ON_ERROR);
