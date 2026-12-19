@@ -110,7 +110,11 @@ class ServisNotifikasiPembayaran
                     return;
                 }
 
-                $pesananBaru = $this->servisPesanan->ubahStatus($pesanan->id, StatusPesanan::Dibatalkan->value);
+                $pesananBaru = $this->servisPesanan->ubahStatus(
+                    $pesanan->id,
+                    StatusPesanan::Dibatalkan->value,
+                    oleh: ServisPesanan::OLEH_GATEWAY
+                );
                 $pembayaran->update(['status' => $status]);
 
                 return;

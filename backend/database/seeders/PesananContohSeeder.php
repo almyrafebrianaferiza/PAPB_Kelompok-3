@@ -104,6 +104,8 @@ class PesananContohSeeder extends Seeder
             ]
         );
 
+        $pesanan->riwayatStatus()->firstOrCreate(['status_ke' => $status], ['oleh' => 'sistem']);
+
         foreach ($detailRecords as $d) {
             $prod = $d['produk'];
             $detail = DetailPesanan::create([

@@ -22,7 +22,8 @@ class ServisPesanan
      * $abaikanUlangan: bila true, permintaan ulang ke status yang sudah tercapai
      * dibalas dengan pesanan apa adanya (tanpa efek kedua), bukan 409.
      * $oleh: diisi OLEH_GATEWAY hanya oleh servis webhook; status dibayar
-     * ditolak dari pemanggil lain (admin, pembeli, API).
+     * ditolak dari pemanggil lain (admin, pembeli, API). Nilai $oleh juga
+     * dicatat di riwayat status.
      */
     public function ubahStatus(
         int $pesananId,
@@ -34,7 +35,7 @@ class ServisPesanan
             throw new BentrokException('Status dibayar hanya dapat ditetapkan oleh payment gateway');
         }
 
-        return DB::transaction(function () use ($pesananId, $statusBaruNilai, $abaikanUlangan) {
+        return DB::transaction(function () use ($pesananId, $statusBaruNilai, $abaikanUlangan, $oleh) {
             // Baris dikunci sebelum status diperiksa agar dua permintaan
             // bersamaan tidak sama-sama lolos.
             $pesanan = Pesanan::lockForUpdate()->findOrFail($pesananId);
@@ -52,6 +53,11 @@ class ServisPesanan
             }
 
             $pesanan->update(['status' => $statusBaru->value]);
+            $pesanan->riwayatStatus()->create([
+                'status_dari' => $statusSekarang->value,
+                'status_ke' => $statusBaru->value,
+                'oleh' => $oleh ?? 'sistem',
+            ]);
 
             // Jika pesanan dibatalkan, kembalikan unit fisik serial ke status 'tersedia' dan sinkronkan stok
             if ($statusBaru === StatusPesanan::Dibatalkan) {

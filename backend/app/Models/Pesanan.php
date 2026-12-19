@@ -58,6 +58,13 @@ class Pesanan extends Model
         return $this->hasOne(Pembayaran::class, 'pesanan_id');
     }
 
+    public function riwayatStatus(): HasMany
+    {
+        return $this->hasMany(RiwayatStatusPesanan::class, 'pesanan_id')
+            ->orderBy('created_at')
+            ->orderBy('id');
+    }
+
     public function detail(): HasMany
     {
         return $this->hasMany(DetailPesanan::class, 'pesanan_id');

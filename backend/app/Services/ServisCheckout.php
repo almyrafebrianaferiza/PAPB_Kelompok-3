@@ -111,6 +111,11 @@ class ServisCheckout
             $nomorPesanan = sprintf('ZNV-%s-%05d', now()->format('Ymd'), $pesanan->id);
             $pesanan->update(['nomor_pesanan' => $nomorPesanan]);
 
+            $pesanan->riwayatStatus()->create([
+                'status_ke' => $pesanan->status,
+                'oleh' => 'pembeli',
+            ]);
+
             foreach ($keranjang as $item) {
                 $prod = $produkMap->get($item->produk_id);
                 $detail = DetailPesanan::create([

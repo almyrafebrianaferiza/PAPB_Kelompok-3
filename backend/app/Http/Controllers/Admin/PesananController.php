@@ -80,7 +80,7 @@ class PesananController extends Controller
         ]);
 
         try {
-            $pesananBaru = $this->servisPesanan->ubahStatus($pesanan->id, $data['status']);
+            $pesananBaru = $this->servisPesanan->ubahStatus($pesanan->id, $data['status'], oleh: 'admin');
         } catch (BentrokException $exception) {
             return back()->withErrors(['status' => $exception->getMessage()]);
         }
@@ -114,7 +114,7 @@ class PesananController extends Controller
 
         try {
             if ($statusSekarang === StatusPesanan::Diproses) {
-                $this->servisPesanan->ubahStatus($pesanan->id, StatusPesanan::Dikirim->value);
+                $this->servisPesanan->ubahStatus($pesanan->id, StatusPesanan::Dikirim->value, oleh: 'admin');
             }
         } catch (BentrokException $exception) {
             return back()->withErrors(['nomor_resi' => $exception->getMessage()]);

@@ -95,7 +95,8 @@ class PesananController extends Controller
             $pesanan = $this->servisPesanan->ubahStatus(
                 $pesanan->id,
                 $validated['status'],
-                $request->hasHeader('X-Kunci-Idempoten')
+                $request->hasHeader('X-Kunci-Idempoten'),
+                'pembeli'
             );
             $rincian = $this->servisPesanan->formatRincian($pesanan);
 
