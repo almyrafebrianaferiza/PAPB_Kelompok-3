@@ -48,6 +48,20 @@ curl -X POST http://127.0.0.1:8000/api/auth/masuk -H "Accept: application/json" 
 
 Berkas `.env` asli tidak di-commit; yang ada di repositori hanya `.env.example`.
 
+### Uji pembayaran Midtrans sandbox
+
+1. Isi `.env` dari dashboard Midtrans mode **Sandbox** (Settings > Access Keys): `MIDTRANS_SERVER_KEY`, `MIDTRANS_SIGNATURE_KEY` (dipakai memeriksa notifikasi), dan biarkan `MIDTRANS_IS_PRODUCTION=false`.
+2. Jalankan server, lalu buka tunnel agar Midtrans dapat menjangkaunya. Set `APP_DEBUG=false` selama tunnel menyala.
+   ```bash
+   php artisan serve
+   cloudflared tunnel --url http://127.0.0.1:8000
+   ```
+3. Di dashboard, isi **Payment Notification URL** dengan `https://<alamat-tunnel>/api/pembayaran/notifikasi` (alamatnya berubah setiap tunnel dijalankan ulang).
+4. Di aplikasi: checkout, tombol **Bayar Sekarang**, pilih BCA Virtual Account, salin nomornya.
+5. Bayar di `https://simulator.sandbox.midtrans.com/bca/va/index`.
+
+Hasil yang diharapkan: pesanan menjadi **Dibayar** hanya setelah notifikasi masuk. Notifikasi yang dikirim ulang tercatat di tabel `log_notifikasi_pembayaran` dengan alasan `ganda` tanpa mengubah data.
+
 ## 4. Menjalankan aplikasi Flutter
 
 Prasyarat: Flutter >= 3.22.
@@ -70,6 +84,7 @@ Android: `android:usesCleartextTraffic="true"` sudah aktif di `mobile/android/ap
 
 - Emulator Android: `http://10.0.2.2:8000/api` — `10.0.2.2` menunjuk host laptop; `localhost` di emulator menunjuk emulator itu sendiri.
 - Chrome/desktop: `http://127.0.0.1:8000/api`.
+- MuMu Player: jalankan `adb connect 127.0.0.1:16384` dan `adb -s 127.0.0.1:16384 reverse tcp:8000 tcp:8000`, lalu pakai `http://127.0.0.1:8000/api`.
 - HP fisik: jalankan `php artisan serve --host=0.0.0.0`, lalu pakai IP LAN laptop, misalnya `http://192.168.1.10:8000/api`.
 
 ## 6. Autentikasi JWT
