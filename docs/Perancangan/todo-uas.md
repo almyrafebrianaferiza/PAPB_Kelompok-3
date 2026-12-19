@@ -23,7 +23,7 @@
 | C | Daftar, login, Provider akun (mobile) | 6 | C1 ✔ C2 ✔ C3 ✔ C4 ✔ C5 ✔ C6 ✔ |
 | D | Midtrans sandbox + webhook | 9 | D1 ✔ D2 ✔ D3 ✔ D4 ✔ D5 ✔ D6 ✔ D7 ✔ D8 ✔ D9 ✔ |
 | E | Pengiriman, riwayat status, log notifikasi | 6 | E1 ✔ E2 ✔ E3 ✔ E4 ✔ E5 ✔ E6 ✔ |
-| F | Kode siap dua server | 6 | ☐ |
+| F | Kode siap dua server | 6 | F1 ✔ F2 ✔ F3 ✔ F4 ✔ F5 ✔ F6 ✔ |
 | G | Swagger | 2 | ☐ |
 | H | **Setup 3 VPS** | 13 | ☐ |
 | I | **Deploy aplikasi dan uji kegagalan** | 7 | ☐ |
@@ -401,7 +401,7 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
 
 ## Fase F — Kode siap dua server
 
-### [ ] F1 ★ Header penanda server
+### [x] F1 ★ Header penanda server
 - **Perintah**:
   ```bash
   php artisan make:middleware TandaiServer --no-interaction
@@ -412,7 +412,7 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
 - **Verifikasi**: `curl -I http://127.0.0.1:8000/api/produk` memuat `X-Served-By: lokal`.
 - **Commit**: `feat(backend): header penanda server di setiap respons`
 
-### [ ] F2 ★ Koneksi baca/tulis terpisah
+### [x] F2 ★ Koneksi baca/tulis terpisah
 - **Perintah**: di `config/database.php` koneksi `mysql`, ganti `host` dengan:
   ```php
   'read' => ['host' => [env('DB_READ_HOST', env('DB_HOST', '127.0.0.1'))]],
@@ -423,7 +423,7 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
 - **Verifikasi**: `php artisan test --compact` tetap lolos; aplikasi lokal jalan normal.
 - **Commit**: `feat(backend): pisahkan koneksi baca dan tulis database`
 
-### [ ] F3 ★ Session, cache, queue di database bersama
+### [x] F3 ★ Session, cache, queue di database bersama
 - **Perintah**:
   ```bash
   php artisan session:table   # lewati bila migrasi sessions sudah ada di 0001_01_01_000000
@@ -432,11 +432,11 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
 - **Alasan**: kalau `file`, sesi admin hanya ada di satu server dan login terlempar saat round robin pindah.
 - **Commit**: `chore(backend): session dan cache memakai database bersama`
 
-### [ ] F4 ★ Berkas unggahan dapat dibaca kedua server
+### [x] F4 ★ Berkas unggahan dapat dibaca kedua server
 - **Perintah**: tidak ada perubahan kode. Tulis catatan di `infra/README.md`: folder `backend/storage/app/public` di S2 diekspor lewat NFS ke S3 (dikerjakan di H9).
 - **Commit**: `docs(infra): catat penyimpanan bersama untuk unggahan`
 
-### [ ] F5 ★ Endpoint kesehatan
+### [x] F5 ★ Endpoint kesehatan
 - **Perintah**:
   ```bash
   php artisan make:controller Api/KesehatanController --invokable --no-interaction
@@ -445,7 +445,7 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
 - **Verifikasi**: `curl http://127.0.0.1:8000/api/kesehatan`.
 - **Commit**: `feat(backend): endpoint kesehatan per server`
 
-### [ ] F6 ★ Skrip deploy
+### [x] F6 ★ Skrip deploy
 - **Perintah**: buat `infra/deploy.sh`:
   ```bash
   #!/usr/bin/env bash
