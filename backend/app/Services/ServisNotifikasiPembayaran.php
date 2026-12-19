@@ -125,6 +125,15 @@ class ServisNotifikasiPembayaran
 
         $log->update(['diproses' => $pesananBaru !== null, 'alasan' => $alasan]);
 
+        // Pembeli memilih metode bayar setelah pesanan dibatalkan: tutup tagihannya sekarang.
+        if ($status === 'pending') {
+            $pesanan = Pesanan::findOrFail($pembayaran->pesanan_id);
+
+            if ($pesanan->status === StatusPesanan::Dibatalkan->value) {
+                $this->servisPesanan->batalkanTransaksiGateway($pesanan);
+            }
+        }
+
         if ($pesananBaru) {
             $this->servisNotifikasi->pesananBerubah($pesananBaru);
         }

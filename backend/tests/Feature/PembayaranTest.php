@@ -40,6 +40,30 @@ class PembayaranTest extends TestCase
         return $this->withHeaders($this->headerPembeli($pelanggan));
     }
 
+    public function test_membatalkan_pesanan_membatalkan_transaksi_midtrans(): void
+    {
+        $this->snapBerhasil();
+        Http::fake(['api.sandbox.midtrans.com/v2/*/cancel' => Http::response(['status_code' => '200'])]);
+        $this->sebagaiPembeli()->postJson('/api/pesanan/1/bayar')->assertOk();
+
+        $this->sebagaiPembeli()->patchJson('/api/pesanan/1/status', ['status' => 'dibatalkan'])->assertOk();
+
+        Http::assertSent(fn (Request $permintaan) => str_ends_with($permintaan->url(), Pesanan::findOrFail(1)->nomor_pesanan.'/cancel'));
+        $this->assertDatabaseHas('pembayaran', ['pesanan_id' => 1, 'status' => 'cancel']);
+    }
+
+    public function test_pesanan_tetap_batal_saat_midtrans_tidak_terjangkau(): void
+    {
+        $this->snapBerhasil();
+        Http::fake(['api.sandbox.midtrans.com/v2/*/cancel' => fn () => throw new ConnectionException('putus')]);
+        $this->sebagaiPembeli()->postJson('/api/pesanan/1/bayar')->assertOk();
+
+        $this->sebagaiPembeli()->patchJson('/api/pesanan/1/status', ['status' => 'dibatalkan'])->assertOk();
+
+        $this->assertSame('dibatalkan', Pesanan::findOrFail(1)->status);
+        $this->assertDatabaseHas('pembayaran', ['pesanan_id' => 1, 'status' => 'pending']);
+    }
+
     public function test_pembeli_mendapat_token_dan_url_bayar(): void
     {
         $this->snapBerhasil();

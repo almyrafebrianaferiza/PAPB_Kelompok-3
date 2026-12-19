@@ -4,13 +4,16 @@ namespace App\Services;
 
 use App\Enums\StatusPesanan;
 use App\Exceptions\BentrokException;
+use App\Exceptions\GerbangPembayaranException;
 use App\Models\Pesanan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class ServisPesanan
 {
     public function __construct(
-        protected ServisStok $servisStok
+        protected ServisStok $servisStok,
+        protected ServisMidtrans $servisMidtrans
     ) {}
 
     /**
@@ -35,7 +38,7 @@ class ServisPesanan
             throw new BentrokException('Status dibayar hanya dapat ditetapkan oleh payment gateway');
         }
 
-        return DB::transaction(function () use ($pesananId, $statusBaruNilai, $abaikanUlangan, $oleh) {
+        $pesanan = DB::transaction(function () use ($pesananId, $statusBaruNilai, $abaikanUlangan, $oleh) {
             // Baris dikunci sebelum status diperiksa agar dua permintaan
             // bersamaan tidak sama-sama lolos.
             $pesanan = Pesanan::lockForUpdate()->findOrFail($pesananId);
@@ -68,6 +71,34 @@ class ServisPesanan
 
             return $pesanan->load('detail.unit', 'kurir', 'metodePembayaran');
         });
+
+        // Pembatalan dari gateway sendiri tidak perlu dikirim balik ke gateway.
+        if ($pesanan->status === StatusPesanan::Dibatalkan->value && $oleh !== self::OLEH_GATEWAY) {
+            $this->batalkanTransaksiGateway($pesanan);
+        }
+
+        return $pesanan;
+    }
+
+    /**
+     * Menutup tagihan Midtrans pesanan yang dibatalkan agar tidak bisa dibayar.
+     * Kegagalan hanya dicatat: pembatalan pesanan tetap berlaku.
+     */
+    public function batalkanTransaksiGateway(Pesanan $pesanan): void
+    {
+        $pembayaran = $pesanan->pembayaran()->first();
+
+        if (! $pembayaran || $pembayaran->status !== 'pending') {
+            return;
+        }
+
+        try {
+            if ($this->servisMidtrans->batalkan($pembayaran->order_id)) {
+                $pembayaran->update(['status' => 'cancel']);
+            }
+        } catch (GerbangPembayaranException $galat) {
+            Log::warning('Pembatalan transaksi Midtrans gagal: '.$galat->getMessage(), ['pesanan_id' => $pesanan->id]);
+        }
     }
 
     public function formatRincian(Pesanan $pesanan): array

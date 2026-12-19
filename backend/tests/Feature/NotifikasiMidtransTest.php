@@ -123,6 +123,17 @@ class NotifikasiMidtransTest extends TestCase
         $this->assertDatabaseHas('log_notifikasi_pembayaran', ['alasan' => 'notifikasi_uji', 'diproses' => false]);
     }
 
+    public function test_pending_untuk_pesanan_batal_menutup_transaksi_midtrans(): void
+    {
+        Http::fake(['api.sandbox.midtrans.com/v2/*/cancel' => Http::response(['status_code' => '200'])]);
+        Pesanan::whereKey($this->pesanan->id)->update(['status' => 'dibatalkan']);
+
+        $this->kirim($this->notifikasi('pending'))->assertOk();
+
+        Http::assertSentCount(1);
+        $this->assertSame('cancel', $this->pembayaran->refresh()->status);
+    }
+
     public function test_notifikasi_tanpa_kolom_wajib_ditolak(): void
     {
         $this->kirim(['order_id' => $this->pesanan->nomor_pesanan, 'transaction_status' => 'settlement'])

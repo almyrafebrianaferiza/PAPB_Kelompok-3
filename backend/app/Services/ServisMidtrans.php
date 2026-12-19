@@ -82,6 +82,19 @@ class ServisMidtrans
     }
 
     /**
+     * Membatalkan transaksi yang belum dibayar. Bernilai false bila Midtrans
+     * belum mengenal transaksinya (pembeli belum memilih metode bayar) atau menolak.
+     *
+     * @throws GerbangPembayaranException
+     */
+    public function batalkan(string $orderId): bool
+    {
+        $respons = $this->panggil(fn (PendingRequest $klien) => $klien->post($this->urlApi().'/v2/'.rawurlencode($orderId).'/cancel'));
+
+        return $respons->successful() && (string) $respons->json('status_code') === '200';
+    }
+
+    /**
      * Memeriksa signature_key notifikasi: sha512(order_id + status_code + gross_amount + server_key).
      *
      * @param  array<string, mixed>  $payload
