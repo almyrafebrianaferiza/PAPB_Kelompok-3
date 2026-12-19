@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\Api\KeranjangController;
+use App\Http\Controllers\Api\KesehatanController;
 use App\Http\Controllers\Api\KurirController;
 use App\Http\Controllers\Api\MetodePembayaranController;
 use App\Http\Controllers\Api\NotifikasiMidtransController;
@@ -31,6 +32,9 @@ Route::prefix('auth')->middleware(MiddlewareDemo::class)->group(function () {
         Route::post('/segarkan', [AuthController::class, 'segarkan']);
     });
 });
+
+// Pemeriksaan server untuk proxy dan demo: publik.
+Route::get('/kesehatan', KesehatanController::class);
 
 // Webhook payment gateway: publik, keasliannya diperiksa lewat signature_key.
 Route::post('/pembayaran/notifikasi', NotifikasiMidtransController::class);
