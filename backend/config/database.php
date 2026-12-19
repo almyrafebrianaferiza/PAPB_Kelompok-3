@@ -47,7 +47,11 @@ return [
         'mysql' => [
             'driver' => 'mysql',
             'url' => env('DB_URL'),
-            'host' => env('DB_HOST', '127.0.0.1'),
+            // Tulis ke primary, baca boleh dari replika lokal. 'sticky' membuat
+            // pembacaan setelah penulisan dalam satu request tetap ke primary.
+            'read' => ['host' => [env('DB_READ_HOST') ?: env('DB_HOST', '127.0.0.1')]],
+            'write' => ['host' => [env('DB_WRITE_HOST') ?: env('DB_HOST', '127.0.0.1')]],
+            'sticky' => true,
             'port' => env('DB_PORT', '3306'),
             'database' => env('DB_DATABASE', 'laravel'),
             'username' => env('DB_USERNAME', 'root'),
@@ -61,6 +65,8 @@ return [
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                // Server database yang mati tidak boleh menggantung request.
+                PDO::ATTR_TIMEOUT => 5,
             ]) : [],
         ],
 
