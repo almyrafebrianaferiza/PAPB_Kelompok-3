@@ -72,7 +72,7 @@ class ServisPesanan
 
     public function formatRincian(Pesanan $pesanan): array
     {
-        $pesanan->loadMissing('detail.produk');
+        $pesanan->loadMissing(['detail.produk', 'riwayatStatus', 'pembayaran']);
 
         $statusEnum = StatusPesanan::from($pesanan->status);
         $statusBerikutnya = array_map(fn ($s) => $s->value, $statusEnum->berikutnyaManual());
@@ -115,6 +115,16 @@ class ServisPesanan
             'ongkir' => $pesanan->ongkir,
             'total' => $pesanan->total,
             'item' => $items,
+            'pembayaran' => $pesanan->pembayaran ? [
+                'status' => $pesanan->pembayaran->status,
+                'jenis' => $pesanan->pembayaran->jenis_pembayaran,
+            ] : null,
+            'riwayat_status' => $pesanan->riwayatStatus->map(fn ($riwayat) => [
+                'status_ke' => $riwayat->status_ke,
+                'oleh' => $riwayat->oleh,
+                'catatan' => $riwayat->catatan,
+                'waktu' => $riwayat->created_at->toISOString(),
+            ])->values()->all(),
             'dibuat_pada' => $pesanan->created_at->toISOString(),
         ];
     }

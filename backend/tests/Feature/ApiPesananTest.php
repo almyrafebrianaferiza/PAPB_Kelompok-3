@@ -36,6 +36,21 @@ class ApiPesananTest extends TestCase
             );
     }
 
+    public function test_rincian_pesanan_memuat_riwayat_status_berurutan(): void
+    {
+        $this->sebagaiPembeli()
+            ->patchJson('/api/pesanan/1/status', ['status' => 'dibatalkan'])
+            ->assertOk();
+
+        $this->sebagaiPembeli()
+            ->getJson('/api/pesanan/1')
+            ->assertOk()
+            ->assertJsonPath('data.riwayat_status.0.status_ke', 'menunggu_pembayaran')
+            ->assertJsonPath('data.riwayat_status.1.status_ke', 'dibatalkan')
+            ->assertJsonPath('data.riwayat_status.1.oleh', 'pembeli')
+            ->assertJsonPath('data.pembayaran', null);
+    }
+
     public function test_pembeli_dapat_membatalkan_pesanan_yang_belum_dibayar(): void
     {
         $this->sebagaiPembeli()

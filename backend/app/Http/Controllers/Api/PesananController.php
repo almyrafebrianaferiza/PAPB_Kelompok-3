@@ -52,7 +52,7 @@ class PesananController extends Controller
     {
         $pelanggan = $request->attributes->get('pelanggan');
 
-        $pesanan = Pesanan::with(['detail.unit', 'kurir', 'metodePembayaran'])
+        $pesanan = Pesanan::with(['detail.unit', 'detail.produk', 'kurir', 'metodePembayaran', 'riwayatStatus', 'pembayaran'])
             ->where('id', $id)
             ->where('pelanggan_id', $pelanggan->id)
             ->first();
