@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\LogNotifikasiController;
 use App\Http\Controllers\Admin\PesananController;
 use App\Http\Controllers\Admin\ProdukController;
 use App\Http\Controllers\Admin\UnitProdukController;
@@ -23,6 +24,8 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::get('pesanan/{pesanan}', [PesananController::class, 'show'])->name('pesanan.show');
         Route::post('pesanan/{pesanan}/status', [PesananController::class, 'ubahStatus'])->name('pesanan.status');
         Route::post('pesanan/{pesanan}/resi', [PesananController::class, 'simpanResi'])->name('pesanan.resi');
+
+        Route::get('log-notifikasi', [LogNotifikasiController::class, 'index'])->name('log-notifikasi.index');
 
         Route::get('produk', [ProdukController::class, 'index'])->name('produk.index');
         Route::get('produk/create', [ProdukController::class, 'create'])->name('produk.create');
