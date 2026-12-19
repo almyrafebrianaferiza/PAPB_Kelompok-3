@@ -61,6 +61,43 @@
                 </table>
             </div>
 
+            <div class="admin-table-wrap">
+                <div class="admin-table-head">
+                    <h2>Riwayat Status</h2>
+                </div>
+
+                @if ($pesanan->riwayatStatus->isEmpty())
+                    <div class="admin-empty">Belum ada riwayat tercatat untuk pesanan ini.</div>
+                @else
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Waktu</th>
+                                <th>Dari</th>
+                                <th>Ke</th>
+                                <th>Oleh</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($pesanan->riwayatStatus as $riwayat)
+                                <tr>
+                                    <td>{{ $riwayat->created_at->format('d M Y, H:i') }}</td>
+                                    <td>
+                                        @if ($riwayat->status_dari)
+                                            @include('admin.partials.badge-status', ['status' => $riwayat->status_dari])
+                                        @else
+                                            <span class="admin-muted">-</span>
+                                        @endif
+                                    </td>
+                                    <td>@include('admin.partials.badge-status', ['status' => $riwayat->status_ke])</td>
+                                    <td>{{ ucfirst($riwayat->oleh) }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                @endif
+            </div>
+
             <div class="admin-card">
                 <h2>Informasi Pengiriman</h2>
                 <dl class="admin-detail-list">

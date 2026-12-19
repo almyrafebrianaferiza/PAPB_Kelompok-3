@@ -57,7 +57,7 @@ class PesananController extends Controller
      */
     public function show(Pesanan $pesanan): View
     {
-        $pesanan->load(['pelanggan', 'kurir', 'metodePembayaran', 'detail.unit']);
+        $pesanan->load(['pelanggan', 'kurir', 'metodePembayaran', 'detail.unit', 'pembayaran', 'riwayatStatus']);
 
         $statusSekarang = StatusPesanan::from($pesanan->status);
 
