@@ -676,7 +676,7 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
   sudo rm /etc/nginx/sites-enabled/default
   sudo nginx -t && sudo systemctl reload nginx
   ```
-  Di Laravel (`bootstrap/app.php`): `$middleware->trustProxies(at: ['<S1>']);` lalu deploy ulang S2 dan S3. Simpan konfigurasi ke `infra/nginx/s1-zenvora-lb.conf`.
+  Di `.env` S2 dan S3 isi `TRUSTED_PROXIES=<S1>`, lalu `php artisan config:cache`. Simpan konfigurasi ke `infra/nginx/s1-zenvora-lb.conf`.
 - **Verifikasi**: `for i in 1 2 3 4 5 6; do curl -sI http://<domain>/api/kesehatan | grep -i x-served-by; done` → bergantian `server-2`, `server-3`.
 - **Commit**: `chore(infra): konfigurasi Nginx round robin`
 
