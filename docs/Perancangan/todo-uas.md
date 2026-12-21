@@ -26,7 +26,7 @@
 | F | Kode siap dua server | 6 | F1 ✔ F2 ✔ F3 ✔ F4 ✔ F5 ✔ F6 ✔ |
 | G | Swagger | 2 | G1 ✔ G2 ✔ |
 | H | **Setup 3 VPS** | 13 | sudah jalan (oleh rekan); deploy kode terbaru 21 Des ✔ |
-| R | **Perbaikan fungsi** (zona kurir, batas berat, dll.) | 10 | ◐ R1–R3, R5 (R4 menunggu foto) |
+| R | **Perbaikan fungsi** (zona kurir, batas berat, dll.) | 10 | ◐ R1–R3, R5–R10 (R4 menunggu foto; R7 dan R8 tersisa langkah di server) |
 | U | **Skenario uji dosen** | 12 | ☐ |
 | I | **Deploy aplikasi dan uji kegagalan** | 7 | ☐ |
 | J | APK release | 3 | ☐ |
@@ -755,23 +755,23 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
 - **Verifikasi**: uji dosen "buka web tanpa login → dialihkan ke login" untuk `/` dan `/admin`.
 - **Commit**: `fix(admin): halaman utama diarahkan ke panel admin`
 
-### [ ] R6 ◇ Update posisi paket (lacak ala Shopee)
+### [x] R6 ◇ Update posisi paket (lacak ala Shopee)
 - **Perintah**: form "Tambah update pengiriman" di rincian admin saat status `dikirim` → baris `riwayat_status_pesanan` (status tetap `dikirim`, `oleh` = admin, `catatan` = mis. "Paket tiba di hub Surabaya"). Linimasa mobile sudah menampilkan catatan.
 - **Commit**: `feat: update posisi paket di linimasa`
 
-### [ ] R7 ◇ Pengerasan login admin
+### [x] R7 ◇ Pengerasan login admin
 - **Perintah**: `.env` server: `SESSION_SECURE_COOKIE=true`, `ADMIN_EMAIL` bukan bawaan; middleware header keamanan (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`); catat percobaan masuk gagal ke log.
 - **Commit**: `feat(admin): pengerasan halaman masuk`
 
-### [ ] R8 ◇ Kebersihan sebelum dinilai
+### [x] R8 ◇ Kebersihan sebelum dinilai
 - **Perintah**: hapus `add_header X-Served-By` di Nginx S2/S3 (header ganda); perbarui atau hapus koleksi Postman lama; perbarui atau hapus tes bertanda `server`; hapus `image_picker` bila R9 tidak dikerjakan.
 - **Commit**: `chore: rapikan sisa token statis dan header ganda`
 
-### [ ] R9 ◇ Foto bukti paket sampai
+### [x] R9 ◇ Foto bukti paket sampai
 - **Perintah**: kolom `pesanan.foto_bukti_sampai`; admin mengunggah foto saat `dikirim`; API rincian `foto_bukti_url`; mobile menampilkan foto di atas tombol **Pesanan Diterima**.
 - **Commit**: `feat: foto bukti paket sampai`
 
-### [ ] R10 ◇ Lupa kata sandi (versi admin)
+### [x] R10 ◇ Lupa kata sandi (versi admin)
 - **Perintah**: menu admin "Pelanggan" dengan tombol reset kata sandi (kata sandi sementara tampil sekali); layar masuk mobile: tautan "Lupa kata sandi?" berisi petunjuk menghubungi admin. Versi email ditunda (server belum punya SMTP).
 - **Commit**: `feat: reset kata sandi pembeli oleh admin`
 
