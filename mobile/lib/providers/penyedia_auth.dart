@@ -81,6 +81,16 @@ class PenyediaAuth extends ChangeNotifier {
         );
       });
 
+  // true bila tersimpan; bila gagal, [pesan] dan [errorKolom] terisi
+  Future<bool> ubahProfil({required String nama, String? noHp}) =>
+      _jalankan(() async {
+        final hp = noHp?.trim();
+        _pelanggan = await _api.ubahProfil(
+          nama: nama.trim(),
+          noHp: hp == null || hp.isEmpty ? null : hp,
+        );
+      });
+
   Future<void> keluar() async {
     await _api.keluar();
     await _akhiriSesi(null);

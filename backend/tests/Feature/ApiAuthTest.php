@@ -110,6 +110,55 @@ class ApiAuthTest extends TestCase
             ->assertJsonPath('data.email', 'budi@zenvora.test');
     }
 
+    public function test_pembeli_dapat_mengubah_nama_dan_nomor_hp(): void
+    {
+        $token = $this->postJson('/api/auth/daftar', $this->dataDaftar())->json('data.token');
+
+        $this->withToken($token)->patchJson('/api/auth/saya', [
+            'nama' => '  Budi Baru  ',
+            'no_hp' => '089900000002',
+        ])
+            ->assertOk()
+            ->assertJsonPath('message', 'Profil berhasil diperbarui')
+            ->assertJsonPath('data.nama', 'Budi Baru')
+            ->assertJsonPath('data.no_hp', '089900000002')
+            ->assertJsonPath('data.email', 'budi@zenvora.test');
+
+        $this->withToken($token)->getJson('/api/auth/saya')
+            ->assertJsonPath('data.nama', 'Budi Baru');
+    }
+
+    public function test_ubah_profil_tidak_mengubah_email_atau_kata_sandi(): void
+    {
+        $token = $this->postJson('/api/auth/daftar', $this->dataDaftar())->json('data.token');
+
+        $this->withToken($token)->patchJson('/api/auth/saya', [
+            'nama' => 'Budi Baru',
+            'email' => 'penyusup@zenvora.test',
+            'password' => 'sandibaru123',
+        ])->assertOk()->assertJsonPath('data.email', 'budi@zenvora.test');
+
+        $this->postJson('/api/auth/masuk', ['email' => 'budi@zenvora.test', 'password' => 'rahasia123'])
+            ->assertOk();
+    }
+
+    public function test_ubah_profil_tanpa_nama_atau_tanpa_token_ditolak(): void
+    {
+        $token = $this->postJson('/api/auth/daftar', $this->dataDaftar())->json('data.token');
+
+        $this->withToken($token)->patchJson('/api/auth/saya', ['nama' => '   '])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.nama.0', 'Nama wajib diisi');
+
+        $this->withToken($token)->patchJson('/api/auth/saya', ['nama' => str_repeat('a', 101)])
+            ->assertStatus(422);
+
+        $this->flushHeaders();
+        $this->app['auth']->forgetGuards();
+
+        $this->patchJson('/api/auth/saya', ['nama' => 'Budi Baru'])->assertUnauthorized();
+    }
+
     public function test_profil_tanpa_token_atau_dengan_token_rusak_ditolak_401(): void
     {
         $this->getJson('/api/auth/saya')

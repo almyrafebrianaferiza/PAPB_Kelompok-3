@@ -17,6 +17,7 @@ import '../widgets/logo_zenvora.dart';
 import '../widgets/navigasi_bawah_zenvora.dart';
 import '../widgets/tampilan_galat.dart';
 import '../widgets/tampilan_kosong.dart';
+import 'akun_page.dart';
 import 'keranjang_page.dart';
 import 'rincian_produk_page.dart';
 import 'riwayat_pesanan_page.dart';
@@ -181,164 +182,14 @@ class _KatalogPageState extends State<KatalogPage> {
         MaterialPageRoute(builder: (ctx) => const KeranjangPage()),
       );
     } else if (indeks == 3) {
-      await _tampilkanLembarAkun();
+      await Navigator.push(
+        context,
+        MaterialPageRoute(builder: (ctx) => const AkunPage()),
+      );
     }
 
     if (mounted) {
       setState(() => _indeksNavigasi = 0);
-    }
-  }
-
-  Future<void> _tampilkanLembarAkun() async {
-    final auth = context.read<PenyediaAuth?>();
-    final pelanggan = auth?.pelanggan;
-
-    final inginKeluar = await showModalBottomSheet<bool>(
-      context: context,
-      backgroundColor: ZWarna.permukaan,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(ZRadius.ekstra + 4),
-        ),
-      ),
-      builder: (ctx) => SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: ZWarna.batas,
-                    borderRadius: BorderRadius.circular(ZRadius.penuh),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: ZWarna.oranyeLembut,
-                      borderRadius: BorderRadius.circular(ZRadius.besar),
-                    ),
-                    alignment: Alignment.center,
-                    child: const Icon(
-                      Icons.person_outline_rounded,
-                      color: ZWarna.oranye,
-                      size: 24,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          pelanggan?.nama ?? 'Akun Pelanggan',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: ZWarna.hitam,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          pelanggan != null && pelanggan.email.isNotEmpty
-                              ? pelanggan.email
-                              : 'Informasi akun tidak tersedia',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: ZWarna.teksSamar,
-                            fontSize: 12.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              if (pelanggan?.noHp != null &&
-                  pelanggan!.noHp!.trim().isNotEmpty) ...[
-                const SizedBox(height: 14),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: ZWarna.latar,
-                    borderRadius: BorderRadius.circular(ZRadius.sedang),
-                    border: Border.all(color: ZWarna.batas),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.phone_outlined,
-                        size: 17,
-                        color: ZWarna.teksSamar,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          pelanggan.noHp!,
-                          style: const TextStyle(
-                            color: ZWarna.charcoal,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-              const SizedBox(height: 18),
-              const Divider(height: 1, color: ZWarna.batas),
-              const SizedBox(height: 14),
-              if (auth != null)
-                OutlinedButton.icon(
-                  onPressed: () => Navigator.pop(ctx, true),
-                  icon: const Icon(Icons.logout_rounded, size: 18),
-                  label: const Text('Keluar dari Akun'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: ZWarna.galat,
-                    backgroundColor: ZWarna.permukaan,
-                    side: const BorderSide(color: ZWarna.galat),
-                    minimumSize: const Size.fromHeight(48),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(ZRadius.sedang + 2),
-                    ),
-                    textStyle: const TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                )
-              else
-                ElevatedButton(
-                  style: tombolUtama(),
-                  onPressed: () => Navigator.pop(ctx, false),
-                  child: const Text('Tutup'),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-
-    if (inginKeluar == true && mounted) {
-      await _konfirmasiKeluar();
     }
   }
 
@@ -499,8 +350,8 @@ class _KatalogPageState extends State<KatalogPage> {
     return Scaffold(
       backgroundColor: ZWarna.latar,
       appBar: AppBar(
-        toolbarHeight: 62,
-        title: const LogoZenvora(ukuran: 20, tampilkanSubjudul: true),
+        toolbarHeight: 68,
+        title: const LogoZenvoraGambar(tinggi: 48),
         actions: [
           IconButton(
             key: const Key('tombol-notifikasi'),

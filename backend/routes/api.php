@@ -28,6 +28,7 @@ Route::prefix('auth')->middleware(MiddlewareDemo::class)->group(function () {
 
     Route::middleware('auth:api')->group(function () {
         Route::get('/saya', [AuthController::class, 'saya']);
+        Route::patch('/saya', [AuthController::class, 'ubahProfil']);
         Route::post('/keluar', [AuthController::class, 'keluar']);
         Route::post('/segarkan', [AuthController::class, 'segarkan']);
     });

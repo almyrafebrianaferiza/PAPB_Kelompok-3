@@ -57,6 +57,23 @@ class RepositoriAuthPalsu implements RepositoriAuth {
   }
 
   @override
+  Future<Pelanggan> ubahProfil({required String nama, String? noHp}) async {
+    panggilan.add('ubahProfil');
+    await Future<void>.delayed(Duration.zero);
+    final lama = sesi;
+    if (lama == null) {
+      throw TidakTerautentikasiException('Sesi berakhir');
+    }
+    if (nama.trim().length < 2) {
+      throw ValidasiException('Data tidak valid', {
+        'nama': ['Nama minimal 2 karakter'],
+      });
+    }
+    return sesi =
+        Pelanggan(id: lama.id, nama: nama, email: lama.email, noHp: noHp);
+  }
+
+  @override
   Future<void> keluar() async {
     panggilan.add('keluar');
     sesi = null;

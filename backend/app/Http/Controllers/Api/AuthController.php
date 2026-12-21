@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\DaftarRequest;
 use App\Http\Requests\MasukRequest;
+use App\Http\Requests\UbahProfilRequest;
 use App\Models\Pelanggan;
 use App\Support\Respons;
 use Illuminate\Http\JsonResponse;
@@ -43,6 +44,17 @@ class AuthController extends Controller
     public function saya(): JsonResponse
     {
         return Respons::sukses($this->dataPelanggan($this->guard()->user()), 'Profil berhasil diambil');
+    }
+
+    /**
+     * PATCH /api/auth/saya: mengubah nama (dan nomor HP) pembeli pemilik token.
+     */
+    public function ubahProfil(UbahProfilRequest $request): JsonResponse
+    {
+        $pelanggan = $this->guard()->user();
+        $pelanggan->update($request->safe()->only(['nama', 'no_hp']));
+
+        return Respons::sukses($this->dataPelanggan($pelanggan), 'Profil berhasil diperbarui');
     }
 
     /**

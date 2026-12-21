@@ -383,6 +383,20 @@ class LayananApi implements RepositoriToko, RepositoriAuth {
     }
   }
 
+  // PATCH /api/auth/saya. Butuh koneksi; profil tersimpan ikut diperbarui
+  // agar nama baru tetap tampil saat aplikasi dibuka tanpa sinyal.
+  @override
+  Future<Pelanggan> ubahProfil({required String nama, String? noHp}) async {
+    final data = await _kirim(() => _klien.patch(
+          _uri('/auth/saya'),
+          headers: _header(),
+          body: jsonEncode({'nama': nama, 'no_hp': noHp}),
+        ));
+    final pelanggan = Pelanggan.fromJson(data as Map<String, dynamic>);
+    await _lokal?.tulis(_kunciProfil, jsonEncode(pelanggan.toJson()));
+    return pelanggan;
+  }
+
   // POST /api/auth/keluar mencabut token di server (upaya terbaik; keluar
   // lokal tetap berjalan walau server tidak terjangkau).
   @override

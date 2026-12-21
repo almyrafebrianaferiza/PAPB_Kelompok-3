@@ -21,5 +21,8 @@ abstract interface class RepositoriAuth {
   // Memulihkan sesi dari token tersimpan; null bila tidak ada sesi yang sah
   Future<Pelanggan?> pulihkanSesi();
 
+  // Mengubah nama (dan nomor HP) akun yang sedang masuk; email tetap
+  Future<Pelanggan> ubahProfil({required String nama, String? noHp});
+
   Future<void> keluar();
 }
