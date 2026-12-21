@@ -450,11 +450,17 @@ Body: `{ "jumlah": 2 }`
 
 ### 4.10 `GET /api/kurir`
 
-Selalu 200; hanya kurir `aktif`. `data` berupa array objek kurir (2.3), diurutkan menurut `id`. Seluruh `ongkir` dan `total_estimasi` dihitung dari keranjang pelanggan saat ini dengan rumus di Bagian 5.1. Flutter memanggil ulang endpoint ini setiap kali halaman checkout dibuka agar angka sesuai isi keranjang, dan **menampilkan** `ongkir` serta `total_estimasi` kurir yang dipilih tanpa menghitung apa pun.
+Hanya kurir `aktif`, diurutkan menurut `id`.
+
+- `?opsi=kota` → daftar kota tujuan `{id, nama, provinsi, zona, label}`. Toko berada di Malang; zona `kota` = Malang Raya, `jawa` = luar kota di Pulau Jawa, `nusantara` = luar Pulau Jawa.
+- `?kota_id=N` → hanya kurir zona kota itu; 422 (`errors.kota_id`) bila kota tidak dikenal.
+- Tanpa query → semua kurir aktif.
+
+Setiap kurir membawa tambahan `zona`, `max_berat_gram`, `bisa_dipakai`, dan `alasan` (terisi bila berat keranjang melebihi batas; Flutter menonaktifkan kurir itu dan menampilkan alasannya). Seluruh `ongkir` dan `total_estimasi` dihitung dari keranjang pelanggan saat ini dengan rumus di Bagian 5.1. Flutter memanggil ulang endpoint ini setiap kali halaman checkout dibuka agar angka sesuai isi keranjang, dan **menampilkan** `ongkir` serta `total_estimasi` kurir yang dipilih tanpa menghitung apa pun.
 
 Nilai final yang tersimpan pada pesanan tetap dihitung ulang server saat checkout.
 
-Contoh (RANCANGAN), keranjang = Vivobook + Tab A9+ (1.910 g):
+Contoh `GET /api/kurir?kota_id=1` (Kota Malang), keranjang = Vivobook + Tab A9+ (1.910 g):
 
 ```json
 {
@@ -462,12 +468,9 @@ Contoh (RANCANGAN), keranjang = Vivobook + Tab A9+ (1.910 g):
   "code": "200",
   "message": "Daftar kurir berhasil diambil",
   "data": [
-    { "id": 1, "nama": "Zenvora Kota", "wilayah": "Sidoarjo dan Surabaya", "tarif_per_kg": 4000,
-      "berat_kg_tertagih": 2, "ongkir": 8000, "total_estimasi": 11706000 },
-    { "id": 2, "nama": "Zenvora Jawa", "wilayah": "Jawa Timur lainnya", "tarif_per_kg": 7500,
-      "berat_kg_tertagih": 2, "ongkir": 15000, "total_estimasi": 11713000 },
-    { "id": 3, "nama": "Zenvora Nusantara", "wilayah": "Luar Jawa Timur", "tarif_per_kg": 15000,
-      "berat_kg_tertagih": 2, "ongkir": 30000, "total_estimasi": 11728000 }
+    { "id": 1, "nama": "Zenvora Kota", "wilayah": "Malang Raya", "zona": "kota",
+      "tarif_per_kg": 4000, "max_berat_gram": 20000, "berat_kg_tertagih": 2,
+      "ongkir": 8000, "total_estimasi": 11706000, "bisa_dipakai": true, "alasan": null }
   ]
 }
 ```
@@ -480,7 +483,8 @@ Body JSON:
 
 | Kolom | Aturan |
 |-------|--------|
-| kurir_id | wajib, int, kurir aktif |
+| kota_id | wajib, int, ID dari `GET /api/kurir?opsi=kota` |
+| kurir_id | wajib, int, kurir aktif yang melayani zona `kota_id` (bila tidak → 422 `errors.kurir_id`) |
 | metode_pembayaran_id | wajib, int, metode aktif |
 | nama_penerima | wajib, string, maks 100 |
 | alamat_penerima | wajib, string, 10–500 karakter |
@@ -494,7 +498,7 @@ Urutan pemrosesan di server:
 5. **Periksa replay sekali lagi** di dalam transaksi (setelah kunci didapat): bila permintaan lain dengan kunci sama sudah commit selagi permintaan ini menunggu kunci, kembalikan pesanan itu dan akhiri tanpa mengubah apa pun.
 6. Periksa tiap item: `tersedia = true` dan jumlah unit tersedia ≥ jumlah. Bila ada yang gagal → rollback penuh dan **409** (stok tidak berubah sama sekali).
 7. Pilih `N` unit `tersedia` per item (urut `id` naik, dengan `lockForUpdate`), ubah ke `terjual`, kurangi `produk.stok`.
-8. Hitung subtotal, berat, ongkir, total (Bagian 5.1). Simpan `pesanan` (status awal `menunggu_pembayaran`, salinan `tarif_per_kg_saat_pesan`, `kunci_idempoten`) dan `detail_pesanan` (salinan nama, harga, berat, garansi). Isi `nomor_pesanan` dan `unit_produk.detail_pesanan_id`.
+8. Hitung subtotal, berat, ongkir, total (Bagian 5.1). Bila total berat melebihi `max_berat_gram` kurir → rollback dan **409** dengan `data: {total_berat_gram, max_berat_gram}`. Simpan `pesanan` (status awal `menunggu_pembayaran`, salinan `tarif_per_kg_saat_pesan`, `kunci_idempoten`) dan `detail_pesanan` (salinan nama, harga, berat, garansi). Isi `nomor_pesanan` dan `unit_produk.detail_pesanan_id`.
 9. Kosongkan `keranjang` pelanggan, commit.
 
 Dua permintaan dengan kunci sama yang tiba hampir bersamaan: pemeriksaan ulang di langkah 5 membuat yang kalah membalas pesanan yang menang; batasan unik `(pelanggan_id, kunci_idempoten)` menjadi jaring pengaman terakhir (bila terjadi pelanggaran unik, tangkap, rollback, lalu ambil pesanan yang sudah ada dan balas sama). Kunci sama dengan isi permintaan yang berbeda: pesanan lama tetap dikembalikan (isi baru diabaikan).
@@ -527,7 +531,7 @@ Authorization: Bearer zenvora-dev-token-2026
 X-Kunci-Idempoten: 6f1c2d3e-9b7a-4c55-8e21-0a1b2c3d4e5f
 Content-Type: application/json
 
-{ "kurir_id": 2, "metode_pembayaran_id": 2,
+{ "kota_id": 5, "kurir_id": 2, "metode_pembayaran_id": 2,
   "nama_penerima": "Budi Santoso", "alamat_penerima": "Jl. Pahlawan No. 10, Sidoarjo" }
 ```
 

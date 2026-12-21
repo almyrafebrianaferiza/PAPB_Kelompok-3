@@ -617,8 +617,8 @@
         "tags": [
           "Referensi"
         ],
-        "summary": "Daftar kurir dan estimasi ongkir keranjang",
-        "description": "Tanpa `opsi`: kurir aktif + ongkir dihitung dari berat keranjang (dibulatkan ke kg). Dengan `opsi=kota`: daftar kota tujuan.",
+        "summary": "Daftar kota tujuan, atau kurir untuk kota tujuan beserta estimasi ongkir",
+        "description": "Toko berada di Malang. Zona tujuan dihitung server dari kota: `kota` (Malang Raya), `jawa` (luar kota di Pulau Jawa), `nusantara` (luar Pulau Jawa).\n\n- `opsi=kota`: daftar kota tujuan (`id`, `nama`, `provinsi`, `zona`, `label`).\n- `kota_id=N`: hanya kurir yang melayani zona kota itu.\n- tanpa query: semua kurir aktif.\n\nSetiap kurir membawa `zona`, `max_berat_gram`, `berat_kg_tertagih`, `ongkir`, `total_estimasi`, `bisa_dipakai`, dan `alasan` (terisi bila berat keranjang melebihi batas kurir).",
         "parameters": [
           {
             "name": "opsi",
@@ -630,6 +630,15 @@
               ]
             },
             "description": "Isi `kota` untuk daftar kota pengiriman"
+          },
+          {
+            "name": "kota_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            },
+            "description": "ID kota tujuan dari `opsi=kota`; menyaring kurir sesuai zona"
           }
         ],
         "responses": {
@@ -645,6 +654,9 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          },
+          "422": {
+            "$ref": "#/components/responses/Validation"
           }
         }
       }
@@ -655,7 +667,7 @@
           "Checkout"
         ],
         "summary": "Buat pesanan dari keranjang",
-        "description": "Kunci idempoten minimal 8 karakter. Mengirim ulang kunci yang sama tidak membuat pesanan ganda.",
+        "description": "Kunci idempoten minimal 8 karakter. Mengirim ulang kunci yang sama tidak membuat pesanan ganda. Kurir harus melayani zona `kota_id` (422 bila tidak). Total berat keranjang di atas `max_berat_gram` kurir ditolak 409; stok tidak berubah.",
         "parameters": [
           {
             "name": "X-Kunci-Idempoten",
@@ -1663,12 +1675,18 @@
       "InputCheckout": {
         "type": "object",
         "required": [
+          "kota_id",
           "kurir_id",
           "metode_pembayaran_id",
           "nama_penerima",
           "alamat_penerima"
         ],
         "properties": {
+          "kota_id": {
+            "type": "integer",
+            "example": 1,
+            "description": "ID kota tujuan dari `GET /api/kurir?opsi=kota`"
+          },
           "kurir_id": {
             "type": "integer",
             "example": 1
@@ -1820,6 +1838,21 @@
           "alamat_penerima": {
             "type": "string",
             "example": "Jl. Contoh No. 1, Bandung"
+          },
+          "kota_tujuan": {
+            "type": "string",
+            "nullable": true,
+            "example": "Kota Malang, Jawa Timur"
+          },
+          "zona_tujuan": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "kota",
+              "jawa",
+              "nusantara"
+            ],
+            "example": "kota"
           },
           "kurir": {
             "type": "object",

@@ -21,10 +21,20 @@ Domain: toko online khusus perangkat elektronik dan gawai (kategori `gadget`, `l
 Aturan bisnis khas: ongkos kirim dihitung **di server** dari total berat keranjang, bukan tarif tetap:
 
 ```text
-ongkir = tarif_dasar + ceil(total_berat_gram / 1000) × tarif_per_kg
+berat_kg_tertagih = ceil(total_berat_gram / 1000)
+ongkir            = berat_kg_tertagih × tarif_per_kg
+total             = subtotal + ongkir
 ```
 
-Server menolak checkout dengan **409** bila total berat melebihi `max_berat_gram` kurir. Flutter hanya menampilkan angka yang dikirim server; tidak ada perhitungan harga, subtotal, total, berat, atau stok di Dart.
+Toko berada di **Malang**. Pembeli memilih kota tujuan (daftar di `backend/config/wilayah.php`), lalu server menentukan zonanya dan hanya menawarkan kurir zona itu:
+
+| Zona | Kota tujuan | Kurir | Tarif/kg | Batas berat |
+|---|---|---|---|---|
+| `kota` | Malang Raya (Kota Malang, Kab. Malang, Kota Batu) | Zenvora Kota | Rp4.000 | 20 kg |
+| `jawa` | luar kota di Pulau Jawa | Zenvora Jawa | Rp7.500 | 50 kg |
+| `nusantara` | luar Pulau Jawa | Zenvora Nusantara | Rp15.000 | 30 kg |
+
+Checkout ditolak **422** bila kurir tidak melayani zona kota tujuan, dan **409** bila total berat melebihi `max_berat_gram` kurir (stok tidak berubah). Kota dan zona tujuan disimpan di pesanan. Flutter hanya menampilkan angka yang dikirim server; tidak ada perhitungan harga, subtotal, total, berat, atau stok di Dart.
 
 ## 3. Menjalankan backend
 
@@ -114,8 +124,8 @@ Akun uji hasil seeder: `pembeli@zenvora.test` / `zenvora2026`. Header dibentuk h
 | POST | `/api/keranjang` | 201 / 200 bila sudah ada / 409 stok kurang / 422 |
 | PUT | `/api/keranjang/{id}` | 200 / 409 / 422 (jumlah <= 0) |
 | DELETE | `/api/keranjang/{id}` | 200 / 404 |
-| GET | `/api/kurir` | daftar kurir + estimasi ongkir dari berat keranjang |
-| POST | `/api/checkout` | header `X-Kunci-Idempoten` wajib; 201 / 409 / 422 |
+| GET | `/api/kurir` | `?opsi=kota` daftar kota + zona; `?kota_id=` kurir zona itu + estimasi ongkir, `bisa_dipakai`, `alasan`; 422 kota tak dikenal |
+| POST | `/api/checkout` | header `X-Kunci-Idempoten` wajib; `kota_id` wajib; 201 / 409 stok atau berat / 422 |
 | GET | `/api/pesanan` | riwayat terbaru ke terlama |
 | GET | `/api/pesanan/{id}` | rincian + harga saat beli + nomor seri |
 | PATCH | `/api/pesanan/{id}/status` | 200 / 403 (pembeli hanya `menunggu_konfirmasi`/`dibatalkan`) / 404 / 409 / 422 |

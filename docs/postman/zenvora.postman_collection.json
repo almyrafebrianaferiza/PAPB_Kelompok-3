@@ -667,7 +667,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"kurir_id\": 1,\n  \"metode_pembayaran_id\": 1,\n  \"nama_penerima\": \"Budi Santoso\",\n  \"alamat_penerima\": \"Jl. Pahlawan No. 10, Sidoarjo\"\n}",
+              "raw": "{\n  \"kota_id\": 5,\n  \"kurir_id\": 2,\n  \"metode_pembayaran_id\": 1,\n  \"nama_penerima\": \"Budi Santoso\",\n  \"alamat_penerima\": \"Jl. Pahlawan No. 10, Sidoarjo\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -966,7 +966,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"kurir_id\": 1,\n  \"metode_pembayaran_id\": 1,\n  \"nama_penerima\": \"Budi Santoso\",\n  \"alamat_penerima\": \"Jl. Pahlawan No. 10, Sidoarjo\"\n}",
+              "raw": "{\n  \"kota_id\": 5,\n  \"kurir_id\": 2,\n  \"metode_pembayaran_id\": 1,\n  \"nama_penerima\": \"Budi Santoso\",\n  \"alamat_penerima\": \"Jl. Pahlawan No. 10, Sidoarjo\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
