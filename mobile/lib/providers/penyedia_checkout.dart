@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../exceptions/galat_api.dart';
+import '../models/kota_tujuan.dart';
 import '../models/kurir.dart';
 import '../models/metode_pembayaran.dart';
 import '../services/repositori_toko.dart';
@@ -11,46 +12,69 @@ class PenyediaCheckout extends ChangeNotifier {
 
   List<Kurir> _daftarKurir = [];
   List<MetodePembayaran> _daftarMetode = [];
-  List<Map<String, dynamic>> _daftarKota = [];
+  List<KotaTujuan> _daftarKota = [];
   bool _sudahDimuat = false;
+  bool _sedangMuatKurir = false;
+  int _nomorPermintaanKurir = 0;
 
+  // Kosong sampai kota tujuan dipilih: kurir bergantung pada zona kota.
   List<Kurir> get daftarKurir => _daftarKurir;
   List<MetodePembayaran> get daftarMetode => _daftarMetode;
-  List<Map<String, dynamic>> get daftarKota => _daftarKota;
+  List<KotaTujuan> get daftarKota => _daftarKota;
   bool get sudahDimuat => _sudahDimuat;
+  bool get sedangMuatKurir => _sedangMuatKurir;
 
   Future<void> muatOpsi() async {
+    // Kurir dari kunjungan checkout sebelumnya mungkin memakai berat keranjang lama.
+    _daftarKurir = [];
     if (_sudahDimuat) return;
 
     final hasil = await Future.wait([
-      _api.ambilKurir(),
       _api.ambilMetodePembayaran(),
       _muatKotaAman(),
     ]);
 
-    _daftarKurir = hasil[0] as List<Kurir>;
-    _daftarMetode = hasil[1] as List<MetodePembayaran>;
-    _daftarKota = hasil[2] as List<Map<String, dynamic>>;
+    _daftarMetode = hasil[0] as List<MetodePembayaran>;
+    _daftarKota = hasil[1] as List<KotaTujuan>;
     _sudahDimuat = true;
     notifyListeners();
   }
 
-  Future<List<Map<String, dynamic>>> _muatKotaAman() async {
+  Future<List<KotaTujuan>> _muatKotaAman() async {
     try {
       return await _api.ambilDaftarKota();
-    } catch (_) {
+    } on GalatApi {
       return [];
     }
   }
 
-  Future<List<Kurir>> muatKurirKota(int kotaId) async {
+  // Memuat kurir yang melayani zona kota. Bila server tak terjangkau, daftar
+  // semua kurir yang tersimpan disaring di perangkat; server tetap memeriksa ulang.
+  Future<List<Kurir>> muatKurirKota(KotaTujuan kota) async {
+    final nomor = ++_nomorPermintaanKurir;
+    _sedangMuatKurir = true;
+    notifyListeners();
+
+    List<Kurir> hasil;
     try {
-      _daftarKurir = await _api.ambilKurir(kotaId: kotaId);
-      notifyListeners();
-      return _daftarKurir;
+      hasil = await _api.ambilKurir(kotaId: kota.id);
     } on GalatApi {
-      return _daftarKurir;
+      try {
+        hasil = (await _api.ambilKurir())
+            .where((k) => k.zona == kota.zona)
+            .toList();
+      } on GalatApi {
+        hasil = [];
+      }
     }
+
+    // Kota lain dipilih sebelum jawaban ini tiba: abaikan.
+    if (nomor != _nomorPermintaanKurir) return _daftarKurir;
+
+    _daftarKurir = hasil;
+    _sedangMuatKurir = false;
+    notifyListeners();
+    return _daftarKurir;
   }
 
   // Menyimpan opsi checkout selagi online agar form tetap bisa dibuka offline

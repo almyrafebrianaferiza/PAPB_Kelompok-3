@@ -8,7 +8,8 @@ class TampilanKosong extends StatelessWidget {
   final String? teksTombolAksi;
   final VoidCallback? saatTombolDitekan;
 
-  const TampilanKosong({super.key,
+  const TampilanKosong({
+    super.key,
     this.ikon = Icons.inbox_outlined,
     required this.judul,
     required this.pesan,

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/item_keranjang.dart';
 import '../models/keranjang.dart';
+import '../models/kota_tujuan.dart';
 import '../models/kurir.dart';
 import '../models/metode_pembayaran.dart';
 import '../models/produk.dart';
@@ -42,10 +43,11 @@ abstract interface class RepositoriToko {
 
   // ---- Checkout ----
   Future<List<Kurir>> ambilKurir({int? kotaId});
-  Future<List<Map<String, dynamic>>> ambilDaftarKota();
+  Future<List<KotaTujuan>> ambilDaftarKota();
   Future<List<MetodePembayaran>> ambilMetodePembayaran();
   Future<RincianPesanan> checkout({
     required String kunciIdempoten,
+    required int kotaId,
     required int kurirId,
     required int metodePembayaranId,
     required String namaPenerima,

@@ -9,6 +9,7 @@ import '../models/pelanggan.dart';
 import '../models/produk.dart';
 import '../models/keranjang.dart';
 import '../models/item_keranjang.dart';
+import '../models/kota_tujuan.dart';
 import '../models/kurir.dart';
 import '../models/metode_pembayaran.dart';
 import '../models/rincian_pesanan.dart';
@@ -221,23 +222,24 @@ class LayananApi implements RepositoriToko, RepositoriAuth {
   Future<void> hapusItemKeranjang(int id) =>
       _kirim(() => _klien.delete(_uri('/keranjang/$id'), headers: _header()));
 
-  // 10. GET /api/kurir (Memuat estimasi ongkir dinamis dari berat keranjang & RajaOngkir)
+  // 10. GET /api/kurir (Kurir zona kota tujuan + estimasi ongkir dari berat keranjang)
   @override
   Future<List<Kurir>> ambilKurir({int? kotaId}) =>
       _ambilAtauSalinan(_uri('/kurir', {
         if (kotaId != null) 'kota_id': '$kotaId',
       })).then((d) => _keDaftar(d, Kurir.fromJson));
 
-  // 10b. GET /api/kurir?opsi=kota (Daftar kota tujuan RajaOngkir)
+  // 10b. GET /api/kurir?opsi=kota (Daftar kota tujuan beserta zonanya)
   @override
-  Future<List<Map<String, dynamic>>> ambilDaftarKota() =>
-      _ambilAtauSalinan(_uri('/kurir', {'opsi': 'kota'}))
-          .then((d) => (d as List).cast<Map<String, dynamic>>());
+  Future<List<KotaTujuan>> ambilDaftarKota() =>
+      _ambilAtauSalinan(_uri('/kurir', {'opsi': 'kota'})).then((d) =>
+          _keDaftar(d, KotaTujuan.fromJson).where((k) => k.sah).toList());
 
   // 11. POST /api/checkout (Menerima header X-Kunci-Idempoten)
   @override
   Future<RincianPesanan> checkout({
     required String kunciIdempoten,
+    required int kotaId,
     required int kurirId,
     required int metodePembayaranId,
     required String namaPenerima,
@@ -247,6 +249,7 @@ class LayananApi implements RepositoriToko, RepositoriAuth {
           _uri('/checkout'),
           headers: _header(kunciIdempoten: kunciIdempoten),
           body: jsonEncode({
+            'kota_id': kotaId,
             'kurir_id': kurirId,
             'metode_pembayaran_id': metodePembayaranId,
             'nama_penerima': namaPenerima,

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../enums/keadaan_muat.dart';
 import '../exceptions/galat_api.dart';
 import '../models/keranjang.dart';
+import '../models/kota_tujuan.dart';
 import '../models/kurir.dart';
 import '../models/metode_pembayaran.dart';
 import '../providers/penyedia_antrean.dart';
@@ -28,7 +29,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
   KeadaanMuat _keadaan = KeadaanMuat.memuat;
   GalatApi? _galat;
 
-  int? _idKotaTerpilih;
+  KotaTujuan? _kotaTerpilih;
   Kurir? _kurirTerpilih;
   MetodePembayaran? _metodeTerpilih;
 
@@ -101,19 +102,11 @@ class _CheckoutPageState extends State<CheckoutPage> {
       );
 
       if (mounted) {
-        int? kotaCocok;
-        final alamatKecil = alamatDitemukan.toLowerCase();
-        for (final k in penyediaCheckout.daftarKota) {
-          final namaKota = (k['city_name'] ?? '').toString().toLowerCase();
-          if (namaKota.isNotEmpty && alamatKecil.contains(namaKota)) {
-            kotaCocok = (k['city_id'] as num?)?.toInt();
-            break;
-          }
-        }
+        final kotaCocok =
+            cocokkanKota(alamatDitemukan, penyediaCheckout.daftarKota);
 
         setState(() {
           _pengontrolAlamat.text = alamatDitemukan;
-          if (kotaCocok != null) _idKotaTerpilih = kotaCocok;
           _hapusGalatServer();
         });
 
@@ -122,10 +115,13 @@ class _CheckoutPageState extends State<CheckoutPage> {
         }
 
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Lokasi berhasil dideteksi otomatis.'),
-            backgroundColor: ZWarna.sukses,
-            duration: Duration(seconds: 2),
+          SnackBar(
+            content: Text(kotaCocok != null
+                ? 'Lokasi terdeteksi: ${kotaCocok.nama} (${kotaCocok.namaZona}).'
+                : 'Alamat terisi, tetapi kotanya tidak ada di daftar. Pilih kota tujuan secara manual.'),
+            backgroundColor:
+                kotaCocok != null ? ZWarna.sukses : ZWarna.peringatan,
+            duration: const Duration(seconds: 3),
           ),
         );
       }
@@ -146,15 +142,29 @@ class _CheckoutPageState extends State<CheckoutPage> {
     }
   }
 
-  Future<void> _pilihKota(int kotaId) async {
+  Future<void> _pilihKota(KotaTujuan kota) async {
     setState(() {
-      _idKotaTerpilih = kotaId;
+      _kotaTerpilih = kota;
+      _kurirTerpilih = null;
       _hapusGalatServer();
     });
-    final kurir = await context.read<PenyediaCheckout>().muatKurirKota(kotaId);
-    if (mounted && kurir.isNotEmpty) {
-      setState(() => _kurirTerpilih = kurir.first);
-    }
+    final kurir = await context.read<PenyediaCheckout>().muatKurirKota(kota);
+    // Abaikan jawaban untuk kota yang sudah diganti.
+    if (!mounted || _kotaTerpilih != kota) return;
+    setState(() {
+      _kurirTerpilih = kurir.where((k) => k.bisaDipakai).firstOrNull;
+    });
+  }
+
+  Future<void> _bukaPemilihKota() async {
+    final daftarKota = context.read<PenyediaCheckout>().daftarKota;
+    final kota = await showModalBottomSheet<KotaTujuan>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: ZWarna.permukaan,
+      builder: (_) => _PemilihKota(daftarKota: daftarKota),
+    );
+    if (kota != null && kota != _kotaTerpilih) _pilihKota(kota);
   }
 
   @override
@@ -194,13 +204,15 @@ class _CheckoutPageState extends State<CheckoutPage> {
       ]);
 
       if (mounted) {
-        final kurir = penyediaCheckout.daftarKurir;
         final metode = penyediaCheckout.daftarMetode;
         setState(() {
-          if (kurir.isNotEmpty) _kurirTerpilih = kurir.first;
+          _kurirTerpilih = null;
           if (metode.isNotEmpty) _metodeTerpilih = metode.first;
           _keadaan = KeadaanMuat.berhasil;
         });
+        // Coba ulang setelah galat: kurir untuk kota yang sudah dipilih dimuat lagi.
+        final kota = _kotaTerpilih;
+        if (kota != null) _pilihKota(kota);
       }
     } on GalatApi catch (e) {
       if (mounted) {
@@ -223,12 +235,16 @@ class _CheckoutPageState extends State<CheckoutPage> {
       setState(() => _galatServer = {});
     }
     if (!_kunciForm.currentState!.validate()) return;
-    if (_kurirTerpilih == null || _metodeTerpilih == null) {
+    final pesanKurang = _kotaTerpilih == null
+        ? 'Pilih kota tujuan terlebih dahulu.'
+        : _kurirTerpilih == null
+            ? 'Belum ada kurir yang bisa dipakai untuk kiriman ini.'
+            : _metodeTerpilih == null
+                ? 'Pilih metode pembayaran terlebih dahulu.'
+                : null;
+    if (pesanKurang != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Pilih kurir dan metode pembayaran terlebih dahulu.'),
-          backgroundColor: ZWarna.galat,
-        ),
+        SnackBar(content: Text(pesanKurang), backgroundColor: ZWarna.galat),
       );
       return;
     }
@@ -237,6 +253,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
     try {
       final respon = await context.read<PenyediaAntrean>().checkout(
+            kotaId: _kotaTerpilih!.id,
             kurirId: _kurirTerpilih!.id,
             metodePembayaranId: _metodeTerpilih!.id,
             namaPenerima: _pengontrolNama.text.trim(),
@@ -275,8 +292,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
         setState(() {
           _galatServer = e.errors.map((k, v) => MapEntry(k, v.join(', ')));
         });
-        final kolomLain = e.errors.keys
-            .where((k) => k != 'nama_penerima' && k != 'alamat_penerima');
+        final kolomLain = e.errors.keys.where((k) =>
+            k != 'nama_penerima' && k != 'alamat_penerima' && k != 'kota_id');
         if (kolomLain.isNotEmpty) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -289,14 +306,25 @@ class _CheckoutPageState extends State<CheckoutPage> {
     } on GalatApi catch (e) {
       if (mounted) {
         if (e is BentrokException) {
+          final soalBerat =
+              e.data is Map && (e.data as Map).containsKey('max_berat_gram');
           showDialog(
             context: context,
             builder: (ctx) => AlertDialog(
-              title: const Row(
+              title: Row(
                 children: [
-                  Icon(Icons.inventory_2_outlined, color: ZWarna.galat),
-                  SizedBox(width: 8),
-                  Text('Stok Tidak Mencukupi'),
+                  Icon(
+                    soalBerat
+                        ? Icons.scale_outlined
+                        : Icons.inventory_2_outlined,
+                    color: ZWarna.galat,
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(soalBerat
+                        ? 'Melebihi Batas Berat'
+                        : 'Stok Tidak Mencukupi'),
+                  ),
                 ],
               ),
               content: Text(e.pesan),
@@ -399,43 +427,37 @@ class _CheckoutPageState extends State<CheckoutPage> {
                       errorText: _galatServer['alamat_penerima'],
                     ),
                   ),
-                  Selector<PenyediaCheckout, List<Map<String, dynamic>>>(
-                    selector: (_, c) => c.daftarKota,
-                    builder: (context, daftarKota, _) {
-                      if (daftarKota.isEmpty) return const SizedBox.shrink();
-                      return Padding(
-                        padding: const EdgeInsets.only(top: 12),
-                        child: DropdownButtonFormField<int>(
-                          initialValue: _idKotaTerpilih,
-                          isExpanded: true,
-                          decoration: const InputDecoration(
-                            labelText: 'Kota / Kabupaten Tujuan (RajaOngkir)',
-                            prefixIcon:
-                                Icon(Icons.location_city_outlined, size: 20),
-                          ),
-                          hint: const Text(
-                            'Pilih kota tujuan untuk hitung tarif RajaOngkir',
-                            style: TextStyle(
-                                color: ZWarna.teksSamar, fontSize: 13),
-                          ),
-                          dropdownColor: ZWarna.permukaanTinggi,
-                          items: daftarKota.map((k) {
-                            return DropdownMenuItem<int>(
-                              value: (k['city_id'] as num).toInt(),
-                              child: Text(
-                                k['label'] ?? '${k['city_name']}',
-                                style: const TextStyle(
-                                    fontSize: 13, color: ZWarna.putih),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            );
-                          }).toList(),
-                          onChanged: (val) {
-                            if (val != null) _pilihKota(val);
-                          },
-                        ),
-                      );
-                    },
+                  const SizedBox(height: 12),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(ZRadius.sedang),
+                    onTap: _bukaPemilihKota,
+                    child: InputDecorator(
+                      isEmpty: _kotaTerpilih == null,
+                      decoration: InputDecoration(
+                        labelText: 'Kota / Kabupaten Tujuan *',
+                        hintText: 'Ketuk untuk memilih kota tujuan',
+                        prefixIcon:
+                            const Icon(Icons.location_city_outlined, size: 20),
+                        suffixIcon: const Icon(Icons.search, size: 20),
+                        errorText: _galatServer['kota_id'],
+                      ),
+                      child: _kotaTerpilih == null
+                          ? null
+                          : Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    _kotaTerpilih!.label,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                        fontSize: 14, color: ZWarna.putih),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                _LabelZona(kota: _kotaTerpilih!),
+                              ],
+                            ),
+                    ),
                   ),
                 ],
               ),
@@ -443,37 +465,79 @@ class _CheckoutPageState extends State<CheckoutPage> {
             const SizedBox(height: 16),
             _kartuBagian(
               judul: '2. Ekspedisi & Jasa Kirim Elektronik',
-              anak: Selector<PenyediaCheckout, List<Kurir>>(
-                selector: (_, c) => c.daftarKurir,
-                builder: (context, daftarKurir, _) {
-                  return RadioGroup<Kurir>(
-                    groupValue: _kurirTerpilih,
-                    onChanged: (val) {
-                      _hapusGalatServer();
-                      setState(() => _kurirTerpilih = val);
-                    },
-                    child: Column(
-                      children: daftarKurir.map((k) {
-                        return RadioListTile<Kurir>(
-                          value: k,
-                          title: Text(k.nama,
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.bold)),
-                          subtitle: Text(
-                            '${k.wilayah} • ${_formatRupiah(k.tarifPerKg)}/kg (berat ${k.beratKgTertagih} kg)',
-                            style: const TextStyle(
-                                fontSize: 12, color: ZWarna.teksSekunder),
-                          ),
-                          secondary: Text(
-                            _formatRupiah(k.ongkir),
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: ZWarna.oranye,
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                    ),
+              anak: Consumer<PenyediaCheckout>(
+                builder: (context, checkout, _) {
+                  if (_kotaTerpilih == null) {
+                    return const _PesanKurir(
+                      ikon: Icons.local_shipping_outlined,
+                      pesan:
+                          'Pilih kota tujuan dulu. Kurir dan ongkir menyesuaikan jarak dari toko di Malang.',
+                    );
+                  }
+                  if (checkout.sedangMuatKurir) {
+                    return const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Center(child: CircularProgressIndicator()),
+                    );
+                  }
+                  final daftarKurir = checkout.daftarKurir;
+                  if (daftarKurir.isEmpty) {
+                    return const _PesanKurir(
+                      ikon: Icons.cloud_off_outlined,
+                      pesan:
+                          'Kurir untuk kota ini belum bisa dimuat. Periksa koneksi lalu pilih kota lagi.',
+                    );
+                  }
+                  final adaYangBisa = daftarKurir.any((k) => k.bisaDipakai);
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      RadioGroup<Kurir>(
+                        groupValue: _kurirTerpilih,
+                        onChanged: (val) {
+                          _hapusGalatServer();
+                          setState(() => _kurirTerpilih = val);
+                        },
+                        child: Column(
+                          children: daftarKurir.map((k) {
+                            return RadioListTile<Kurir>(
+                              value: k,
+                              enabled: k.bisaDipakai,
+                              title: Text(k.nama,
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.bold)),
+                              subtitle: Text(
+                                k.bisaDipakai
+                                    ? '${k.wilayah} • ${_formatRupiah(k.tarifPerKg)}/kg (berat ${k.beratKgTertagih} kg)'
+                                    : k.alasan ?? 'Tidak bisa dipakai',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: k.bisaDipakai
+                                      ? ZWarna.teksSekunder
+                                      : ZWarna.galat,
+                                ),
+                              ),
+                              secondary: Text(
+                                _formatRupiah(k.ongkir),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: k.bisaDipakai
+                                      ? ZWarna.oranye
+                                      : ZWarna.teksSamar,
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                      if (!adaYangBisa)
+                        const _PesanKurir(
+                          ikon: Icons.scale_outlined,
+                          warna: ZWarna.galat,
+                          pesan:
+                              'Kiriman terlalu berat untuk tujuan ini. Kurangi jumlah barang di keranjang.',
+                        ),
+                    ],
                   );
                 },
               ),
@@ -692,6 +756,160 @@ class _CheckoutPageState extends State<CheckoutPage> {
                     ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+// Mencocokkan alamat hasil GPS dengan daftar kota. Nama lengkap
+// ("Kabupaten Malang") didahulukan daripada nama inti ("Malang") agar
+// kabupaten dan kota bernama sama tidak tertukar.
+KotaTujuan? cocokkanKota(String alamat, List<KotaTujuan> daftarKota) {
+  final teks = alamat.toLowerCase();
+  bool memuat(String nama) => RegExp(
+        r'(^|[^a-z])' + RegExp.escape(nama.toLowerCase()) + r'($|[^a-z])',
+      ).hasMatch(teks);
+
+  for (final kota in daftarKota) {
+    if (memuat(kota.nama)) return kota;
+  }
+  for (final kota in daftarKota) {
+    if (memuat(kota.namaInti)) return kota;
+  }
+  return null;
+}
+
+class _LabelZona extends StatelessWidget {
+  final KotaTujuan kota;
+
+  const _LabelZona({required this.kota});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: ZWarna.oranye.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(ZRadius.kecil),
+      ),
+      child: Text(
+        kota.namaZona,
+        style: const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: ZWarna.oranye,
+        ),
+      ),
+    );
+  }
+}
+
+class _PesanKurir extends StatelessWidget {
+  final IconData ikon;
+  final String pesan;
+  final Color warna;
+
+  const _PesanKurir({
+    required this.ikon,
+    required this.pesan,
+    this.warna = ZWarna.teksSekunder,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(ikon, size: 20, color: warna),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(pesan, style: TextStyle(fontSize: 13, color: warna)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// Lembar bawah berisi daftar kota yang bisa dicari berdasarkan nama atau provinsi.
+class _PemilihKota extends StatefulWidget {
+  final List<KotaTujuan> daftarKota;
+
+  const _PemilihKota({required this.daftarKota});
+
+  @override
+  State<_PemilihKota> createState() => _PemilihKotaState();
+}
+
+class _PemilihKotaState extends State<_PemilihKota> {
+  String _kataKunci = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final kunci = _kataKunci.trim().toLowerCase();
+    final hasil = kunci.isEmpty
+        ? widget.daftarKota
+        : widget.daftarKota
+            .where((k) => k.label.toLowerCase().contains(kunci))
+            .toList();
+
+    return SafeArea(
+      child: Padding(
+        padding:
+            EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+        child: SizedBox(
+          height: MediaQuery.of(context).size.height * 0.75,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: TextField(
+                  autofocus: true,
+                  onChanged: (v) => setState(() => _kataKunci = v),
+                  decoration: const InputDecoration(
+                    labelText: 'Cari kota atau provinsi',
+                    prefixIcon: Icon(Icons.search, size: 20),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: widget.daftarKota.isEmpty
+                    ? const Center(
+                        child: Text(
+                          'Daftar kota belum bisa dimuat. Periksa koneksi.',
+                          style: TextStyle(color: ZWarna.teksSekunder),
+                        ),
+                      )
+                    : hasil.isEmpty
+                        ? const Center(
+                            child: Text(
+                              'Kota tidak ditemukan.',
+                              style: TextStyle(color: ZWarna.teksSekunder),
+                            ),
+                          )
+                        : ListView.builder(
+                            itemCount: hasil.length,
+                            itemBuilder: (context, i) {
+                              final kota = hasil[i];
+                              return ListTile(
+                                title: Text(kota.nama,
+                                    style:
+                                        const TextStyle(color: ZWarna.putih)),
+                                subtitle: Text(kota.provinsi,
+                                    style: const TextStyle(
+                                        fontSize: 12,
+                                        color: ZWarna.teksSekunder)),
+                                trailing: _LabelZona(kota: kota),
+                                onTap: () => Navigator.pop(context, kota),
+                              );
+                            },
+                          ),
+              ),
+            ],
+          ),
         ),
       ),
     );

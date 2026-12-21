@@ -19,10 +19,11 @@ void main() {
     await isiKeranjang(api, 1, 1);
 
     // Pesanan baru lewat API agar statusnya pasti menunggu_pembayaran.
-    final kurir = (await api.ambilKurir()).last;
+    final kurir = (await api.ambilKurir(kotaId: 1)).first;
     final metode = (await api.ambilMetodePembayaran()).first;
     final dibuat = await api.checkout(
       kunciIdempoten: kunciIdempoten(),
+      kotaId: 1,
       kurirId: kurir.id,
       metodePembayaranId: metode.id,
       namaPenerima: 'Budi Santoso',

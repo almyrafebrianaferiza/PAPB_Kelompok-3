@@ -89,8 +89,7 @@ void main() {
 
   group('Rincian pesanan', () {
     testWidgets('belum dibayar: bisa bayar dan batal', (tester) async {
-      final repo = RepositoriPalsu()
-        ..tambahPesanan();
+      final repo = RepositoriPalsu()..tambahPesanan();
       await pasang(tester, repo,
           halaman: const RincianPesananPage(idPesanan: 1));
 
@@ -100,8 +99,7 @@ void main() {
     });
 
     testWidgets('membatalkan lewat dialog konfirmasi', (tester) async {
-      final repo = RepositoriPalsu()
-        ..tambahPesanan();
+      final repo = RepositoriPalsu()..tambahPesanan();
       await pasang(tester, repo,
           halaman: const RincianPesananPage(idPesanan: 1));
 
@@ -135,8 +133,7 @@ void main() {
 
     testWidgets('batal saat offline menampilkan pesan butuh koneksi',
         (tester) async {
-      final repo = RepositoriPalsu()
-        ..tambahPesanan();
+      final repo = RepositoriPalsu()..tambahPesanan();
       await pasang(tester, repo,
           halaman: const RincianPesananPage(idPesanan: 1));
 

@@ -54,6 +54,7 @@ class ServerTiruan {
 }
 
 Future<dynamic> pesan(PenyediaAntrean a) => a.checkout(
+      kotaId: 1,
       kurirId: 1,
       metodePembayaranId: 1,
       namaPenerima: 'Ahmad Fauzi',

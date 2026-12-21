@@ -120,13 +120,16 @@ void main() {
   });
 
   group('PenyediaCheckout', () {
-    test('memuat kurir, metode pembayaran, dan kota', () async {
+    test('memuat metode pembayaran dan kota, lalu kurir sesuai kota', () async {
       final checkout = PenyediaCheckout(repo);
       await checkout.muatOpsi();
 
       expect(checkout.sudahDimuat, isTrue);
-      expect(checkout.daftarKurir, isNotEmpty);
+      expect(checkout.daftarKurir, isEmpty);
       expect(checkout.daftarMetode.map((m) => m.kode), ['midtrans']);
+
+      await checkout.muatKurirKota(checkout.daftarKota.first);
+      expect(checkout.daftarKurir, isNotEmpty);
     });
   });
 
@@ -141,6 +144,7 @@ void main() {
       final hasil = await Future.wait([
         for (var i = 0; i < 2; i++)
           antrean.checkout(
+            kotaId: 1,
             kurirId: 1,
             metodePembayaranId: 1,
             namaPenerima: 'Ahmad',
@@ -163,6 +167,7 @@ void main() {
 
       repo.putus = true;
       final hasil = await antrean.checkout(
+          kotaId: 1,
           kurirId: 1,
           metodePembayaranId: 1,
           namaPenerima: 'A',

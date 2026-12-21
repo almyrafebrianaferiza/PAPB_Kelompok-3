@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:zenvora_mobile/exceptions/galat_api.dart';
 import 'package:zenvora_mobile/models/item_keranjang.dart';
 import 'package:zenvora_mobile/models/keranjang.dart';
+import 'package:zenvora_mobile/models/kota_tujuan.dart';
 import 'package:zenvora_mobile/models/kurir.dart';
 import 'package:zenvora_mobile/models/metode_pembayaran.dart';
 import 'package:zenvora_mobile/models/produk.dart';
@@ -197,6 +198,7 @@ class RepositoriPalsu implements RepositoriToko {
     'id': 1,
     'nama': 'Zenvora Express',
     'wilayah': 'Malang Raya',
+    'zona': 'kota',
     'tarif_per_kg': 9000,
     'berat_kg_tertagih': 1,
     'ongkir': 9000,
@@ -207,10 +209,15 @@ class RepositoriPalsu implements RepositoriToko {
       _jalankan('ambilKurir', () => [Kurir.fromJson(_kurir)]);
 
   @override
-  Future<List<Map<String, dynamic>>> ambilDaftarKota() => _jalankan(
+  Future<List<KotaTujuan>> ambilDaftarKota() => _jalankan(
       'ambilDaftarKota',
       () => [
-            {'id': 255, 'nama': 'Kota Malang'}
+            KotaTujuan.fromJson(const {
+              'id': 1,
+              'nama': 'Kota Malang',
+              'provinsi': 'Jawa Timur',
+              'zona': 'kota',
+            }),
           ]);
 
   static const metode = [
@@ -225,6 +232,7 @@ class RepositoriPalsu implements RepositoriToko {
   @override
   Future<RincianPesanan> checkout({
     required String kunciIdempoten,
+    required int kotaId,
     required int kurirId,
     required int metodePembayaranId,
     required String namaPenerima,

@@ -41,6 +41,7 @@ class PenyediaAntrean extends ChangeNotifier {
 
   // Mengembalikan null bila belum terkirim dan masih menunggu di antrean.
   Future<RincianPesanan?> checkout({
+    required int kotaId,
     required int kurirId,
     required int metodePembayaranId,
     required String namaPenerima,
@@ -49,6 +50,7 @@ class PenyediaAntrean extends ChangeNotifier {
       _antrekan(
         AksiTertunda.checkout,
         {
+          'kota_id': kotaId,
           'kurir_id': kurirId,
           'metode_pembayaran_id': metodePembayaranId,
           'nama_penerima': namaPenerima,
@@ -129,6 +131,8 @@ class PenyediaAntrean extends ChangeNotifier {
       final d = aksi.data;
       final hasil = await _api.checkout(
         kunciIdempoten: aksi.kunci,
+        // Antrean versi lama belum menyimpan kota; server akan menolaknya (422).
+        kotaId: (d['kota_id'] as num?)?.toInt() ?? 0,
         kurirId: d['kurir_id'] as int,
         metodePembayaranId: d['metode_pembayaran_id'] as int,
         namaPenerima: d['nama_penerima'] as String,

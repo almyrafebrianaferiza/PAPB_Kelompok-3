@@ -6,7 +6,8 @@ class TampilanGalat extends StatelessWidget {
   final GalatApi galat;
   final VoidCallback saatCobaLagi;
 
-  const TampilanGalat({super.key,
+  const TampilanGalat({
+    super.key,
     required this.galat,
     required this.saatCobaLagi,
   });
@@ -96,7 +97,8 @@ class TampilanGalat extends StatelessWidget {
                   children: g.errors.entries.map((entry) {
                     return Text(
                       '• ${entry.key}: ${entry.value.join(", ")}',
-                      style: const TextStyle(fontSize: 12, color: ZWarna.teksSekunder),
+                      style: const TextStyle(
+                          fontSize: 12, color: ZWarna.teksSekunder),
                     );
                   }).toList(),
                 ),

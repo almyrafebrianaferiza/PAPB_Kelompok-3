@@ -91,8 +91,7 @@ void main() {
     tester.view.devicePixelRatio = 2.5;
     addTearDown(tester.view.reset);
 
-    final repo = RepositoriPalsu()
-      ..tambahPesanan();
+    final repo = RepositoriPalsu()..tambahPesanan();
     await tester.pumpWidget(susunAplikasi(repo, PenyimpananMemori()));
     await tester.pumpAndSettle();
     tester.state<NavigatorState>(find.byType(Navigator).first).push(
