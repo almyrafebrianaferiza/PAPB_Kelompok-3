@@ -154,8 +154,49 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
 
+      expect(find.text('Pembayaran Berhasil'), findsOneWidget);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
       expect(find.text('Dibayar'), findsOneWidget);
       expect(tombolBayar, findsNothing);
+    });
+
+    testWidgets('konfirmasi Midtrans yang terlambat tetap terbaca otomatis',
+        (tester) async {
+      final repo = RepositoriPalsu()..tambahPesanan();
+      await pasang(tester, repo,
+          RincianPesananPage(idPesanan: 1, bukaTautan: bukaBerhasil));
+      await ketuk(tester, tombolBayar);
+
+      // Pembeli kembali sebelum notifikasi Midtrans tiba di server
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.text('Pembayaran Berhasil'), findsNothing);
+
+      // Beberapa detik kemudian notifikasi tiba, tanpa tarik-segarkan
+      repo.pesanan.single['status'] = 'dibayar';
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pembayaran Berhasil'), findsOneWidget);
+    });
+
+    testWidgets(
+        'pesanan yang batal saat menunggu bayar tidak memunculkan sukses',
+        (tester) async {
+      final repo = RepositoriPalsu()..tambahPesanan();
+      await pasang(tester, repo,
+          RincianPesananPage(idPesanan: 1, bukaTautan: bukaBerhasil));
+      await ketuk(tester, tombolBayar);
+
+      repo.pesanan.single['status'] = 'dibatalkan';
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pembayaran Berhasil'), findsNothing);
+      expect(find.text('Pembayaran tidak selesai, pesanan dibatalkan.'),
+          findsOneWidget);
     });
 
     testWidgets('browser tidak bisa dibuka menampilkan pesan', (tester) async {
