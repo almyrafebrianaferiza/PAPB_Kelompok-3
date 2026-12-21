@@ -110,6 +110,10 @@
                         <dd>{{ $pesanan->alamat_penerima }}</dd>
                     </div>
                     <div>
+                        <dt>Kota Tujuan</dt>
+                        <dd>{{ $pesanan->kota_tujuan ?? '-' }}</dd>
+                    </div>
+                    <div>
                         <dt>Kurir</dt>
                         <dd>{{ $pesanan->kurir?->nama }} ({{ $pesanan->kurir?->wilayah }})</dd>
                     </div>

@@ -12,12 +12,15 @@ class Kurir extends Model
     protected $fillable = [
         'nama',
         'wilayah',
+        'zona',
         'tarif_per_kg',
+        'max_berat_gram',
         'aktif',
     ];
 
     protected $casts = [
         'tarif_per_kg' => 'integer',
+        'max_berat_gram' => 'integer',
         'aktif' => 'boolean',
     ];
 

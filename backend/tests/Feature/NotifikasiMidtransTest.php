@@ -39,6 +39,7 @@ class NotifikasiMidtransTest extends TestCase
         $this->withHeaders($this->headerPembeli());
         $this->postJson('/api/keranjang', ['produk_id' => 1, 'jumlah' => 1])->assertSuccessful();
         $id = $this->postJson('/api/checkout', [
+            'kota_id' => 1,
             'kurir_id' => 1,
             'metode_pembayaran_id' => 1,
             'nama_penerima' => 'Ahmad Fauzi',

@@ -20,6 +20,8 @@ class Pesanan extends Model
         'nomor_resi',
         'nama_penerima',
         'alamat_penerima',
+        'kota_tujuan',
+        'zona_tujuan',
         'subtotal',
         'total_berat_gram',
         'berat_kg_tertagih',

@@ -27,6 +27,7 @@ class ApiCheckoutIdempotenTest extends TestCase
     private function checkout(string $kunci): TestResponse
     {
         return $this->postJson('/api/checkout', [
+            'kota_id' => 1,
             'kurir_id' => 1,
             'metode_pembayaran_id' => 1,
             'nama_penerima' => 'Ahmad Fauzi',
@@ -116,6 +117,7 @@ class ApiCheckoutIdempotenTest extends TestCase
         MetodePembayaran::create(['id' => 2, 'kode' => 'transfer_manual', 'nama' => 'Transfer Manual', 'aktif' => false]);
 
         $this->postJson('/api/checkout', [
+            'kota_id' => 1,
             'kurir_id' => 1,
             'metode_pembayaran_id' => 2,
             'nama_penerima' => 'Ahmad Fauzi',

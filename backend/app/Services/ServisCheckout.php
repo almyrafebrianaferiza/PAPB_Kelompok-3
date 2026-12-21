@@ -16,7 +16,8 @@ class ServisCheckout
 {
     public function __construct(
         protected ServisOngkir $servisOngkir,
-        protected ServisStok $servisStok
+        protected ServisStok $servisStok,
+        protected ServisWilayah $servisWilayah
     ) {}
 
     public function proses(Pelanggan $pelanggan, string $kunci, array $data): Pesanan
@@ -91,6 +92,7 @@ class ServisCheckout
 
             // Hitung kalkulasi ongkir dan keuangan di server
             $hitung = $this->servisOngkir->hitung($keranjang, $produkMap, (int) $data['kurir_id']);
+            $kota = $this->servisWilayah->cari((int) $data['kota_id']);
 
             $pesanan = Pesanan::create([
                 'pelanggan_id' => $pelanggan->id,
@@ -99,6 +101,8 @@ class ServisCheckout
                 'status' => 'menunggu_pembayaran',
                 'nama_penerima' => trim($data['nama_penerima']),
                 'alamat_penerima' => trim($data['alamat_penerima']),
+                'kota_tujuan' => $kota['label'] ?? null,
+                'zona_tujuan' => $kota['zona'] ?? null,
                 'subtotal' => $hitung['subtotal'],
                 'total_berat_gram' => $hitung['total_berat_gram'],
                 'berat_kg_tertagih' => $hitung['berat_kg_tertagih'],

@@ -131,6 +131,8 @@ class ServisPesanan
             'nomor_resi' => $pesanan->nomor_resi,
             'nama_penerima' => $pesanan->nama_penerima,
             'alamat_penerima' => $pesanan->alamat_penerima,
+            'kota_tujuan' => $pesanan->kota_tujuan,
+            'zona_tujuan' => $pesanan->zona_tujuan,
             'kurir' => [
                 'nama' => $pesanan->kurir?->nama,
                 'wilayah' => $pesanan->kurir?->wilayah,
