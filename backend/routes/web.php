@@ -9,9 +9,8 @@ use App\Http\Controllers\Admin\UnitProdukController;
 use App\Http\Middleware\PastikanAdmin;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// Web hanya untuk penjual: tamu diteruskan PastikanAdmin ke halaman masuk.
+Route::get('/', fn () => redirect()->route('admin.dashboard'));
 
 // Dokumentasi API (Swagger UI), spesifikasinya di public/openapi.json
 Route::view('/api/documentation', 'swagger')->name('swagger');

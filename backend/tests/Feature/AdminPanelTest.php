@@ -24,6 +24,22 @@ class AdminPanelTest extends TestCase
         $this->get('/admin')->assertRedirect(route('admin.masuk'));
     }
 
+    public function test_halaman_utama_mengarahkan_tamu_ke_halaman_masuk(): void
+    {
+        $this->get('/')->assertRedirect(route('admin.dashboard'));
+
+        $this->followingRedirects()->get('/')->assertOk()->assertSee('Masuk Panel Penjual');
+    }
+
+    public function test_halaman_utama_mengarahkan_admin_ke_dashboard(): void
+    {
+        $this->withSession(['admin_terautentikasi' => true])
+            ->followingRedirects()
+            ->get('/')
+            ->assertOk()
+            ->assertDontSee('Masuk Panel Penjual');
+    }
+
     public function test_halaman_masuk_dapat_dibuka(): void
     {
         $this->get('/admin/masuk')
