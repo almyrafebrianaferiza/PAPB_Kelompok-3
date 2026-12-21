@@ -26,7 +26,7 @@
 | F | Kode siap dua server | 6 | F1 ✔ F2 ✔ F3 ✔ F4 ✔ F5 ✔ F6 ✔ |
 | G | Swagger | 2 | G1 ✔ G2 ✔ |
 | H | **Setup 3 VPS** | 13 | sudah jalan (oleh rekan); deploy kode terbaru 21 Des ✔ |
-| R | **Perbaikan fungsi** (zona kurir, batas berat, dll.) | 10 | ☐ |
+| R | **Perbaikan fungsi** (zona kurir, batas berat, dll.) | 10 | ◐ R1–R2 |
 | U | **Skenario uji dosen** | 12 | ☐ |
 | I | **Deploy aplikasi dan uji kegagalan** | 7 | ☐ |
 | J | APK release | 3 | ☐ |
@@ -714,7 +714,7 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
 > **kota** = Malang Raya (Kota Malang, Kab. Malang, Kota Batu) · **jawa** = luar kota, masih di Pulau Jawa (Jatim, Jateng, DIY, Jabar, DKI, Banten) · **nusantara** = luar Pulau Jawa.
 > Batas berat awal (boleh diubah di seeder): Kota 20 kg · Jawa 50 kg · Nusantara 30 kg.
 
-### [ ] R1 ★ Zona kirim ditentukan dari kota tujuan
+### [x] R1 ★ Zona kirim ditentukan dari kota tujuan
 - **Masalah**: aplikasi mengirim `kota_id`, tetapi `GET /api/kurir` mengabaikannya, jadi kurir pertama (Zenvora Kota) selalu terpilih dari kota mana pun. Checkout juga menerima kurir apa saja.
 - **Perintah**:
   ```bash
@@ -732,12 +732,13 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
 - **Verifikasi**: Malang → hanya Zenvora Kota; Surabaya/Bandung → Zenvora Jawa; Medan/Denpasar → Zenvora Nusantara; checkout Medan dengan Zenvora Kota → 422.
 - **Commit**: `feat: zona kurir ditentukan dari kota tujuan`
 
-### [ ] R2 ★ Batas berat per kurir
+### [x] R2 ★ Batas berat per kurir
 - **Perintah**:
   1. `ServisOngkir::hitung()`: total berat > `max_berat_gram` → `BentrokException` (409) "Total berat X kg melebihi batas Y kg untuk Zenvora …".
   2. `GET /api/kurir`: setiap kurir membawa `bisa_dipakai` dan `alasan`.
   3. Mobile: kurir yang tidak sanggup dinonaktifkan dengan alasannya; bila tidak ada yang sanggup, tampil "Kurangi jumlah barang".
-- **Verifikasi**: keranjang 3 TV LG 50" (37,5 kg) ke Malang → 409; ke Bandung → lolos.
+- **Verifikasi**: keranjang 2 TV LG 50" (25 kg, stok seeder hanya 2) ke Malang → 409; ke Bandung → lolos. Batas: Kota 20 kg, Jawa 50 kg, Nusantara 30 kg.
+- **Selesai**: `ff4040c` (backend, `tests/Feature/KurirZonaTest.php`), `615b59f` (mobile, `test/uji_wilayah_kurir_test.dart`).
 - **Commit**: `feat: tolak checkout yang melebihi batas berat kurir`
 
 ### [ ] R3 ★ Dokumen sesuai aturan ongkir
