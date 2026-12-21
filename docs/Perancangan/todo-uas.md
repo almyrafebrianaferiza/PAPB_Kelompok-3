@@ -26,7 +26,7 @@
 | F | Kode siap dua server | 6 | F1 ✔ F2 ✔ F3 ✔ F4 ✔ F5 ✔ F6 ✔ |
 | G | Swagger | 2 | G1 ✔ G2 ✔ |
 | H | **Setup 3 VPS** | 13 | sudah jalan (oleh rekan); deploy kode terbaru 21 Des ✔ |
-| R | **Perbaikan fungsi** (zona kurir, batas berat, dll.) | 10 | ◐ R1–R2 |
+| R | **Perbaikan fungsi** (zona kurir, batas berat, dll.) | 10 | ◐ R1–R3, R5 (R4 menunggu foto) |
 | U | **Skenario uji dosen** | 12 | ☐ |
 | I | **Deploy aplikasi dan uji kegagalan** | 7 | ☐ |
 | J | APK release | 3 | ☐ |
@@ -741,7 +741,7 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
 - **Selesai**: `ff4040c` (backend, `tests/Feature/KurirZonaTest.php`), `615b59f` (mobile, `test/uji_wilayah_kurir_test.dart`).
 - **Commit**: `feat: tolak checkout yang melebihi batas berat kurir`
 
-### [ ] R3 ★ Dokumen sesuai aturan ongkir
+### [x] R3 ★ Dokumen sesuai aturan ongkir
 - **Perintah**: README bagian 2 (rumus tanpa `tarif_dasar`, zona, batas berat), `openapi.json` (kurir: `zona`, `max_berat_gram`, `bisa_dipakai`; checkout: `kota_id`).
 - **Commit**: `docs: aturan zona dan batas berat ongkir`
 
@@ -750,7 +750,7 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
 - **Verifikasi**: tidak ada produk berbagi gambar merek lain (LG/Dell/TCL ≠ apple.png, Acer ≠ lenovo.png).
 - **Commit**: `chore: gambar khusus setiap produk`
 
-### [ ] R5 ★ Halaman utama diarahkan ke panel admin
+### [x] R5 ★ Halaman utama diarahkan ke panel admin
 - **Perintah**: `routes/web.php`: `/` → `redirect()->route('admin.dashboard')` (tamu otomatis ke halaman masuk). Hapus `welcome.blade.php`.
 - **Verifikasi**: uji dosen "buka web tanpa login → dialihkan ke login" untuk `/` dan `/admin`.
 - **Commit**: `fix(admin): halaman utama diarahkan ke panel admin`
