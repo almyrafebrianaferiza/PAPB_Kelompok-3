@@ -111,7 +111,7 @@
                     </div>
                     <div>
                         <dt>Kota Tujuan</dt>
-                        <dd>{{ $pesanan->kota_tujuan ?? '-' }}</dd>
+                        <dd>{{ $pesanan->kota_tujuan ?? '-' }}@if ($pesanan->zona_tujuan) ({{ ['kota' => 'Dalam kota', 'jawa' => 'Luar kota', 'nusantara' => 'Luar pulau'][$pesanan->zona_tujuan] ?? $pesanan->zona_tujuan }})@endif</dd>
                     </div>
                     <div>
                         <dt>Kurir</dt>
