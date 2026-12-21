@@ -104,7 +104,7 @@ jobs:
         # Nilai diambil dari variabel repo bila diisi (Settings > Secrets and
         # variables > Actions > Variables); kosong = bawaan / notifikasi nonaktif.
         env:
-          ALAMAT_SERVER: ${{ vars.ALAMAT_SERVER }}
+          ALAMAT_SERVER: ${{ vars.ALAMAT_SERVER || 'https://zenvora-store.my.id/api' }}
           FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
           FIREBASE_APP_ID: ${{ vars.FIREBASE_APP_ID }}
           FIREBASE_SENDER_ID: ${{ vars.FIREBASE_SENDER_ID }}

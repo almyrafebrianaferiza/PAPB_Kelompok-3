@@ -10,8 +10,12 @@ import 'package:flutter/foundation.dart';
 // Untuk HP fisik, tentukan IP LAN laptop lewat --dart-define=ALAMAT_SERVER.
 const String _alamatServerKustom = String.fromEnvironment('ALAMAT_SERVER');
 
+// Build release tanpa --dart-define tetap menuju server UAS (HTTPS).
+const String alamatServerRilis = 'https://zenvora-store.my.id/api';
+
 String get alamatServer {
   if (_alamatServerKustom.isNotEmpty) return _alamatServerKustom;
+  if (kReleaseMode) return alamatServerRilis;
   if (kIsWeb) return 'http://127.0.0.1:8000/api';
   if (defaultTargetPlatform == TargetPlatform.android) {
     return 'http://10.0.2.2:8000/api';
