@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sama dengan _latarSplash di lib/screens/splash_page.dart: layar native
+         menyatu dengan splash Flutter -->
+    <color name="latar_splash">#FFFFFF</color>
+</resources>

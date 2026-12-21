@@ -19,6 +19,7 @@ import 'widgets/spanduk_sinkronisasi.dart';
 import 'screens/katalog_page.dart';
 import 'screens/masuk_page.dart';
 import 'screens/rincian_pesanan_page.dart';
+import 'screens/splash_page.dart';
 import 'theme/zenvora_warna.dart';
 
 // Dipakai notifikasi untuk membuka halaman dari luar pohon widget
@@ -52,6 +53,7 @@ void main() {
     lokal,
     repositoriAuth: api,
     kunciNavigator: kunciNavigator,
+    tampilkanSplash: true,
   ));
   unawaited(notifikasi.mulai());
 }
@@ -76,6 +78,8 @@ Widget susunAplikasi(
   // Tanpa [repositoriAuth] tidak ada akun/penjaga sesi (dipakai tes layar toko)
   RepositoriAuth? repositoriAuth,
   GlobalKey<NavigatorState>? kunciNavigator,
+  // Animasi logo saat aplikasi dibuka; tes lain tetap langsung ke layar awal
+  bool tampilkanSplash = false,
 }) {
   return MultiProvider(
     providers: [
@@ -121,6 +125,7 @@ Widget susunAplikasi(
     child: AplikasiZenvora(
       kunciNavigator: kunciNavigator,
       denganAkun: repositoriAuth != null,
+      tampilkanSplash: tampilkanSplash,
     ),
   );
 }
@@ -131,10 +136,14 @@ class AplikasiZenvora extends StatelessWidget {
   // false = tanpa penjaga sesi (tes layar toko)
   final bool denganAkun;
 
+  // true = SplashPage tampil sebelum layar masuk/katalog
+  final bool tampilkanSplash;
+
   const AplikasiZenvora({
     super.key,
     this.kunciNavigator,
     this.denganAkun = false,
+    this.tampilkanSplash = false,
   });
 
   @override
@@ -299,27 +308,54 @@ class AplikasiZenvora extends StatelessWidget {
         ),
       ),
       builder: (context, child) => SpandukSinkronisasi(child: child!),
-      home: denganAkun ? const _PenjagaSesi() : const KatalogPage(),
+      home: denganAkun
+          ? _PenjagaSesi(tampilkanSplash: tampilkanSplash)
+          : const KatalogPage(),
     );
   }
 }
 
 // Memilih layar awal menurut status sesi: pulih -> splash, belum masuk ->
 // layar masuk, sudah masuk -> katalog.
-class _PenjagaSesi extends StatelessWidget {
-  const _PenjagaSesi();
+class _PenjagaSesi extends StatefulWidget {
+  final bool tampilkanSplash;
+
+  const _PenjagaSesi({required this.tampilkanSplash});
+
+  @override
+  State<_PenjagaSesi> createState() => _PenjagaSesiState();
+}
+
+class _PenjagaSesiState extends State<_PenjagaSesi> {
+  late bool _splashSelesai = !widget.tampilkanSplash;
 
   @override
   Widget build(BuildContext context) {
     return Selector<PenyediaAuth, StatusAuth>(
       selector: (_, auth) => auth.status,
-      builder: (_, status, __) => switch (status) {
+      builder: (_, status, __) {
+        if (!widget.tampilkanSplash) return _layarUntuk(status);
+
+        // Splash bertahan sampai animasinya selesai DAN sesi selesai
+        // dipulihkan, lalu memudar ke layar masuk/katalog.
+        final layar = !_splashSelesai || status == StatusAuth.memuat
+            ? SplashPage(
+                saatSelesai: () => setState(() => _splashSelesai = true),
+              )
+            : _layarUntuk(status);
+        return AnimatedSwitcher(
+          duration: const Duration(milliseconds: 250),
+          child: layar,
+        );
+      },
+    );
+  }
+
+  static Widget _layarUntuk(StatusAuth status) => switch (status) {
         StatusAuth.memuat => const Scaffold(
             body: Center(child: CircularProgressIndicator()),
           ),
         StatusAuth.belumMasuk => const MasukPage(),
         StatusAuth.masuk => const KatalogPage(),
-      },
-    );
-  }
+      };
 }
