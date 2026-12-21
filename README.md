@@ -50,12 +50,6 @@ php artisan migrate:fresh --seed
 php artisan serve
 ```
 
-Uji cepat:
-
-```bash
-curl -X POST http://127.0.0.1:8000/api/auth/masuk -H "Accept: application/json" -d "email=pembeli@zenvora.test&password=zenvora2026"
-```
-
 Berkas `.env` asli tidak di-commit; yang ada di repositori hanya `.env.example`.
 
 ### Uji pembayaran Midtrans sandbox
@@ -92,7 +86,10 @@ Android: `android:usesCleartextTraffic="true"` sudah aktif di `mobile/android/ap
 
 ## 5. Alamat server pengembangan dan alasannya
 
-- Emulator Android: `http://10.0.2.2:8000/api` — `10.0.2.2` menunjuk host laptop; `localhost` di emulator menunjuk emulator itu sendiri.
+- Alamat Server 1 149.41.205.128 
+- Alamat Server 2 43.133.158.186
+- Alamat Server 3 43.173.20.232
+
 - Chrome/desktop: `http://127.0.0.1:8000/api`.
 - MuMu Player: jalankan `adb connect 127.0.0.1:16384` dan `adb -s 127.0.0.1:16384 reverse tcp:8000 tcp:8000`, lalu pakai `http://127.0.0.1:8000/api`.
 - HP fisik: jalankan `php artisan serve --host=0.0.0.0`, lalu pakai IP LAN laptop, misalnya `http://192.168.1.10:8000/api`.
@@ -135,20 +132,14 @@ Dokumentasi kontrak lengkap: [`api-contract (1).md`](docs/Perancangan/api-contra
 
 Gambar produk dilayani rute bantu publik `GET /media/storage/{path}` (hanya folder `products/`, tanpa token, header CORS `*`). Rute ini berada di luar `/api`, sehingga `route:list --path=api` tetap 15 rute.
 
-## 8. Video demo
-
-Tautan video demo: **(menyusul)**.
-
-Naskah presentasi + demo 8 menit: [`docs/presentasi/teks.md`](docs/presentasi/teks.md).
-
-## 9. Catatan pemakaian AI, pustaka, dan flag demo
+## 8. Catatan pemakaian AI, pustaka, dan flag demo
 
 - Pemakaian AI dicatat per berkas/fungsi di [`docs/log-ai.md`](docs/log-ai.md).
 - Pustaka pihak ketiga: `http` (klien HTTP), `intl` (format Rupiah), dan font **Poppins** (SIL Open Font License, lihat `mobile/assets/fonts/OFL.txt`).
 - Flag demo galat di backend: `ZENVORA_LAMBAT_DETIK=15` untuk simulasi batas waktu dan `ZENVORA_PAKSA_GALAT=true` untuk simulasi 500. Nilai bawaan `0` dan `false`.
 - Pemeriksaan cepat: `cd mobile && flutter analyze`; tes F2: `flutter test test/uji_f2_katalog_test.dart`. Tes integrasi E1–E7 dan F1 ada di `mobile/test/`.
 
-## 10. Web Admin (Seller Panel)
+## 9. Web Admin (Seller Panel)
 
 Selain aplikasi mobile untuk pembeli, backend Laravel menyediakan panel penjual berbasis web (Blade) untuk memproses pesanan dan mengelola katalog.
 
@@ -164,7 +155,7 @@ Kredensial awal (dapat diubah melalui `.env` pada `ADMIN_EMAIL`, `ADMIN_PASSWORD
 
 ```text
 Email    : admin@zenvora.test
-Password : zenvora2026
+Password : Zenvora12345
 ```
 
 Fitur panel admin:
