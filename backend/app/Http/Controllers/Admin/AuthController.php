@@ -75,7 +75,10 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('admin.masuk')
-            ->with('status', 'Anda telah keluar dari panel admin.');
+        $pesan = $request->input('alasan') === 'tab-ditutup'
+            ? 'Sesi berakhir karena tab panel admin ditutup. Silakan masuk kembali.'
+            : 'Anda telah keluar dari panel admin.';
+
+        return redirect()->route('admin.masuk')->with('status', $pesan);
     }
 }

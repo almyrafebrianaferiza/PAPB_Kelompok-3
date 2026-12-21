@@ -5,6 +5,26 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
+        <script>
+            // Sesi admin terikat pada tab: penanda dibuat saat login di tab ini (sessionStorage).
+            // Tab baru (atau tab yang dibuka setelah ditutup) tidak punya penanda → keluar otomatis.
+            (function () {
+                var adaPenanda;
+                try {
+                    adaPenanda = window.sessionStorage.getItem('zenvora-admin-tab') === 'aktif';
+                } catch (galat) {
+                    return; // sessionStorage diblokir browser: jangan kunci admin di luar panel.
+                }
+                if (adaPenanda) {
+                    return;
+                }
+                document.documentElement.style.visibility = 'hidden';
+                document.addEventListener('DOMContentLoaded', function () {
+                    document.getElementById('form-keluar-tab').submit();
+                });
+            })();
+        </script>
+
         <title>{{ ($judulHalaman ?? 'Panel Admin').' — Zenvorā Admin' }}</title>
 
         <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28,6 +48,11 @@
                 </main>
             </div>
         </div>
+
+        <form id="form-keluar-tab" method="POST" action="{{ route('admin.keluar') }}" hidden>
+            @csrf
+            <input type="hidden" name="alasan" value="tab-ditutup">
+        </form>
 
         @stack('skrip')
     </body>

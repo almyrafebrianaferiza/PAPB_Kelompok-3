@@ -31,7 +31,7 @@
                     </div>
                 @endif
 
-                <form method="POST" action="{{ route('admin.masuk.proses') }}">
+                <form method="POST" action="{{ route('admin.masuk.proses') }}" id="form-masuk">
                     @csrf
 
                     <div class="admin-field">
@@ -97,6 +97,16 @@
         </main>
 
         <script>
+            // Tandai tab ini sebagai tab admin yang sah; layout panel memeriksa penanda ini.
+            try {
+                window.sessionStorage.removeItem('zenvora-admin-tab');
+            } catch (galat) {}
+            document.getElementById('form-masuk').addEventListener('submit', function () {
+                try {
+                    window.sessionStorage.setItem('zenvora-admin-tab', 'aktif');
+                } catch (galat) {}
+            });
+
             // Ikon mata: menampilkan/menyembunyikan kata sandi agar admin bisa memastikan ketikannya benar.
             document.querySelectorAll('[data-toggle-password]').forEach(function (tombol) {
                 var input = document.getElementById(tombol.dataset.togglePassword);

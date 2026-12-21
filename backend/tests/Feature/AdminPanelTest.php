@@ -70,4 +70,29 @@ class AdminPanelTest extends TestCase
 
         $this->get('/admin')->assertRedirect(route('admin.masuk'));
     }
+
+    public function test_admin_keluar_otomatis_saat_tab_ditutup(): void
+    {
+        $response = $this->withSession(['admin_terautentikasi' => true])
+            ->post('/admin/keluar', ['alasan' => 'tab-ditutup']);
+
+        $response->assertRedirect(route('admin.masuk'))
+            ->assertSessionHas('status', 'Sesi berakhir karena tab panel admin ditutup. Silakan masuk kembali.');
+
+        $this->get('/admin')->assertRedirect(route('admin.masuk'));
+    }
+
+    public function test_dashboard_memuat_penjaga_tab(): void
+    {
+        $this->withSession(['admin_terautentikasi' => true])
+            ->get('/admin')
+            ->assertOk()
+            ->assertSee('zenvora-admin-tab', false)
+            ->assertSee('id="form-keluar-tab"', false);
+    }
+
+    public function test_cookie_sesi_berakhir_saat_browser_ditutup(): void
+    {
+        $this->assertTrue((bool) config('session.expire_on_close'));
+    }
 }
