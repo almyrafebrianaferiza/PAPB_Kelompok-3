@@ -685,6 +685,10 @@ class _RincianPesananPageState extends State<RincianPesananPage>
               ),
               const SizedBox(height: 14),
             ],
+            if (p.fotoBuktiUrl != null) ...[
+              _FotoBuktiSampai(url: p.fotoBuktiUrl!),
+              const SizedBox(height: 14),
+            ],
             if (p.status == 'dikirim') ...[
               SizedBox(
                 width: double.infinity,
@@ -761,6 +765,70 @@ class _RincianPesananPageState extends State<RincianPesananPage>
                   color: warna ?? ZWarna.putih)),
         ),
       ],
+    );
+  }
+}
+
+// Foto bukti paket sampai dari penjual; ketuk untuk memperbesar.
+class _FotoBuktiSampai extends StatelessWidget {
+  final String url;
+
+  const _FotoBuktiSampai({required this.url});
+
+  Widget _gambar(BoxFit fit) => Image.network(
+        url,
+        fit: fit,
+        errorBuilder: (_, __, ___) => const Center(
+          child: Icon(Icons.broken_image_outlined,
+              color: ZWarna.teksSamar, size: 40),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: ZWarna.permukaan,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: ZWarna.batas),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Foto Bukti Paket Sampai',
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Periksa foto dari penjual sebelum menekan Pesanan Diterima.',
+            style: TextStyle(fontSize: 12, color: ZWarna.teksSekunder),
+          ),
+          const SizedBox(height: 10),
+          GestureDetector(
+            onTap: () => showDialog(
+              context: context,
+              builder: (ctx) => Dialog(
+                backgroundColor: Colors.black,
+                insetPadding: const EdgeInsets.all(12),
+                child: InteractiveViewer(child: _gambar(BoxFit.contain)),
+              ),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: SizedBox(
+                height: 200,
+                width: double.infinity,
+                child: ColoredBox(
+                  color: ZWarna.permukaanTinggi,
+                  child: _gambar(BoxFit.cover),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

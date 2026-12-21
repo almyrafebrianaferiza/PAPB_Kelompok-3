@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\UrlMedia;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -16,15 +17,7 @@ class Produk extends Model
 
     public function getGambarUrlAttribute(): ?string
     {
-        if (! $this->gambar_path) {
-            return null;
-        }
-
-        $basis = app()->runningInConsole()
-            ? rtrim((string) config('app.url'), '/')
-            : request()->getSchemeAndHttpHost();
-
-        return $basis.'/media/storage/'.$this->gambar_path;
+        return UrlMedia::untuk($this->gambar_path);
     }
 
     protected $fillable = [

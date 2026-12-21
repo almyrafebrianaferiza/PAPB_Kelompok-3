@@ -6,8 +6,10 @@ use App\Enums\StatusPesanan;
 use App\Exceptions\BentrokException;
 use App\Exceptions\GerbangPembayaranException;
 use App\Models\Pesanan;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 class ServisPesanan
 {
@@ -20,6 +22,8 @@ class ServisPesanan
      * Satu-satunya pihak yang boleh menetapkan status dibayar.
      */
     public const OLEH_GATEWAY = 'midtrans';
+
+    public const CATATAN_PAKET_SAMPAI = 'Paket telah sampai di alamat tujuan. Foto bukti tersedia.';
 
     /**
      * $abaikanUlangan: bila true, permintaan ulang ke status yang sudah tercapai
@@ -110,6 +114,51 @@ class ServisPesanan
         });
     }
 
+    /**
+     * Menyimpan foto bukti paket sampai. Unggahan pertama juga dicatat di
+     * linimasa; unggahan berikutnya hanya mengganti foto.
+     *
+     * @throws BentrokException bila pesanan tidak sedang dikirim
+     */
+    public function simpanFotoBuktiSampai(int $pesananId, UploadedFile $foto): Pesanan
+    {
+        $pathBaru = $foto->store('bukti-sampai', 'public');
+
+        try {
+            [$pesanan, $pathLama] = DB::transaction(function () use ($pesananId, $pathBaru) {
+                $pesanan = Pesanan::lockForUpdate()->findOrFail($pesananId);
+
+                if ($pesanan->status !== StatusPesanan::Dikirim->value) {
+                    throw new BentrokException('Foto bukti hanya dapat diunggah saat pesanan berstatus dikirim');
+                }
+
+                $pathLama = $pesanan->foto_bukti_sampai;
+                $pesanan->update(['foto_bukti_sampai' => $pathBaru]);
+
+                if ($pathLama === null) {
+                    $pesanan->riwayatStatus()->create([
+                        'status_dari' => $pesanan->status,
+                        'status_ke' => $pesanan->status,
+                        'oleh' => 'admin',
+                        'catatan' => self::CATATAN_PAKET_SAMPAI,
+                    ]);
+                }
+
+                return [$pesanan, $pathLama];
+            });
+        } catch (\Throwable $galat) {
+            Storage::disk('public')->delete($pathBaru);
+
+            throw $galat;
+        }
+
+        if ($pathLama !== null) {
+            Storage::disk('public')->delete($pathLama);
+        }
+
+        return $pesanan;
+    }
+
     public function batalkanTransaksiGateway(Pesanan $pesanan): void
     {
         $pembayaran = $pesanan->pembayaran()->first();
@@ -155,6 +204,7 @@ class ServisPesanan
             'status' => $pesanan->status,
             'status_berikutnya' => $statusBerikutnya,
             'nomor_resi' => $pesanan->nomor_resi,
+            'foto_bukti_url' => $pesanan->foto_bukti_url,
             'nama_penerima' => $pesanan->nama_penerima,
             'alamat_penerima' => $pesanan->alamat_penerima,
             'kota_tujuan' => $pesanan->kota_tujuan,

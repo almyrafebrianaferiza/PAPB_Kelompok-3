@@ -116,6 +116,31 @@ class PesananController extends Controller
     }
 
     /**
+     * Mengunggah foto bukti paket sampai untuk pesanan yang sedang dikirim.
+     */
+    public function unggahFotoBukti(Request $request, Pesanan $pesanan): RedirectResponse
+    {
+        $data = $request->validate([
+            'foto' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ], [
+            'foto.required' => 'Foto bukti wajib dipilih.',
+            'foto.image' => 'Berkas harus berupa gambar.',
+            'foto.mimes' => 'Foto harus berformat jpg, jpeg, png, atau webp.',
+            'foto.max' => 'Ukuran foto maksimal 2 MB.',
+        ]);
+
+        try {
+            $pesananBaru = $this->servisPesanan->simpanFotoBuktiSampai($pesanan->id, $data['foto']);
+        } catch (BentrokException $exception) {
+            return back()->withErrors(['foto' => $exception->getMessage()]);
+        }
+
+        $this->servisNotifikasi->posisiPaket($pesananBaru, ServisPesanan::CATATAN_PAKET_SAMPAI);
+
+        return back()->with('status', "Foto bukti paket {$pesanan->nomor_pesanan} tersimpan.");
+    }
+
+    /**
      * Menyimpan nomor resi lalu memajukan pesanan ke status dikirim.
      */
     public function simpanResi(Request $request, Pesanan $pesanan): RedirectResponse

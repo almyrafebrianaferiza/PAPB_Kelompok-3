@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\UrlMedia;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -18,6 +19,7 @@ class Pesanan extends Model
         'metode_pembayaran_id',
         'status',
         'nomor_resi',
+        'foto_bukti_sampai',
         'nama_penerima',
         'alamat_penerima',
         'kota_tujuan',
@@ -58,6 +60,11 @@ class Pesanan extends Model
     public function pembayaran(): HasOne
     {
         return $this->hasOne(Pembayaran::class, 'pesanan_id');
+    }
+
+    public function getFotoBuktiUrlAttribute(): ?string
+    {
+        return UrlMedia::untuk($this->foto_bukti_sampai);
     }
 
     public function riwayatStatus(): HasMany

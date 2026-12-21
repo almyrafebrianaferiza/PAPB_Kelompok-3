@@ -27,6 +27,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::post('pesanan/{pesanan}/status', [PesananController::class, 'ubahStatus'])->name('pesanan.status');
         Route::post('pesanan/{pesanan}/resi', [PesananController::class, 'simpanResi'])->name('pesanan.resi');
         Route::post('pesanan/{pesanan}/posisi', [PesananController::class, 'tambahPosisi'])->name('pesanan.posisi');
+        Route::post('pesanan/{pesanan}/foto-bukti', [PesananController::class, 'unggahFotoBukti'])->name('pesanan.foto-bukti');
 
         Route::get('log-notifikasi', [LogNotifikasiController::class, 'index'])->name('log-notifikasi.index');
 

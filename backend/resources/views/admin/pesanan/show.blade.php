@@ -249,7 +249,33 @@
                             </div>
                             <button type="submit" class="admin-btn admin-btn-primary admin-btn-block">Tambah ke Linimasa</button>
                         </form>
+
+                        <form method="POST" action="{{ route('admin.pesanan.foto-bukti', $pesanan) }}" enctype="multipart/form-data" class="admin-inline-form" style="margin-top: 14px;">
+                            @csrf
+                            <div class="admin-field" style="margin-bottom: 0;">
+                                <label for="foto">{{ $pesanan->foto_bukti_sampai ? 'Ganti Foto Bukti Sampai' : 'Foto Bukti Paket Sampai' }}</label>
+                                <input
+                                    id="foto"
+                                    type="file"
+                                    name="foto"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    class="admin-input @error('foto') is-invalid @enderror"
+                                    required
+                                >
+                            </div>
+                            <button type="submit" class="admin-btn admin-btn-ghost admin-btn-block">Unggah Foto Bukti</button>
+                        </form>
                     @endif
+
+                @endif
+
+                @if ($pesanan->foto_bukti_url)
+                    <div style="margin-top: 14px;">
+                        <p class="admin-muted" style="font-size: 12px; margin-bottom: 6px;">Foto bukti paket sampai</p>
+                        <a href="{{ $pesanan->foto_bukti_url }}" target="_blank" rel="noopener">
+                            <img src="{{ $pesanan->foto_bukti_url }}" alt="Foto bukti paket sampai" style="width: 100%; border-radius: 8px;">
+                        </a>
+                    </div>
                 @endif
             </div>
         </div>

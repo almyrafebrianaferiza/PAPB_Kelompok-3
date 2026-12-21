@@ -4,7 +4,10 @@ namespace Tests\Feature;
 
 use App\Enums\StatusPesanan;
 use App\Models\Pesanan;
+use App\Services\ServisPesanan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class AdminPesananTest extends TestCase
@@ -159,5 +162,61 @@ class AdminPesananTest extends TestCase
             ->assertSessionHasErrors('catatan');
 
         $this->assertSame($jumlahAwal, Pesanan::findOrFail(1)->riwayatStatus()->count());
+    }
+
+    public function test_foto_bukti_sampai_tersimpan_dan_tampil_di_api(): void
+    {
+        Storage::fake('public');
+        Pesanan::whereKey(2)->update(['status' => StatusPesanan::Dikirim->value]);
+
+        $this->sebagaiAdmin()
+            ->post(route('admin.pesanan.foto-bukti', 2), ['foto' => UploadedFile::fake()->image('bukti.jpg', 800, 600)])
+            ->assertSessionHasNoErrors();
+
+        $pesanan = Pesanan::findOrFail(2);
+        Storage::disk('public')->assertExists($pesanan->foto_bukti_sampai);
+        $this->assertStringStartsWith('bukti-sampai/', $pesanan->foto_bukti_sampai);
+        $this->assertSame(ServisPesanan::CATATAN_PAKET_SAMPAI, $pesanan->riwayatStatus->last()->catatan);
+
+        $this->withHeaders($this->headerPembeli($pesanan->pelanggan))
+            ->getJson('/api/pesanan/2')
+            ->assertOk()
+            ->assertJsonPath('data.foto_bukti_url', url('/media/storage/'.$pesanan->foto_bukti_sampai));
+
+        $this->get('/media/storage/'.$pesanan->foto_bukti_sampai)->assertOk();
+    }
+
+    public function test_mengganti_foto_bukti_menghapus_foto_lama_tanpa_baris_linimasa_baru(): void
+    {
+        Storage::fake('public');
+        Pesanan::whereKey(2)->update(['status' => StatusPesanan::Dikirim->value]);
+
+        $this->sebagaiAdmin()->post(route('admin.pesanan.foto-bukti', 2), ['foto' => UploadedFile::fake()->image('a.jpg')]);
+        $fotoLama = Pesanan::findOrFail(2)->foto_bukti_sampai;
+        $jumlahRiwayat = Pesanan::findOrFail(2)->riwayatStatus()->count();
+
+        $this->sebagaiAdmin()->post(route('admin.pesanan.foto-bukti', 2), ['foto' => UploadedFile::fake()->image('b.jpg')]);
+
+        $pesanan = Pesanan::findOrFail(2);
+        $this->assertNotSame($fotoLama, $pesanan->foto_bukti_sampai);
+        Storage::disk('public')->assertMissing($fotoLama);
+        Storage::disk('public')->assertExists($pesanan->foto_bukti_sampai);
+        $this->assertSame($jumlahRiwayat, $pesanan->riwayatStatus()->count());
+    }
+
+    public function test_foto_bukti_ditolak_bila_pesanan_belum_dikirim(): void
+    {
+        Storage::fake('public');
+
+        $this->sebagaiAdmin()
+            ->post(route('admin.pesanan.foto-bukti', 1), ['foto' => UploadedFile::fake()->image('bukti.jpg')])
+            ->assertSessionHasErrors('foto');
+
+        $this->sebagaiAdmin()
+            ->post(route('admin.pesanan.foto-bukti', 1), ['foto' => UploadedFile::fake()->create('bukan-gambar.pdf', 10, 'application/pdf')])
+            ->assertSessionHasErrors('foto');
+
+        $this->assertNull(Pesanan::findOrFail(1)->foto_bukti_sampai);
+        $this->assertSame([], Storage::disk('public')->allFiles('bukti-sampai'));
     }
 }

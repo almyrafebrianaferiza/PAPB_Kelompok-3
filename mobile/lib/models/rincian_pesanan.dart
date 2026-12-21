@@ -63,6 +63,7 @@ class RincianPesanan {
   final String nomorPesanan;
   final String status;
   final String? nomorResi;
+  final String? fotoBuktiUrl;
   final List<String> statusBerikutnya;
   final String namaPenerima;
   final String alamatPenerima;
@@ -82,6 +83,7 @@ class RincianPesanan {
     required this.nomorPesanan,
     required this.status,
     this.nomorResi,
+    this.fotoBuktiUrl,
     required this.statusBerikutnya,
     required this.namaPenerima,
     required this.alamatPenerima,
@@ -112,6 +114,7 @@ class RincianPesanan {
       nomorPesanan: json['nomor_pesanan'] as String? ?? '-',
       status: json['status'] as String,
       nomorResi: json['nomor_resi'] as String?,
+      fotoBuktiUrl: json['foto_bukti_url'] as String?,
       statusBerikutnya: rawStatusNext.map((s) => s.toString()).toList(),
       namaPenerima: json['nama_penerima'] as String? ?? '',
       alamatPenerima: json['alamat_penerima'] as String? ?? '',

@@ -270,6 +270,30 @@ void main() {
       expect(find.text('Pesanan dikirim'), findsOneWidget);
       expect(find.text('Paket tiba di hub Surabaya'), findsOneWidget);
     });
+
+    testWidgets('foto bukti sampai tampil di atas tombol Pesanan Diterima',
+        (tester) async {
+      final repo = RepositoriPalsu()..tambahPesanan(status: 'dikirim');
+      repo.pesanan.single['foto_bukti_url'] =
+          'https://contoh.test/media/storage/bukti-sampai/a.jpg';
+
+      await pasang(tester, repo, const RincianPesananPage(idPesanan: 1));
+
+      final judulFoto = find.text('Foto Bukti Paket Sampai');
+      final tombol = find.text('Pesanan Diterima');
+      expect(judulFoto, findsOneWidget);
+      expect(tombol, findsOneWidget);
+      expect(tester.getTopLeft(judulFoto).dy,
+          lessThan(tester.getTopLeft(tombol).dy));
+    });
+
+    testWidgets('tanpa foto bukti tidak ada bagian foto', (tester) async {
+      final repo = RepositoriPalsu()..tambahPesanan(status: 'dikirim');
+
+      await pasang(tester, repo, const RincianPesananPage(idPesanan: 1));
+
+      expect(find.text('Foto Bukti Paket Sampai'), findsNothing);
+    });
   });
 
   group('Halaman invoice', () {

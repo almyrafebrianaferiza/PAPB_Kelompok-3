@@ -1831,6 +1831,13 @@
             "nullable": true,
             "example": null
           },
+          "foto_bukti_url": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "description": "Foto bukti paket sampai dari penjual; terisi saat dikirim/selesai",
+            "example": "https://zenvora-store.my.id/media/storage/bukti-sampai/contoh.jpg"
+          },
           "nama_penerima": {
             "type": "string",
             "example": "Pembeli Uji"
