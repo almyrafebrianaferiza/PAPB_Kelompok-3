@@ -76,7 +76,7 @@ jobs:
         run: flutter analyze
 
       - name: Unit & widget test
-        run: flutter test --exclude-tags server
+        run: flutter test
 
   apk:
     name: Bangun APK

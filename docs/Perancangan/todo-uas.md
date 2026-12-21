@@ -775,7 +775,7 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
 - **Perintah**: menu admin "Pelanggan" dengan tombol reset kata sandi (kata sandi sementara tampil sekali); layar masuk mobile: tautan "Lupa kata sandi?" berisi petunjuk menghubungi admin. Versi email ditunda (server belum punya SMTP).
 - **Commit**: `feat: reset kata sandi pembeli oleh admin`
 
-> Setelah setiap blok: `php artisan test --compact`, `flutter test --exclude-tags server`, push, deploy S2 (`PERAN=primary`) lalu S3, build ulang APK bila mobile berubah. Revisi tampilan (termasuk animasi klik produk) dikerjakan **setelah** R1–R5.
+> Setelah setiap blok: `php artisan test --compact`, `flutter test`, push, deploy S2 (`PERAN=primary`) lalu S3, build ulang APK bila mobile berubah. Revisi tampilan (termasuk animasi klik produk) dikerjakan **setelah** R1–R5.
 
 ---
 
