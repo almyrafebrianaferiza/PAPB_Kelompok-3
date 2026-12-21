@@ -2,6 +2,7 @@
 
 use App\Exceptions\BentrokException;
 use App\Exceptions\TokenTidakValidException;
+use App\Http\Middleware\HeaderKeamanan;
 use App\Http\Middleware\PastikanAdmin;
 use App\Http\Middleware\TandaiServer;
 use App\Support\Respons;
@@ -36,6 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(TandaiServer::class);
+        $middleware->append(HeaderKeamanan::class);
 
         $middleware->alias([
             'admin' => PastikanAdmin::class,

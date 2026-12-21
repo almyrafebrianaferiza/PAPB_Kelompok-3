@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\View\View;
 
@@ -40,6 +41,11 @@ class AuthController extends Controller
 
         if (RateLimiter::tooManyAttempts($kunci, 5)) {
             $detik = RateLimiter::availableIn($kunci);
+            Log::warning('Masuk admin diblokir sementara', [
+                'ip' => $request->ip(),
+                'email' => $kredensial['email'],
+                'sisa_detik' => $detik,
+            ]);
 
             return back()
                 ->withInput($request->only('email'))
@@ -51,6 +57,12 @@ class AuthController extends Controller
 
         if (! $emailCocok || ! $sandiCocok) {
             RateLimiter::hit($kunci, 60);
+            // Kata sandi yang dicoba tidak pernah dicatat.
+            Log::warning('Percobaan masuk admin gagal', [
+                'ip' => $request->ip(),
+                'email' => $kredensial['email'],
+                'percobaan' => RateLimiter::attempts($kunci),
+            ]);
 
             return back()
                 ->withInput($request->only('email'))
@@ -58,6 +70,7 @@ class AuthController extends Controller
         }
 
         RateLimiter::clear($kunci);
+        Log::info('Admin masuk', ['ip' => $request->ip(), 'email' => $kredensial['email']]);
 
         $request->session()->regenerate();
         $request->session()->put('admin_terautentikasi', true);

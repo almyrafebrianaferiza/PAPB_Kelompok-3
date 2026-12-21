@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
+use Mockery;
 use Tests\TestCase;
 
 class AdminPanelTest extends TestCase
@@ -75,6 +77,35 @@ class AdminPanelTest extends TestCase
         $response->assertRedirect('/admin/masuk');
         $response->assertSessionHasErrors('email');
         $this->assertFalse(session('admin_terautentikasi', false));
+    }
+
+    public function test_percobaan_masuk_gagal_dicatat_tanpa_kata_sandi(): void
+    {
+        Log::spy();
+
+        $this->post('/admin/masuk', [
+            'email' => 'penyusup@contoh.test',
+            'password' => 'tebakan-rahasia',
+        ]);
+
+        Log::shouldHaveReceived('warning')->once()->with(
+            'Percobaan masuk admin gagal',
+            Mockery::on(fn (array $konteks): bool => $konteks['email'] === 'penyusup@contoh.test'
+                && $konteks['percobaan'] === 1
+                && ! in_array('tebakan-rahasia', $konteks, true)),
+        );
+    }
+
+    public function test_halaman_masuk_membawa_header_keamanan(): void
+    {
+        $this->get('/admin/masuk')
+            ->assertHeader('X-Frame-Options', 'DENY')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+            ->assertHeaderMissing('Strict-Transport-Security');
+
+        $this->get('https://localhost/admin/masuk')
+            ->assertHeader('Strict-Transport-Security', 'max-age=31536000');
     }
 
     public function test_admin_dapat_keluar(): void
