@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -40,6 +42,13 @@ class _RincianPesananPageState extends State<RincianPesananPage>
   bool _sedangMengubah = false;
   bool _sudahMembukaBayar = false;
 
+  // Konfirmasi Midtrans biasanya tiba beberapa detik setelah pembeli kembali
+  // dari browser, jadi status dibaca ulang berkala selama waktu itu.
+  static const _jedaPantauBayar = Duration(seconds: 3);
+  static const _batasPantauBayar = 40; // 40 x 3 detik = 2 menit
+  Timer? _pemantauBayar;
+  int _sisaPantauBayar = 0;
+
   late final PenyediaPesanan _penyediaPesanan;
 
   @override
@@ -59,6 +68,7 @@ class _RincianPesananPageState extends State<RincianPesananPage>
 
   @override
   void dispose() {
+    _hentikanPantauBayar();
     WidgetsBinding.instance.removeObserver(this);
     _penyediaPesanan.pesananDiperbarui.removeListener(_saatServerMemberiTahu);
     super.dispose();
@@ -78,12 +88,14 @@ class _RincianPesananPageState extends State<RincianPesananPage>
     });
 
     try {
+      final statusLama = _pesanan?.status;
       final p = await context.read<PenyediaPesanan>().rincian(widget.idPesanan);
       if (mounted) {
         setState(() {
           _pesanan = p;
           _keadaan = KeadaanMuat.berhasil;
         });
+        _kabarkanHasilBayar(statusLama, p);
       }
     } on GalatApi catch (e) {
       if (mounted) {
@@ -116,6 +128,7 @@ class _RincianPesananPageState extends State<RincianPesananPage>
         galat = 'Alamat pembayaran tidak valid.';
       } else if (await widget.bukaTautan(alamat)) {
         _sudahMembukaBayar = true;
+        _mulaiPantauBayar();
       } else {
         galat = 'Tidak dapat membuka halaman pembayaran.';
       }
@@ -144,20 +157,82 @@ class _RincianPesananPageState extends State<RincianPesananPage>
     final penyedia = context.read<PenyediaPesanan>();
     penyedia.hapusCache(widget.idPesanan);
     try {
+      final statusLama = _pesanan?.status;
       final p = await penyedia.rincian(widget.idPesanan);
-      if (mounted) setState(() => _pesanan = p);
+      if (mounted) {
+        setState(() => _pesanan = p);
+        _kabarkanHasilBayar(statusLama, p);
+      }
     } on GalatApi catch (_) {
       // status lama tetap ditampilkan
     }
   }
 
-  // Pembeli kembali dari browser setelah membayar
+  void _mulaiPantauBayar() {
+    _hentikanPantauBayar();
+    _sisaPantauBayar = _batasPantauBayar;
+    _pemantauBayar = Timer.periodic(_jedaPantauBayar, (_) {
+      if (!mounted ||
+          _pesanan?.status != 'menunggu_pembayaran' ||
+          _sisaPantauBayar-- <= 0) {
+        _hentikanPantauBayar();
+        return;
+      }
+      _muatUlangDiam();
+    });
+  }
+
+  void _hentikanPantauBayar() {
+    _pemantauBayar?.cancel();
+    _pemantauBayar = null;
+  }
+
+  // Status berpindah dari menunggu pembayaran: beri tahu pembeli hasilnya.
+  void _kabarkanHasilBayar(String? statusLama, RincianPesanan baru) {
+    if (statusLama != 'menunggu_pembayaran' || baru.status == statusLama) {
+      return;
+    }
+    _hentikanPantauBayar();
+
+    if (!baru.lunas) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Pembayaran tidak selesai, pesanan dibatalkan.'),
+      ));
+      return;
+    }
+
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.check_circle, color: ZWarna.sukses, size: 48),
+        title: const Text('Pembayaran Berhasil'),
+        content: Text(
+          'Pembayaran ${baru.nomorPesanan} sudah diterima. '
+          'Penjual akan segera mengemas pesanan Anda.',
+          textAlign: TextAlign.center,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Pembeli kembali dari browser setelah membayar; selama aplikasi di latar
+  // belakang pemantauan dihentikan agar tidak membebani baterai dan server.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed &&
-        _sudahMembukaBayar &&
-        _pesanan?.status == 'menunggu_pembayaran') {
+    if (!_sudahMembukaBayar || _pesanan?.status != 'menunggu_pembayaran') {
+      return;
+    }
+    if (state == AppLifecycleState.resumed) {
       _muatUlangDiam();
+      _mulaiPantauBayar();
+    } else if (state == AppLifecycleState.paused) {
+      _hentikanPantauBayar();
     }
   }
 
