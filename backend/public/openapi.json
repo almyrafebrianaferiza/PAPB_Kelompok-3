@@ -1934,6 +1934,11 @@
             "items": {
               "type": "object",
               "properties": {
+                "status_dari": {
+                  "type": "string",
+                  "nullable": true,
+                  "example": "dibayar"
+                },
                 "status_ke": {
                   "type": "string",
                   "example": "dibayar"
@@ -1959,7 +1964,8 @@
                   "format": "date-time"
                 }
               }
-            }
+            },
+            "description": "Berurut dari yang paling lama. Baris dengan status_dari = status_ke adalah update posisi paket dari penjual; isinya ada di catatan."
           }
         }
       },

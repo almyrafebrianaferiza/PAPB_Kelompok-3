@@ -91,6 +91,31 @@ class PesananController extends Controller
     }
 
     /**
+     * Menambah update posisi paket ke linimasa pesanan yang sedang dikirim.
+     */
+    public function tambahPosisi(Request $request, Pesanan $pesanan): RedirectResponse
+    {
+        $data = $request->validate([
+            'catatan' => ['required', 'string', 'max:150'],
+        ], [
+            'catatan.required' => 'Posisi paket wajib diisi.',
+            'catatan.max' => 'Posisi paket maksimal 150 karakter.',
+        ]);
+
+        $catatan = trim($data['catatan']);
+
+        try {
+            $pesananBaru = $this->servisPesanan->tambahPosisiPaket($pesanan->id, $catatan);
+        } catch (BentrokException $exception) {
+            return back()->withErrors(['catatan' => $exception->getMessage()]);
+        }
+
+        $this->servisNotifikasi->posisiPaket($pesananBaru, $catatan);
+
+        return back()->with('status', "Posisi paket {$pesanan->nomor_pesanan} diperbarui.");
+    }
+
+    /**
      * Menyimpan nomor resi lalu memajukan pesanan ke status dikirim.
      */
     public function simpanResi(Request $request, Pesanan $pesanan): RedirectResponse

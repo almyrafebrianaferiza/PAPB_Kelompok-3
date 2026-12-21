@@ -76,6 +76,7 @@
                                 <th>Dari</th>
                                 <th>Ke</th>
                                 <th>Oleh</th>
+                                <th>Catatan</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -91,6 +92,7 @@
                                     </td>
                                     <td>@include('admin.partials.badge-status', ['status' => $riwayat->status_ke])</td>
                                     <td>{{ ucfirst($riwayat->oleh) }}</td>
+                                    <td>{{ $riwayat->catatan ?? '-' }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -228,6 +230,24 @@
                                 <input id="nomor_resi" type="text" name="nomor_resi" value="{{ $pesanan->nomor_resi }}" class="admin-input" required>
                             </div>
                             <button type="submit" class="admin-btn admin-btn-ghost admin-btn-block">Perbarui Resi</button>
+                        </form>
+
+                        <form method="POST" action="{{ route('admin.pesanan.posisi', $pesanan) }}" class="admin-inline-form" style="margin-top: 14px;">
+                            @csrf
+                            <div class="admin-field" style="margin-bottom: 0;">
+                                <label for="catatan">Update Posisi Paket</label>
+                                <input
+                                    id="catatan"
+                                    type="text"
+                                    name="catatan"
+                                    value="{{ old('catatan') }}"
+                                    maxlength="150"
+                                    class="admin-input @error('catatan') is-invalid @enderror"
+                                    placeholder="Contoh: Paket tiba di hub Surabaya"
+                                    required
+                                >
+                            </div>
+                            <button type="submit" class="admin-btn admin-btn-primary admin-btn-block">Tambah ke Linimasa</button>
                         </form>
                     @endif
                 @endif

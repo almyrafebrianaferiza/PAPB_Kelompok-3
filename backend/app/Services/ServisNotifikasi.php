@@ -82,6 +82,18 @@ class ServisNotifikasi
     }
 
     /**
+     * Mengabarkan posisi terbaru paket yang sedang dikirim.
+     */
+    public function posisiPaket(Pesanan $pesanan, string $catatan): int
+    {
+        return $this->kirimKePelanggan($pesanan->pelanggan_id, "Posisi paket {$pesanan->nomor_pesanan}", $catatan, [
+            'jenis' => 'pesanan',
+            'pesanan_id' => (string) $pesanan->id,
+            'status' => $pesanan->status,
+        ]);
+    }
+
+    /**
      * @param  array<string, string>  $data
      * @return int Jumlah perangkat yang berhasil dikirimi
      */

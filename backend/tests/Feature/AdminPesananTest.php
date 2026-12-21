@@ -123,4 +123,41 @@ class AdminPesananTest extends TestCase
 
         $this->assertNull(Pesanan::findOrFail(1)->nomor_resi);
     }
+
+    public function test_posisi_paket_masuk_linimasa_tanpa_mengubah_status(): void
+    {
+        Pesanan::whereKey(2)->update(['status' => StatusPesanan::Dikirim->value]);
+
+        $this->sebagaiAdmin()
+            ->post(route('admin.pesanan.posisi', 2), ['catatan' => '  Paket tiba di hub Surabaya  '])
+            ->assertSessionHasNoErrors();
+
+        $pesanan = Pesanan::findOrFail(2);
+        $riwayat = $pesanan->riwayatStatus->last();
+
+        $this->assertSame(StatusPesanan::Dikirim->value, $pesanan->status);
+        $this->assertSame('dikirim', $riwayat->status_dari);
+        $this->assertSame('dikirim', $riwayat->status_ke);
+        $this->assertSame('admin', $riwayat->oleh);
+        $this->assertSame('Paket tiba di hub Surabaya', $riwayat->catatan);
+
+        $this->sebagaiAdmin()
+            ->get(route('admin.pesanan.show', 2))
+            ->assertSee('Paket tiba di hub Surabaya');
+    }
+
+    public function test_posisi_paket_ditolak_bila_pesanan_belum_dikirim(): void
+    {
+        $jumlahAwal = Pesanan::findOrFail(1)->riwayatStatus()->count();
+
+        $this->sebagaiAdmin()
+            ->post(route('admin.pesanan.posisi', 1), ['catatan' => 'Paket tiba di hub Surabaya'])
+            ->assertSessionHasErrors('catatan');
+
+        $this->sebagaiAdmin()
+            ->post(route('admin.pesanan.posisi', 1), ['catatan' => ''])
+            ->assertSessionHasErrors('catatan');
+
+        $this->assertSame($jumlahAwal, Pesanan::findOrFail(1)->riwayatStatus()->count());
+    }
 }

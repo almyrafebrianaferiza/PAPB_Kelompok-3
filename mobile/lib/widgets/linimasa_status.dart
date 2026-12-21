@@ -64,7 +64,9 @@ class LinimasaStatus extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    _label[r.status] ?? r.status,
+                    r.pembaruanPosisi
+                        ? r.catatan!
+                        : _label[r.status] ?? r.status,
                     style: TextStyle(
                         fontSize: 13,
                         fontWeight:
@@ -76,7 +78,7 @@ class LinimasaStatus extends StatelessWidget {
                     style: const TextStyle(
                         fontSize: 11, color: ZWarna.teksSekunder),
                   ),
-                  if (r.catatan != null)
+                  if (r.catatan != null && !r.pembaruanPosisi)
                     Text(r.catatan!, style: const TextStyle(fontSize: 11.5)),
                 ],
               ),

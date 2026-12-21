@@ -26,6 +26,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::get('pesanan/{pesanan}', [PesananController::class, 'show'])->name('pesanan.show');
         Route::post('pesanan/{pesanan}/status', [PesananController::class, 'ubahStatus'])->name('pesanan.status');
         Route::post('pesanan/{pesanan}/resi', [PesananController::class, 'simpanResi'])->name('pesanan.resi');
+        Route::post('pesanan/{pesanan}/posisi', [PesananController::class, 'tambahPosisi'])->name('pesanan.posisi');
 
         Route::get('log-notifikasi', [LogNotifikasiController::class, 'index'])->name('log-notifikasi.index');
 

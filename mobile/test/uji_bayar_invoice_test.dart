@@ -245,6 +245,31 @@ void main() {
       expect(find.textContaining('Penjual'), findsWidgets);
       expect(find.text('Nomor resi: ZNV-RESI-9'), findsOneWidget);
     });
+
+    testWidgets('update posisi paket tampil sebagai langkah sendiri',
+        (tester) async {
+      final repo = RepositoriPalsu()..tambahPesanan(status: 'dikirim');
+      repo.pesanan.single['riwayat_status'] = [
+        {
+          'status_dari': 'diproses',
+          'status_ke': 'dikirim',
+          'oleh': 'admin',
+          'waktu': '2026-12-13T08:00:00Z'
+        },
+        {
+          'status_dari': 'dikirim',
+          'status_ke': 'dikirim',
+          'oleh': 'admin',
+          'catatan': 'Paket tiba di hub Surabaya',
+          'waktu': '2026-12-14T08:00:00Z'
+        },
+      ];
+
+      await pasang(tester, repo, const RincianPesananPage(idPesanan: 1));
+
+      expect(find.text('Pesanan dikirim'), findsOneWidget);
+      expect(find.text('Paket tiba di hub Surabaya'), findsOneWidget);
+    });
   });
 
   group('Halaman invoice', () {

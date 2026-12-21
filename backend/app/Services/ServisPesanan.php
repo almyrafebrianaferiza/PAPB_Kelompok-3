@@ -84,6 +84,32 @@ class ServisPesanan
      * Menutup tagihan Midtrans pesanan yang dibatalkan agar tidak bisa dibayar.
      * Kegagalan hanya dicatat: pembatalan pesanan tetap berlaku.
      */
+    /**
+     * Mencatat posisi terbaru paket yang sedang dikirim (mis. "Paket tiba di hub
+     * Surabaya"). Status tidak berubah; baris riwayat dikirim -> dikirim.
+     *
+     * @throws BentrokException bila pesanan tidak sedang dikirim
+     */
+    public function tambahPosisiPaket(int $pesananId, string $catatan): Pesanan
+    {
+        return DB::transaction(function () use ($pesananId, $catatan) {
+            $pesanan = Pesanan::lockForUpdate()->findOrFail($pesananId);
+
+            if ($pesanan->status !== StatusPesanan::Dikirim->value) {
+                throw new BentrokException('Posisi paket hanya dapat diperbarui saat pesanan berstatus dikirim');
+            }
+
+            $pesanan->riwayatStatus()->create([
+                'status_dari' => $pesanan->status,
+                'status_ke' => $pesanan->status,
+                'oleh' => 'admin',
+                'catatan' => $catatan,
+            ]);
+
+            return $pesanan;
+        });
+    }
+
     public function batalkanTransaksiGateway(Pesanan $pesanan): void
     {
         $pembayaran = $pesanan->pembayaran()->first();
@@ -153,6 +179,7 @@ class ServisPesanan
                 'jenis' => $pesanan->pembayaran->jenis_pembayaran,
             ] : null,
             'riwayat_status' => $pesanan->riwayatStatus->map(fn ($riwayat) => [
+                'status_dari' => $riwayat->status_dari,
                 'status_ke' => $riwayat->status_ke,
                 'oleh' => $riwayat->oleh,
                 'catatan' => $riwayat->catatan,

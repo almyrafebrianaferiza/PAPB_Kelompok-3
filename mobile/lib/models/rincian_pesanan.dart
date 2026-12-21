@@ -41,16 +41,21 @@ class DetailItemPesanan {
 }
 
 class RiwayatStatus {
+  final String? statusDari;
   final String status;
   final String oleh;
   final String? catatan;
   final String waktu;
 
   RiwayatStatus.fromJson(Map<String, dynamic> json)
-      : status = json['status_ke'] as String,
+      : statusDari = json['status_dari'] as String?,
+        status = json['status_ke'] as String,
         oleh = json['oleh'] as String? ?? 'sistem',
         catatan = json['catatan'] as String?,
         waktu = json['waktu'] as String? ?? '';
+
+  // Update posisi paket dari penjual: status tetap, hanya catatan yang baru.
+  bool get pembaruanPosisi => statusDari == status && catatan != null;
 }
 
 class RincianPesanan {
