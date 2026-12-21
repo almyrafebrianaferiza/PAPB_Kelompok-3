@@ -25,7 +25,9 @@
 | E | Pengiriman, riwayat status, log notifikasi | 6 | E1 ✔ E2 ✔ E3 ✔ E4 ✔ E5 ✔ E6 ✔ |
 | F | Kode siap dua server | 6 | F1 ✔ F2 ✔ F3 ✔ F4 ✔ F5 ✔ F6 ✔ |
 | G | Swagger | 2 | G1 ✔ G2 ✔ |
-| H | **Setup 3 VPS** | 13 | ☐ |
+| H | **Setup 3 VPS** | 13 | sudah jalan (oleh rekan); deploy kode terbaru 21 Des ✔ |
+| R | **Perbaikan fungsi** (zona kurir, batas berat, dll.) | 10 | ☐ |
+| U | **Skenario uji dosen** | 12 | ☐ |
 | I | **Deploy aplikasi dan uji kegagalan** | 7 | ☐ |
 | J | APK release | 3 | ☐ |
 | K | Nilai tambah (k6, Docker) | 2 | ☐ |
@@ -703,6 +705,97 @@ Midtrans dipanggil lewat HTTP client bawaan Laravel (tanpa paket). Swagger UI di
 - **Verifikasi**: bayar satu pesanan lewat simulator; halaman log notifikasi admin menampilkan baris baru dengan kolom server (bisa `server-2` atau `server-3`).
 
 > **Tonggak 2 — VPS siap**: H1–H13 `[x]`.
+
+---
+
+## Fase R — Perbaikan fungsi (sebelum revisi tampilan)
+
+> Asal kirim toko: **Kota Malang**. Zona dihitung server dari kota tujuan:
+> **kota** = Malang Raya (Kota Malang, Kab. Malang, Kota Batu) · **jawa** = luar kota, masih di Pulau Jawa (Jatim, Jateng, DIY, Jabar, DKI, Banten) · **nusantara** = luar Pulau Jawa.
+> Batas berat awal (boleh diubah di seeder): Kota 20 kg · Jawa 50 kg · Nusantara 30 kg.
+
+### [ ] R1 ★ Zona kirim ditentukan dari kota tujuan
+- **Masalah**: aplikasi mengirim `kota_id`, tetapi `GET /api/kurir` mengabaikannya, jadi kurir pertama (Zenvora Kota) selalu terpilih dari kota mana pun. Checkout juga menerima kurir apa saja.
+- **Perintah**:
+  ```bash
+  php artisan make:migration add_zona_to_kurir_table --no-interaction
+  php artisan make:migration add_kota_tujuan_to_pesanan_table --no-interaction
+  ```
+  1. `config/wilayah.php`: daftar kota/kabupaten tujuan (`id`, `nama`, `provinsi`); zona dihitung dari provinsi dan Malang Raya, tidak ditulis manual per kota.
+  2. Migrasi: `kurir.zona`, `kurir.max_berat_gram`; `pesanan.kota_tujuan`, `pesanan.zona_tujuan` (nullable untuk pesanan lama).
+  3. `KurirSeeder`: Zenvora Kota "Malang Raya", Zenvora Jawa "Luar kota (Pulau Jawa)", Zenvora Nusantara "Luar Pulau Jawa".
+  4. `GET /api/kurir?opsi=kota` menyertakan `zona`; `GET /api/kurir?kota_id=` hanya mengembalikan kurir zona itu.
+  5. `CheckoutRequest`: `kota_id` wajib; kurir yang tidak melayani zona tujuan ditolak 422. Kota dan zona disimpan di pesanan.
+  6. Mobile: memilih kota (bisa dicari) atau GPS → kurir dimuat ulang dan dipilih otomatis; label "RajaOngkir" dihapus; GPS mengenali "Kabupaten Malang" dan "Batu".
+  7. Admin: rincian pesanan menampilkan kota dan zona tujuan.
+  8. Hapus kode mati `ServisRajaOngkir::hitungTarif` dan variabel `RAJAONGKIR_*`.
+- **Verifikasi**: Malang → hanya Zenvora Kota; Surabaya/Bandung → Zenvora Jawa; Medan/Denpasar → Zenvora Nusantara; checkout Medan dengan Zenvora Kota → 422.
+- **Commit**: `feat: zona kurir ditentukan dari kota tujuan`
+
+### [ ] R2 ★ Batas berat per kurir
+- **Perintah**:
+  1. `ServisOngkir::hitung()`: total berat > `max_berat_gram` → `BentrokException` (409) "Total berat X kg melebihi batas Y kg untuk Zenvora …".
+  2. `GET /api/kurir`: setiap kurir membawa `bisa_dipakai` dan `alasan`.
+  3. Mobile: kurir yang tidak sanggup dinonaktifkan dengan alasannya; bila tidak ada yang sanggup, tampil "Kurangi jumlah barang".
+- **Verifikasi**: keranjang 3 TV LG 50" (37,5 kg) ke Malang → 409; ke Bandung → lolos.
+- **Commit**: `feat: tolak checkout yang melebihi batas berat kurir`
+
+### [ ] R3 ★ Dokumen sesuai aturan ongkir
+- **Perintah**: README bagian 2 (rumus tanpa `tarif_dasar`, zona, batas berat), `openapi.json` (kurir: `zona`, `max_berat_gram`, `bisa_dipakai`; checkout: `kota_id`).
+- **Commit**: `docs: aturan zona dan batas berat ongkir`
+
+### [ ] R4 ★ Gambar sesuai produk
+- **Perintah**: tim menyiapkan 15 foto (png/jpg, maks 2 MB, satu per produk). Unggah lewat web admin produksi (otomatis tersedia di S3 lewat NFS). Untuk lokal: simpan di `backend/storage/app/public/products/` dan perbarui `gambar_path` di `ProdukSeeder`.
+- **Verifikasi**: tidak ada produk berbagi gambar merek lain (LG/Dell/TCL ≠ apple.png, Acer ≠ lenovo.png).
+- **Commit**: `chore: gambar khusus setiap produk`
+
+### [ ] R5 ★ Halaman utama diarahkan ke panel admin
+- **Perintah**: `routes/web.php`: `/` → `redirect()->route('admin.dashboard')` (tamu otomatis ke halaman masuk). Hapus `welcome.blade.php`.
+- **Verifikasi**: uji dosen "buka web tanpa login → dialihkan ke login" untuk `/` dan `/admin`.
+- **Commit**: `fix(admin): halaman utama diarahkan ke panel admin`
+
+### [ ] R6 ◇ Update posisi paket (lacak ala Shopee)
+- **Perintah**: form "Tambah update pengiriman" di rincian admin saat status `dikirim` → baris `riwayat_status_pesanan` (status tetap `dikirim`, `oleh` = admin, `catatan` = mis. "Paket tiba di hub Surabaya"). Linimasa mobile sudah menampilkan catatan.
+- **Commit**: `feat: update posisi paket di linimasa`
+
+### [ ] R7 ◇ Pengerasan login admin
+- **Perintah**: `.env` server: `SESSION_SECURE_COOKIE=true`, `ADMIN_EMAIL` bukan bawaan; middleware header keamanan (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`); catat percobaan masuk gagal ke log.
+- **Commit**: `feat(admin): pengerasan halaman masuk`
+
+### [ ] R8 ◇ Kebersihan sebelum dinilai
+- **Perintah**: hapus `add_header X-Served-By` di Nginx S2/S3 (header ganda); perbarui atau hapus koleksi Postman lama; perbarui atau hapus tes bertanda `server`; hapus `image_picker` bila R9 tidak dikerjakan.
+- **Commit**: `chore: rapikan sisa token statis dan header ganda`
+
+### [ ] R9 ◇ Foto bukti paket sampai
+- **Perintah**: kolom `pesanan.foto_bukti_sampai`; admin mengunggah foto saat `dikirim`; API rincian `foto_bukti_url`; mobile menampilkan foto di atas tombol **Pesanan Diterima**.
+- **Commit**: `feat: foto bukti paket sampai`
+
+### [ ] R10 ◇ Lupa kata sandi (versi admin)
+- **Perintah**: menu admin "Pelanggan" dengan tombol reset kata sandi (kata sandi sementara tampil sekali); layar masuk mobile: tautan "Lupa kata sandi?" berisi petunjuk menghubungi admin. Versi email ditunda (server belum punya SMTP).
+- **Commit**: `feat: reset kata sandi pembeli oleh admin`
+
+> Setelah setiap blok: `php artisan test --compact`, `flutter test --exclude-tags server`, push, deploy S2 (`PERAN=primary`) lalu S3, build ulang APK bila mobile berubah. Revisi tampilan (termasuk animasi klik produk) dikerjakan **setelah** R1–R5.
+
+---
+
+## Fase U — Skenario uji dosen (wajib lolos)
+
+| # | Skenario | Hasil yang diharapkan | Didukung oleh | Status |
+|---|---|---|---|---|
+| W1 | Buka web tanpa login | Dialihkan ke halaman masuk | `PastikanAdmin`, R5 untuk `/` | ☐ |
+| W2 | Ubah stok produk di admin | Stok baru tampil di mobile | Admin produk + replikasi | ☐ |
+| W3 | Buka daftar unit | Nomor seri tampil | Admin Unit & Serial | ☐ |
+| W4 | Ubah status pesanan | Status berubah hanya ke tujuan yang sah | `StatusPesanan` | ☐ |
+| W5 | Simpan nomor resi | Resi tersimpan, pesanan dikirim | Admin resi | ☐ |
+| W6 | Buka log notifikasi | Notifikasi tampil | Log Pembayaran (E5) | ☐ |
+| W7 | Buka dasbor | Ringkasan tampil | Dashboard admin | ☐ |
+| N1 | 100 pengguna (nilai tambah) | Galat < 1% | K1 (k6) | ☐ |
+| N2 | Katalog | p95 < 2 detik | K1 (k6) | ☐ |
+| N3 | Satu server mati | Tetap melayani | I4 | ☐ |
+| N4 | Tanpa JWT | Ditolak 401 | `AutentikasiJwt` (I6: lolos 21 Des) | ☐ |
+| N5 | Notifikasi ganda | Diproses sekali | D9 lokal; ulangi di produksi lewat *Resend notification* | ☐ |
+
+Setiap baris diuji di **server produksi**, tangkapan layarnya disimpan di `docs/uas/bukti/`, lalu dicatat di `docs/uas/hasil-uji.md` (I7).
 
 ---
 
