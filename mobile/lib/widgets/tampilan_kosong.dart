@@ -26,19 +26,23 @@ class TampilanKosong extends StatelessWidget {
           children: [
             Container(
               padding: const EdgeInsets.all(22),
-              decoration: const BoxDecoration(
-                color: ZWarna.permukaanTinggi,
+              decoration: BoxDecoration(
+                color: ZWarna.oranyeLembut,
                 shape: BoxShape.circle,
+                border: Border.all(
+                  color: ZWarna.oranye.withValues(alpha: 0.14),
+                ),
               ),
-              child: Icon(ikon, size: 54, color: ZWarna.teksSamar),
+              child: Icon(ikon, size: 46, color: ZWarna.oranye),
             ),
             const SizedBox(height: 18),
             Text(
               judul,
               style: const TextStyle(
                 fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: ZWarna.putih,
+                fontWeight: FontWeight.w700,
+                color: ZWarna.hitam,
+                letterSpacing: -0.2,
               ),
               textAlign: TextAlign.center,
             ),
@@ -48,13 +52,14 @@ class TampilanKosong extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 14,
                 color: ZWarna.teksSekunder,
-                height: 1.4,
+                height: 1.45,
               ),
               textAlign: TextAlign.center,
             ),
             if (teksTombolAksi != null && saatTombolDitekan != null) ...[
               const SizedBox(height: 22),
               ElevatedButton(
+                style: tombolUtama(penuh: false),
                 onPressed: saatTombolDitekan,
                 child: Text(teksTombolAksi!),
               ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+
 import '../enums/keadaan_muat.dart';
 import '../exceptions/galat_api.dart';
 import '../models/produk.dart';
@@ -113,6 +114,55 @@ class _RincianProdukPageState extends State<RincianProdukPage> {
     }
   }
 
+  void _bukaZoomGambar(String? url) {
+    showDialog<void>(
+      context: context,
+      barrierColor: Colors.black87,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.all(16),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(ZRadius.besar),
+              child: Container(
+                constraints: const BoxConstraints(maxHeight: 560),
+                color: ZWarna.permukaanTinggi,
+                child: InteractiveViewer(
+                  minScale: 1,
+                  maxScale: 4,
+                  child: AspectRatio(
+                    aspectRatio: 1,
+                    child: GambarProduk(
+                      gambarUrl: url,
+                      ukuranIkon: 80,
+                      fit: BoxFit.contain,
+                      warnaLatar: ZWarna.permukaanTinggi,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 8,
+              right: 8,
+              child: Material(
+                color: ZWarna.permukaan,
+                shape: const CircleBorder(),
+                child: IconButton(
+                  tooltip: 'Tutup',
+                  icon: const Icon(Icons.close_rounded, color: ZWarna.hitam),
+                  onPressed: () => Navigator.pop(ctx),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   String _formatRupiah(num nominal) {
     final format =
         NumberFormat.currency(locale: 'id_ID', symbol: 'Rp', decimalDigits: 0);
@@ -122,6 +172,7 @@ class _RincianProdukPageState extends State<RincianProdukPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: ZWarna.latar,
       appBar: AppBar(title: const Text('Detail Produk')),
       body: _bangunBadan(),
       bottomNavigationBar: _bangunNavigasiBawah(),
@@ -130,7 +181,9 @@ class _RincianProdukPageState extends State<RincianProdukPage> {
 
   Widget _bangunBadan() {
     if (_keadaan == KeadaanMuat.memuat) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(
+        child: CircularProgressIndicator(color: ZWarna.oranye),
+      );
     }
 
     if (_keadaan == KeadaanMuat.galat) {
@@ -143,20 +196,30 @@ class _RincianProdukPageState extends State<RincianProdukPage> {
     final p = _produk!;
     final bool apakahHabis = p.isHabis;
 
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            height: 260,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final bool duaKolom = constraints.maxWidth >= 820;
+
+        final widgetFoto = GestureDetector(
+          onTap: () => _bukaZoomGambar(p.gambarUrl),
+          child: Container(
+            height: duaKolom ? 460 : 310,
             width: double.infinity,
-            color: ZWarna.permukaanTinggi,
+            decoration: BoxDecoration(
+              color: ZWarna.permukaanTinggi,
+              borderRadius: duaKolom
+                  ? BorderRadius.circular(ZRadius.ekstra)
+                  : BorderRadius.zero,
+              border: duaKolom ? Border.all(color: ZWarna.batas) : null,
+            ),
+            clipBehavior: Clip.antiAlias,
             child: Stack(
               children: [
                 Positioned.fill(
                   child: GambarProduk(
                     gambarUrl: p.gambarUrl,
                     ukuranIkon: 80,
+                    warnaLatar: ZWarna.permukaanTinggi,
                   ),
                 ),
                 if (apakahHabis)
@@ -165,175 +228,266 @@ class _RincianProdukPageState extends State<RincianProdukPage> {
                     left: 16,
                     child: PenandaHabis(),
                   ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          Container(
-            color: ZWarna.permukaan,
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: ZWarna.oranye.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        p.kategori,
-                        style: const TextStyle(
-                          color: ZWarna.oranyeTerang,
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                Positioned(
+                  bottom: 14,
+                  right: 14,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: ZWarna.permukaan.withValues(alpha: 0.92),
+                      borderRadius: BorderRadius.circular(ZRadius.penuh),
+                      border: Border.all(color: ZWarna.batas),
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      p.merek,
-                      style: const TextStyle(
-                        color: ZWarna.teksSekunder,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  p.nama,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: ZWarna.putih,
-                    height: 1.3,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  _formatRupiah(_hargaAktif),
-                  style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w900,
-                    color: ZWarna.oranye,
-                  ),
-                ),
-                if (p.varian.isNotEmpty) ...[
-                  const SizedBox(height: 14),
-                  const Text(
-                    'Pilihan Varian / Spesifikasi:',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: ZWarna.teksSekunder,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: p.varian.map((v) {
-                      final bool terpilih = _varianTerpilih?.id == v.id;
-                      final bool habis = v.isHabis;
-                      return ChoiceChip(
-                        selected: terpilih,
-                        selectedColor: ZWarna.oranye,
-                        backgroundColor: ZWarna.permukaanTinggi,
-                        side: BorderSide(
-                            color: terpilih ? ZWarna.oranye : ZWarna.batas),
-                        label: Text(
-                          '${v.namaVarian}${habis ? ' (Habis)' : ''}',
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.zoom_in_rounded,
+                            size: 15, color: ZWarna.charcoal),
+                        SizedBox(width: 4),
+                        Text(
+                          'Perbesar',
                           style: TextStyle(
-                            fontSize: 12,
-                            fontWeight:
-                                terpilih ? FontWeight.bold : FontWeight.w500,
-                            color: terpilih
-                                ? ZWarna.hitam
-                                : (habis ? ZWarna.teksSamar : ZWarna.putih),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: ZWarna.charcoal,
                           ),
                         ),
-                        onSelected: (selected) {
-                          if (selected) {
-                            setState(() {
-                              _varianTerpilih = v;
-                              if (_kuantitas > v.stok && v.stok > 0) {
-                                _kuantitas = v.stok;
-                              }
-                            });
-                          }
-                        },
-                      );
-                    }).toList(),
+                      ],
+                    ),
                   ),
-                ],
-                const SizedBox(height: 14),
-                const Divider(height: 1, color: ZWarna.batas),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    _itemSpesifikasi(
-                      Icons.inventory_2_outlined,
-                      'Sisa Stok',
-                      _apakahHabisAktif ? 'HABIS' : '$_stokAktif unit',
-                      _apakahHabisAktif ? ZWarna.galat : ZWarna.sukses,
+                ),
+              ],
+            ),
+          ),
+        );
+
+        final widgetInfo = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: ZWarna.permukaan,
+                borderRadius: BorderRadius.circular(
+                    duaKolom ? ZRadius.ekstra : ZRadius.besar),
+                border: Border.all(color: ZWarna.batas),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: ZWarna.oranyeLembut,
+                          borderRadius: BorderRadius.circular(ZRadius.penuh),
+                        ),
+                        child: Text(
+                          p.kategori,
+                          style: const TextStyle(
+                            color: ZWarna.oranyeGelap,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        p.merek,
+                        style: const TextStyle(
+                          color: ZWarna.teksSamar,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    p.nama,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                      color: ZWarna.hitam,
+                      height: 1.25,
+                      letterSpacing: -0.3,
                     ),
-                    _itemSpesifikasi(
-                      Icons.scale_outlined,
-                      'Berat Fisik',
-                      '${_varianTerpilih?.beratGram ?? p.beratGram} gram',
-                      ZWarna.putih,
+                  ),
+                  const SizedBox(height: 10),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    child: Text(
+                      _formatRupiah(_hargaAktif),
+                      key: ValueKey<int>(_hargaAktif),
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w700,
+                        color: ZWarna.oranye,
+                        letterSpacing: -0.4,
+                      ),
                     ),
-                    _itemSpesifikasi(
-                      Icons.verified_user_outlined,
-                      'Garansi Resmi',
-                      '${p.garansiBulan} Bulan',
-                      ZWarna.oranye,
+                  ),
+                  if (p.varian.isNotEmpty) ...[
+                    const SizedBox(height: 18),
+                    const Text(
+                      'Pilihan Varian / Spesifikasi',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: ZWarna.hitam,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: p.varian.map((v) {
+                        final bool terpilih = _varianTerpilih?.id == v.id;
+                        final bool habis = v.isHabis;
+                        return ChoiceChip(
+                          showCheckmark: false,
+                          selected: terpilih,
+                          selectedColor: ZWarna.hitam,
+                          backgroundColor: ZWarna.permukaan,
+                          side: BorderSide(
+                            color: terpilih ? ZWarna.hitam : ZWarna.batas,
+                            width: terpilih ? 1.4 : 1,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(ZRadius.sedang),
+                          ),
+                          label: Text(
+                            '${v.namaVarian}${habis ? ' (Habis)' : ''}',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight:
+                                  terpilih ? FontWeight.w600 : FontWeight.w500,
+                              color: terpilih
+                                  ? ZWarna.putih
+                                  : (habis
+                                      ? ZWarna.teksNonaktif
+                                      : ZWarna.charcoal),
+                            ),
+                          ),
+                          onSelected: (selected) {
+                            if (selected) {
+                              setState(() {
+                                _varianTerpilih = v;
+                                if (_kuantitas > v.stok && v.stok > 0) {
+                                  _kuantitas = v.stok;
+                                }
+                              });
+                            }
+                          },
+                        );
+                      }).toList(),
                     ),
                   ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          Container(
-            color: ZWarna.permukaan,
-            padding: const EdgeInsets.all(18),
-            width: double.infinity,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Deskripsi Produk',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: ZWarna.putih,
+                  const SizedBox(height: 18),
+                  const Divider(height: 1, color: ZWarna.batas),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      _itemSpesifikasi(
+                        Icons.inventory_2_outlined,
+                        'Sisa Stok',
+                        _apakahHabisAktif ? 'HABIS' : '$_stokAktif unit',
+                        _apakahHabisAktif ? ZWarna.galat : ZWarna.sukses,
+                      ),
+                      _itemSpesifikasi(
+                        Icons.scale_outlined,
+                        'Berat Fisik',
+                        '${_varianTerpilih?.beratGram ?? p.beratGram} gram',
+                        ZWarna.hitam,
+                      ),
+                      _itemSpesifikasi(
+                        Icons.verified_user_outlined,
+                        'Garansi Resmi',
+                        '${p.garansiBulan} Bulan',
+                        ZWarna.oranyeGelap,
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  p.deskripsi != null && p.deskripsi!.trim().isNotEmpty
-                      ? p.deskripsi!
-                      : 'Deskripsi belum tersedia untuk produk ini.',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: p.deskripsi != null && p.deskripsi!.trim().isNotEmpty
-                        ? ZWarna.teksSekunder
-                        : ZWarna.teksSamar,
-                    height: 1.5,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(20),
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: ZWarna.permukaan,
+                borderRadius: BorderRadius.circular(
+                    duaKolom ? ZRadius.ekstra : ZRadius.besar),
+                border: Border.all(color: ZWarna.batas),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Deskripsi Produk',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: ZWarna.hitam,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    p.deskripsi != null && p.deskripsi!.trim().isNotEmpty
+                        ? p.deskripsi!
+                        : 'Deskripsi belum tersedia untuk produk ini.',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color:
+                          p.deskripsi != null && p.deskripsi!.trim().isNotEmpty
+                              ? ZWarna.teksSekunder
+                              : ZWarna.teksSamar,
+                      height: 1.55,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+
+        if (duaKolom) {
+          return SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 96),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1120),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(flex: 5, child: widgetFoto),
+                    const SizedBox(width: 24),
+                    Expanded(flex: 6, child: widgetInfo),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+
+        return SingleChildScrollView(
+          padding: const EdgeInsets.only(bottom: 96),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              widgetFoto,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: widgetInfo,
+              ),
+            ],
           ),
-          const SizedBox(height: 80),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -345,21 +499,29 @@ class _RincianProdukPageState extends State<RincianProdukPage> {
         children: [
           Row(
             children: [
-              Icon(ikon, size: 14, color: ZWarna.teksSekunder),
+              Icon(ikon, size: 14, color: ZWarna.teksSamar),
               const SizedBox(width: 4),
-              Text(
-                label,
-                style:
-                    const TextStyle(fontSize: 11, color: ZWarna.teksSekunder),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: ZWarna.teksSamar,
+                  ),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 5),
           Text(
             nilai,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
               color: warnaNilai,
             ),
           ),
@@ -378,77 +540,93 @@ class _RincianProdukPageState extends State<RincianProdukPage> {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: ZWarna.permukaan,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.2),
-            blurRadius: 8,
-            offset: const Offset(0, -2),
-          ),
-        ],
+        border: const Border(top: BorderSide(color: ZWarna.batas)),
+        boxShadow: ZBayangan.mengambang,
       ),
       child: SafeArea(
-        child: Row(
-          children: [
-            if (!apakahHabis) ...[
-              Container(
-                decoration: BoxDecoration(
-                  border: Border.all(color: ZWarna.batas),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.remove, size: 18),
-                      onPressed: _kuantitas > 1
-                          ? () => setState(() => _kuantitas--)
-                          : null,
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1120),
+            child: Row(
+              children: [
+                if (!apakahHabis) ...[
+                  Container(
+                    decoration: BoxDecoration(
+                      color: ZWarna.permukaanTinggi,
+                      border: Border.all(color: ZWarna.batas),
+                      borderRadius: BorderRadius.circular(ZRadius.sedang + 2),
                     ),
-                    Text(
-                      '$_kuantitas',
-                      style: const TextStyle(
-                          fontWeight: FontWeight.bold, fontSize: 15),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.remove_rounded,
+                              size: 18, color: ZWarna.hitam),
+                          visualDensity: VisualDensity.compact,
+                          onPressed: _kuantitas > 1
+                              ? () => setState(() => _kuantitas--)
+                              : null,
+                        ),
+                        SizedBox(
+                          width: 28,
+                          child: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 160),
+                            child: Text(
+                              '$_kuantitas',
+                              key: ValueKey<int>(_kuantitas),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: ZWarna.hitam,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 15,
+                              ),
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.add_rounded,
+                              size: 18, color: ZWarna.hitam),
+                          visualDensity: VisualDensity.compact,
+                          onPressed: _kuantitas < stokTersedia
+                              ? () => setState(() => _kuantitas++)
+                              : null,
+                        ),
+                      ],
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.add, size: 18),
-                      onPressed: _kuantitas < stokTersedia
-                          ? () => setState(() => _kuantitas++)
-                          : null,
+                  ),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: apakahHabis || _sedangMenambahkan
+                        ? null
+                        : _tambahKeKeranjang,
+                    icon: _sedangMenambahkan
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: ZWarna.putih,
+                            ),
+                          )
+                        : Icon(
+                            apakahHabis
+                                ? Icons.block_rounded
+                                : Icons.shopping_bag_outlined,
+                            size: 19,
+                          ),
+                    label: Text(
+                      apakahHabis
+                          ? 'Stok Tidak Tersedia'
+                          : 'Tambah ke Keranjang',
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-            ],
-            Expanded(
-              child: ElevatedButton.icon(
-                onPressed: apakahHabis || _sedangMenambahkan
-                    ? null
-                    : _tambahKeKeranjang,
-                icon: _sedangMenambahkan
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: ZWarna.putih),
-                      )
-                    : const Icon(Icons.add_shopping_cart_rounded),
-                label: Text(
-                  apakahHabis ? 'Stok Tidak Tersedia' : 'Tambah ke Keranjang',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: ZWarna.oranye,
-                  foregroundColor: ZWarna.hitam,
-                  disabledBackgroundColor: ZWarna.permukaanTinggi,
-                  disabledForegroundColor: ZWarna.teksSamar,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(ZRadius.sedang),
+                    style: tombolUtama(),
                   ),
                 ),
-              ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

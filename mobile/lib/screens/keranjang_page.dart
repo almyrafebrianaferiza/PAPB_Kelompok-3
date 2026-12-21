@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+
 import '../enums/keadaan_muat.dart';
 import '../exceptions/galat_api.dart';
 import '../providers/penyedia_checkout.dart';
@@ -85,6 +86,7 @@ class _KeranjangPageState extends State<KeranjangPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: ZWarna.latar,
       appBar: AppBar(title: const Text('Keranjang Belanja')),
       body: Consumer<PenyediaKeranjang>(
         builder: (context, penyedia, _) => _bangunBadan(penyedia),
@@ -98,7 +100,9 @@ class _KeranjangPageState extends State<KeranjangPage> {
 
   Widget _bangunBadan(PenyediaKeranjang penyedia) {
     if (penyedia.keadaan == KeadaanMuat.memuat) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(
+        child: CircularProgressIndicator(color: ZWarna.oranye),
+      );
     }
 
     if (penyedia.keadaan == KeadaanMuat.galat) {
@@ -112,7 +116,7 @@ class _KeranjangPageState extends State<KeranjangPage> {
     final keranjang = penyedia.keranjang;
     if (keranjang == null || keranjang.item.isEmpty) {
       return TampilanKosong(
-        ikon: Icons.remove_shopping_cart_outlined,
+        ikon: Icons.shopping_bag_outlined,
         judul: 'Keranjang Masih Kosong',
         pesan:
             'Belum ada produk gadget atau aksesori dalam keranjang belanja Anda.',
@@ -124,128 +128,172 @@ class _KeranjangPageState extends State<KeranjangPage> {
     return RefreshIndicator(
       onRefresh: () => penyedia.muat(),
       color: ZWarna.oranye,
-      child: ListView.separated(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        itemCount: keranjang.item.length,
-        separatorBuilder: (ctx, i) => const SizedBox(height: 10),
-        itemBuilder: (ctx, i) {
-          final item = keranjang.item[i];
-          return Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 70,
-                    height: 70,
-                    decoration: BoxDecoration(
-                      color: ZWarna.permukaanTinggi,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
+      backgroundColor: ZWarna.permukaan,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 880),
+          child: ListView.separated(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            itemCount: keranjang.item.length,
+            separatorBuilder: (ctx, i) => const SizedBox(height: 12),
+            itemBuilder: (ctx, i) {
+              final item = keranjang.item[i];
+              return Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: ZWarna.permukaan,
+                  borderRadius: BorderRadius.circular(ZRadius.besar),
+                  border: Border.all(color: ZWarna.batas),
+                  boxShadow: ZBayangan.halus,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 82,
+                      height: 82,
+                      decoration: BoxDecoration(
+                        color: ZWarna.permukaanTinggi,
+                        borderRadius: BorderRadius.circular(ZRadius.sedang),
+                      ),
+                      clipBehavior: Clip.antiAlias,
                       child: GambarProduk(
                         gambarUrl: item.gambarUrl,
-                        ukuranIkon: 28,
+                        ukuranIkon: 30,
+                        warnaLatar: ZWarna.permukaanTinggi,
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item.nama,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                            color: ZWarna.putih,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          _formatRupiah(item.hargaSatuan),
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: ZWarna.oranye,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Subtotal: ${_formatRupiah(item.subtotalItem)} (${item.beratGramSatuan}g)',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: ZWarna.teksSekunder,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Container(
-                              decoration: BoxDecoration(
-                                border: Border.all(color: ZWarna.batas),
-                                borderRadius: BorderRadius.circular(6),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  item.nama,
+                                  style: const TextStyle(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: ZWarna.hitam,
+                                    height: 1.3,
+                                  ),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
-                              child: Row(
-                                children: [
-                                  InkWell(
-                                    onTap: _sedangMengubah
-                                        ? null
-                                        : () => _ubahKuantitas(
-                                            item.id, item.jumlah - 1),
-                                    child: const Padding(
-                                      padding: EdgeInsets.symmetric(
-                                          horizontal: 8, vertical: 4),
-                                      child: Icon(Icons.remove, size: 16),
+                              IconButton(
+                                tooltip: 'Hapus item',
+                                visualDensity: VisualDensity.compact,
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(
+                                  minWidth: 32,
+                                  minHeight: 32,
+                                ),
+                                icon: const Icon(
+                                  Icons.delete_outline_rounded,
+                                  size: 20,
+                                  color: ZWarna.teksSamar,
+                                ),
+                                onPressed: _sedangMengubah
+                                    ? null
+                                    : () => _hapusItem(item.id),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            _formatRupiah(item.hargaSatuan),
+                            style: const TextStyle(
+                              fontSize: 14.5,
+                              color: ZWarna.oranye,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Subtotal: ${_formatRupiah(item.subtotalItem)} (${item.beratGramSatuan}g)',
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              color: ZWarna.teksSamar,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Container(
+                            decoration: BoxDecoration(
+                              color: ZWarna.permukaanTinggi,
+                              border: Border.all(color: ZWarna.batas),
+                              borderRadius:
+                                  BorderRadius.circular(ZRadius.penuh),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                InkWell(
+                                  borderRadius:
+                                      BorderRadius.circular(ZRadius.penuh),
+                                  onTap: _sedangMengubah
+                                      ? null
+                                      : () => _ubahKuantitas(
+                                          item.id, item.jumlah - 1),
+                                  child: const Padding(
+                                    padding: EdgeInsets.symmetric(
+                                        horizontal: 10, vertical: 6),
+                                    child: Icon(
+                                      Icons.remove_rounded,
+                                      size: 16,
+                                      color: ZWarna.hitam,
                                     ),
                                   ),
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 10),
+                                ),
+                                SizedBox(
+                                  width: 28,
+                                  child: AnimatedSwitcher(
+                                    duration:
+                                        const Duration(milliseconds: 160),
                                     child: Text(
                                       '${item.jumlah}',
+                                      key: ValueKey<int>(item.jumlah),
+                                      textAlign: TextAlign.center,
                                       style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 13),
+                                        color: ZWarna.hitam,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 13.5,
+                                      ),
                                     ),
                                   ),
-                                  InkWell(
-                                    onTap: _sedangMengubah
-                                        ? null
-                                        : () => _ubahKuantitas(
-                                            item.id, item.jumlah + 1),
-                                    child: const Padding(
-                                      padding: EdgeInsets.symmetric(
-                                          horizontal: 8, vertical: 4),
-                                      child: Icon(Icons.add, size: 16),
+                                ),
+                                InkWell(
+                                  borderRadius:
+                                      BorderRadius.circular(ZRadius.penuh),
+                                  onTap: _sedangMengubah
+                                      ? null
+                                      : () => _ubahKuantitas(
+                                          item.id, item.jumlah + 1),
+                                  child: const Padding(
+                                    padding: EdgeInsets.symmetric(
+                                        horizontal: 10, vertical: 6),
+                                    child: Icon(
+                                      Icons.add_rounded,
+                                      size: 16,
+                                      color: ZWarna.hitam,
                                     ),
                                   ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
-                            IconButton(
-                              icon: const Icon(Icons.delete_outline,
-                                  size: 20, color: ZWarna.galat),
-                              onPressed: _sedangMengubah
-                                  ? null
-                                  : () => _hapusItem(item.id),
-                            ),
-                          ],
-                        ),
-                      ],
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
       ),
     );
   }
@@ -263,54 +311,59 @@ class _KeranjangPageState extends State<KeranjangPage> {
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
       decoration: BoxDecoration(
         color: ZWarna.permukaan,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.2),
-            blurRadius: 10,
-            offset: const Offset(0, -3),
-          ),
-        ],
+        border: const Border(top: BorderSide(color: ZWarna.batas)),
+        boxShadow: ZBayangan.mengambang,
       ),
       child: SafeArea(
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 880),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Total Harga',
-                  style: TextStyle(fontSize: 11, color: ZWarna.teksSekunder),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Total Harga',
+                      style: TextStyle(fontSize: 11.5, color: ZWarna.teksSamar),
+                    ),
+                    Text(
+                      _formatRupiah(keranjang.subtotal),
+                      style: const TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w700,
+                        color: ZWarna.hitam,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                    Text(
+                      '${keranjang.totalJumlah} item',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: ZWarna.teksSamar,
+                      ),
+                    ),
+                  ],
                 ),
-                Text(
-                  _formatRupiah(keranjang.subtotal),
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w900,
-                    color: ZWarna.putih,
-                  ),
-                ),
-                Text(
-                  '${keranjang.totalJumlah} item',
-                  style: const TextStyle(fontSize: 11, color: ZWarna.teksSamar),
+                ElevatedButton.icon(
+                  style: tombolUtama(penuh: false),
+                  onPressed: () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (ctx) => const CheckoutPage(),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                  label: const Text('Checkout'),
                 ),
               ],
             ),
-            ElevatedButton.icon(
-              onPressed: () async {
-                await Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (ctx) => const CheckoutPage(),
-                  ),
-                );
-              },
-              icon: const Icon(Icons.shopping_bag_outlined, size: 18),
-              label: const Text('Checkout',
-                  style: TextStyle(fontWeight: FontWeight.bold)),
-            ),
-          ],
+          ),
         ),
       ),
     );

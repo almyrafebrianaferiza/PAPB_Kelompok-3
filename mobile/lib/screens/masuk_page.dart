@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../providers/penyedia_auth.dart';
 import '../theme/zenvora_warna.dart';
+import '../widgets/logo_zenvora.dart';
 import 'daftar_page.dart';
 
 final RegExp _polaEmail = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
@@ -40,120 +41,202 @@ class _MasukPageState extends State<MasukPage> {
     final auth = context.watch<PenyediaAuth>();
 
     return Scaffold(
+      backgroundColor: ZWarna.latar,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
-              child: Form(
-                key: _kunciForm,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Text(
-                      'Zenvorā',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: ZWarna.oranye,
-                        fontSize: 32,
-                        fontWeight: FontWeight.bold,
-                      ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Center(child: LogoZenvora(ukuran: 28)),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Masuk untuk mulai berbelanja',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: ZWarna.teksSamar,
+                      fontSize: 14,
                     ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Masuk untuk mulai berbelanja',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: ZWarna.teksSekunder),
+                  ),
+                  const SizedBox(height: 28),
+                  Container(
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: ZWarna.permukaan,
+                      borderRadius: BorderRadius.circular(ZRadius.ekstra),
+                      border: Border.all(color: ZWarna.batas),
+                      boxShadow: ZBayangan.halus,
                     ),
-                    const SizedBox(height: 32),
-                    TextFormField(
-                      key: const Key('isian-email'),
-                      controller: _pengontrolEmail,
-                      keyboardType: TextInputType.emailAddress,
-                      autofillHints: const [AutofillHints.email],
-                      textInputAction: TextInputAction.next,
-                      decoration: dekorasiInput(
-                        label: 'Email',
-                        awalan: const Icon(Icons.mail_outline, size: 20),
-                        pesanGalat: auth.errorKolom('email'),
-                      ),
-                      validator: (nilai) {
-                        final teks = (nilai ?? '').trim();
-                        if (teks.isEmpty) return 'Email wajib diisi';
-                        if (!_polaEmail.hasMatch(teks)) {
-                          return 'Format email tidak valid';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      key: const Key('isian-sandi'),
-                      controller: _pengontrolSandi,
-                      obscureText: _sembunyikanSandi,
-                      autofillHints: const [AutofillHints.password],
-                      textInputAction: TextInputAction.done,
-                      onFieldSubmitted: (_) => _kirim(),
-                      decoration: dekorasiInput(
-                        label: 'Kata sandi',
-                        awalan: const Icon(Icons.lock_outline, size: 20),
-                        akhiran: IconButton(
-                          tooltip: _sembunyikanSandi
-                              ? 'Tampilkan kata sandi'
-                              : 'Sembunyikan kata sandi',
-                          icon: Icon(
-                            _sembunyikanSandi
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
-                            size: 20,
+                    child: Form(
+                      key: _kunciForm,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Text(
+                            'Selamat datang kembali',
+                            style: TextStyle(
+                              color: ZWarna.hitam,
+                              fontSize: 19,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.2,
+                            ),
                           ),
-                          onPressed: () => setState(
-                              () => _sembunyikanSandi = !_sembunyikanSandi),
-                        ),
-                        pesanGalat: auth.errorKolom('password'),
-                      ),
-                      validator: (nilai) => (nilai == null || nilai.isEmpty)
-                          ? 'Kata sandi wajib diisi'
-                          : null,
-                    ),
-                    if (auth.pesan != null) ...[
-                      const SizedBox(height: 16),
-                      Text(
-                        auth.pesan!,
-                        key: const Key('pesan-auth'),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: ZWarna.galat),
-                      ),
-                    ],
-                    const SizedBox(height: 24),
-                    ElevatedButton(
-                      key: const Key('tombol-masuk'),
-                      style: tombolUtama(),
-                      onPressed: auth.sedangProses ? null : _kirim,
-                      child: auth.sedangProses
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Text('Masuk'),
-                    ),
-                    const SizedBox(height: 12),
-                    TextButton(
-                      key: const Key('tautan-daftar'),
-                      onPressed: auth.sedangProses
-                          ? null
-                          : () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => const DaftarPage(),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'Gunakan email dan kata sandi akun Zenvorā Anda.',
+                            style: TextStyle(
+                              color: ZWarna.teksSamar,
+                              fontSize: 13,
+                            ),
+                          ),
+                          const SizedBox(height: 22),
+                          TextFormField(
+                            key: const Key('isian-email'),
+                            controller: _pengontrolEmail,
+                            keyboardType: TextInputType.emailAddress,
+                            autofillHints: const [AutofillHints.email],
+                            textInputAction: TextInputAction.next,
+                            style: const TextStyle(
+                              color: ZWarna.hitam,
+                              fontSize: 14,
+                            ),
+                            decoration: dekorasiInput(
+                              label: 'Email',
+                              petunjuk: 'nama@email.com',
+                              awalan: const Icon(Icons.mail_outline, size: 20),
+                              pesanGalat: auth.errorKolom('email'),
+                            ),
+                            validator: (nilai) {
+                              final teks = (nilai ?? '').trim();
+                              if (teks.isEmpty) return 'Email wajib diisi';
+                              if (!_polaEmail.hasMatch(teks)) {
+                                return 'Format email tidak valid';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 14),
+                          TextFormField(
+                            key: const Key('isian-sandi'),
+                            controller: _pengontrolSandi,
+                            obscureText: _sembunyikanSandi,
+                            autofillHints: const [AutofillHints.password],
+                            textInputAction: TextInputAction.done,
+                            onFieldSubmitted: (_) => _kirim(),
+                            style: const TextStyle(
+                              color: ZWarna.hitam,
+                              fontSize: 14,
+                            ),
+                            decoration: dekorasiInput(
+                              label: 'Kata sandi',
+                              awalan: const Icon(Icons.lock_outline, size: 20),
+                              akhiran: IconButton(
+                                tooltip: _sembunyikanSandi
+                                    ? 'Tampilkan kata sandi'
+                                    : 'Sembunyikan kata sandi',
+                                icon: Icon(
+                                  _sembunyikanSandi
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
+                                  size: 20,
                                 ),
+                                onPressed: () => setState(() =>
+                                    _sembunyikanSandi = !_sembunyikanSandi),
                               ),
-                      child: const Text('Belum punya akun? Daftar'),
+                              pesanGalat: auth.errorKolom('password'),
+                            ),
+                            validator: (nilai) =>
+                                (nilai == null || nilai.isEmpty)
+                                    ? 'Kata sandi wajib diisi'
+                                    : null,
+                          ),
+                          if (auth.pesan != null) ...[
+                            const SizedBox(height: 16),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 10),
+                              decoration: BoxDecoration(
+                                color: ZWarna.galatLembut,
+                                borderRadius:
+                                    BorderRadius.circular(ZRadius.sedang),
+                                border: Border.all(
+                                    color:
+                                        ZWarna.galat.withValues(alpha: 0.25)),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.error_outline,
+                                      size: 18, color: ZWarna.galat),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      auth.pesan!,
+                                      key: const Key('pesan-auth'),
+                                      style: const TextStyle(
+                                        color: ZWarna.galat,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 22),
+                          ElevatedButton(
+                            key: const Key('tombol-masuk'),
+                            style: tombolUtama(),
+                            onPressed: auth.sedangProses ? null : _kirim,
+                            child: auth.sedangProses
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: ZWarna.putih,
+                                    ),
+                                  )
+                                : const Text('Masuk'),
+                          ),
+                        ],
+                      ),
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextButton(
+                    key: const Key('tautan-daftar'),
+                    onPressed: auth.sedangProses
+                        ? null
+                        : () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const DaftarPage(),
+                              ),
+                            ),
+                    child: RichText(
+                      text: const TextSpan(
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 13.5,
+                          color: ZWarna.teksSekunder,
+                        ),
+                        children: [
+                          TextSpan(text: 'Belum punya akun? '),
+                          TextSpan(
+                            text: 'Daftar',
+                            style: TextStyle(
+                              color: ZWarna.oranye,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

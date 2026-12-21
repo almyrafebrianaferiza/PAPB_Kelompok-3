@@ -58,18 +58,19 @@ class TampilanGalat extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: warna.withValues(alpha: 0.12),
+                color: warna.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
-              child: Icon(ikon, size: 54, color: warna),
+              child: Icon(ikon, size: 46, color: warna),
             ),
             const SizedBox(height: 18),
             Text(
               judul,
               style: const TextStyle(
                 fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: ZWarna.putih,
+                fontWeight: FontWeight.w700,
+                color: ZWarna.hitam,
+                letterSpacing: -0.2,
               ),
               textAlign: TextAlign.center,
             ),
@@ -79,24 +80,31 @@ class TampilanGalat extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 14,
                 color: ZWarna.teksSekunder,
-                height: 1.4,
+                height: 1.45,
               ),
               textAlign: TextAlign.center,
             ),
             if (g is ValidasiException && g.errors.isNotEmpty) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               Container(
-                padding: const EdgeInsets.all(12),
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: ZWarna.permukaanTinggi,
-                  borderRadius: BorderRadius.circular(8),
+                  color: ZWarna.galatLembut,
+                  borderRadius: BorderRadius.circular(ZRadius.sedang),
+                  border:
+                      Border.all(color: ZWarna.galat.withValues(alpha: 0.25)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: g.errors.entries.map((entry) {
-                    return Text(
-                      '• ${entry.key}: ${entry.value.join(", ")}',
-                      style: const TextStyle(fontSize: 12, color: ZWarna.teksSekunder),
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Text(
+                        '• ${entry.key}: ${entry.value.join(", ")}',
+                        style: const TextStyle(
+                            fontSize: 12.5, color: ZWarna.galat),
+                      ),
                     );
                   }).toList(),
                 ),
@@ -104,8 +112,9 @@ class TampilanGalat extends StatelessWidget {
             ],
             const SizedBox(height: 24),
             ElevatedButton.icon(
+              style: tombolUtama(penuh: false),
               onPressed: saatCobaLagi,
-              icon: const Icon(Icons.refresh_rounded, size: 20),
+              icon: const Icon(Icons.refresh_rounded, size: 18),
               label: const Text('Coba Lagi'),
             ),
           ],

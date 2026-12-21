@@ -332,6 +332,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: ZWarna.latar,
       appBar: AppBar(title: const Text('Pengiriman & Checkout')),
       body: _bangunBadan(),
       bottomNavigationBar: _bangunBarBawah(),
@@ -340,7 +341,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
   Widget _bangunBadan() {
     if (_keadaan == KeadaanMuat.memuat) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(
+        child: CircularProgressIndicator(color: ZWarna.oranye),
+      );
     }
 
     if (_keadaan == KeadaanMuat.galat) {
@@ -352,260 +355,376 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
     return Form(
       key: _kunciForm,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _kartuBagian(
-              judul: '1. Informasi Penerima',
-              anak: Column(
-                children: [
-                  TextFormField(
-                    controller: _pengontrolNama,
-                    onChanged: (_) => _hapusGalatServer(),
-                    decoration: InputDecoration(
-                      labelText: 'Nama Lengkap Penerima *',
-                      prefixIcon: const Icon(Icons.person_outline, size: 20),
-                      errorText: _galatServer['nama_penerima'],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _pengontrolAlamat,
-                    onChanged: (_) => _hapusGalatServer(),
-                    maxLines: 2,
-                    decoration: InputDecoration(
-                      labelText: 'Alamat Lengkap Pengiriman *',
-                      prefixIcon:
-                          const Icon(Icons.location_on_outlined, size: 20),
-                      suffixIcon: _sedangDeteksiLokasi
-                          ? const Padding(
-                              padding: EdgeInsets.all(12),
-                              child: SizedBox(
-                                width: 20,
-                                height: 20,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 880),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _kartuBagian(
+                  judul: '1. Informasi Penerima',
+                  ikon: Icons.location_on_outlined,
+                  anak: Column(
+                    children: [
+                      TextFormField(
+                        controller: _pengontrolNama,
+                        onChanged: (_) => _hapusGalatServer(),
+                        style:
+                            const TextStyle(color: ZWarna.hitam, fontSize: 14),
+                        decoration: dekorasiInput(
+                          label: 'Nama Lengkap Penerima *',
+                          awalan: const Icon(Icons.person_outline, size: 20),
+                          pesanGalat: _galatServer['nama_penerima'],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      TextFormField(
+                        controller: _pengontrolAlamat,
+                        onChanged: (_) => _hapusGalatServer(),
+                        maxLines: 2,
+                        style:
+                            const TextStyle(color: ZWarna.hitam, fontSize: 14),
+                        decoration: dekorasiInput(
+                          label: 'Alamat Lengkap Pengiriman *',
+                          petunjuk:
+                              'Jalan, nomor rumah, RT/RW, kecamatan, kota',
+                          awalan:
+                              const Icon(Icons.location_on_outlined, size: 20),
+                          akhiran: _sedangDeteksiLokasi
+                              ? const Padding(
+                                  padding: EdgeInsets.all(12),
+                                  child: SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2),
+                                  ),
+                                )
+                              : IconButton(
+                                  icon: const Icon(Icons.my_location_rounded,
+                                      color: ZWarna.oranye, size: 20),
+                                  tooltip: 'Gunakan Lokasi Saat Ini (GPS)',
+                                  onPressed: _deteksiLokasiOtomatis,
+                                ),
+                          pesanGalat: _galatServer['alamat_penerima'],
+                        ),
+                      ),
+                      Selector<PenyediaCheckout, List<Map<String, dynamic>>>(
+                        selector: (_, c) => c.daftarKota,
+                        builder: (context, daftarKota, _) {
+                          if (daftarKota.isEmpty) {
+                            return const SizedBox.shrink();
+                          }
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 14),
+                            child: DropdownButtonFormField<int>(
+                              initialValue: _idKotaTerpilih,
+                              isExpanded: true,
+                              decoration: dekorasiInput(
+                                label: 'Kota / Kabupaten Tujuan (RajaOngkir)',
+                                awalan: const Icon(
+                                    Icons.location_city_outlined,
+                                    size: 20),
                               ),
-                            )
-                          : IconButton(
-                              icon: const Icon(Icons.my_location,
-                                  color: ZWarna.oranye, size: 20),
-                              tooltip: 'Gunakan Lokasi Saat Ini (GPS)',
-                              onPressed: _deteksiLokasiOtomatis,
+                              hint: const Text(
+                                'Pilih kota tujuan untuk hitung tarif RajaOngkir',
+                                style: TextStyle(
+                                    color: ZWarna.teksSamar, fontSize: 13),
+                              ),
+                              dropdownColor: ZWarna.permukaan,
+                              items: daftarKota.map((k) {
+                                return DropdownMenuItem<int>(
+                                  value: (k['city_id'] as num).toInt(),
+                                  child: Text(
+                                    k['label'] ?? '${k['city_name']}',
+                                    style: const TextStyle(
+                                        fontSize: 13, color: ZWarna.hitam),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                );
+                              }).toList(),
+                              onChanged: (val) {
+                                if (val != null) _pilihKota(val);
+                              },
                             ),
-                      hintText: 'Jalan, nomor rumah, RT/RW, kecamatan, kota',
-                      errorText: _galatServer['alamat_penerima'],
-                    ),
+                          );
+                        },
+                      ),
+                    ],
                   ),
-                  Selector<PenyediaCheckout, List<Map<String, dynamic>>>(
-                    selector: (_, c) => c.daftarKota,
-                    builder: (context, daftarKota, _) {
-                      if (daftarKota.isEmpty) return const SizedBox.shrink();
-                      return Padding(
-                        padding: const EdgeInsets.only(top: 12),
-                        child: DropdownButtonFormField<int>(
-                          initialValue: _idKotaTerpilih,
-                          isExpanded: true,
-                          decoration: const InputDecoration(
-                            labelText: 'Kota / Kabupaten Tujuan (RajaOngkir)',
-                            prefixIcon:
-                                Icon(Icons.location_city_outlined, size: 20),
-                          ),
-                          hint: const Text(
-                            'Pilih kota tujuan untuk hitung tarif RajaOngkir',
-                            style: TextStyle(
-                                color: ZWarna.teksSamar, fontSize: 13),
-                          ),
-                          dropdownColor: ZWarna.permukaanTinggi,
-                          items: daftarKota.map((k) {
-                            return DropdownMenuItem<int>(
-                              value: (k['city_id'] as num).toInt(),
-                              child: Text(
-                                k['label'] ?? '${k['city_name']}',
-                                style: const TextStyle(
-                                    fontSize: 13, color: ZWarna.putih),
-                                overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 16),
+                _kartuBagian(
+                  judul: '2. Ekspedisi & Jasa Kirim Elektronik',
+                  ikon: Icons.local_shipping_outlined,
+                  anak: Selector<PenyediaCheckout, List<Kurir>>(
+                    selector: (_, c) => c.daftarKurir,
+                    builder: (context, daftarKurir, _) {
+                      return RadioGroup<Kurir>(
+                        groupValue: _kurirTerpilih,
+                        onChanged: (val) {
+                          _hapusGalatServer();
+                          setState(() => _kurirTerpilih = val);
+                        },
+                        child: Column(
+                          children: [
+                            for (var i = 0; i < daftarKurir.length; i++) ...[
+                              if (i > 0) const SizedBox(height: 8),
+                              Container(
+                                decoration: BoxDecoration(
+                                  color: _kurirTerpilih == daftarKurir[i]
+                                      ? ZWarna.oranyeLembut
+                                          .withValues(alpha: 0.6)
+                                      : ZWarna.permukaan,
+                                  borderRadius:
+                                      BorderRadius.circular(ZRadius.sedang),
+                                  border: Border.all(
+                                    color: _kurirTerpilih == daftarKurir[i]
+                                        ? ZWarna.oranye
+                                        : ZWarna.batas,
+                                    width: _kurirTerpilih == daftarKurir[i]
+                                        ? 1.4
+                                        : 1,
+                                  ),
+                                ),
+                                child: RadioListTile<Kurir>(
+                                  value: daftarKurir[i],
+                                  contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 2),
+                                  activeColor: ZWarna.oranye,
+                                  title: Text(
+                                    daftarKurir[i].nama,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 13.5,
+                                      color: ZWarna.hitam,
+                                    ),
+                                  ),
+                                  subtitle: Text(
+                                    '${daftarKurir[i].wilayah} • ${_formatRupiah(daftarKurir[i].tarifPerKg)}/kg (berat ${daftarKurir[i].beratKgTertagih} kg)',
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      color: ZWarna.teksSamar,
+                                    ),
+                                  ),
+                                  secondary: Text(
+                                    _formatRupiah(daftarKurir[i].ongkir),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 13.5,
+                                      color: ZWarna.oranye,
+                                    ),
+                                  ),
+                                ),
                               ),
-                            );
-                          }).toList(),
-                          onChanged: (val) {
-                            if (val != null) _pilihKota(val);
-                          },
+                            ],
+                          ],
                         ),
                       );
                     },
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            _kartuBagian(
-              judul: '2. Ekspedisi & Jasa Kirim Elektronik',
-              anak: Selector<PenyediaCheckout, List<Kurir>>(
-                selector: (_, c) => c.daftarKurir,
-                builder: (context, daftarKurir, _) {
-                  return RadioGroup<Kurir>(
-                    groupValue: _kurirTerpilih,
-                    onChanged: (val) {
-                      _hapusGalatServer();
-                      setState(() => _kurirTerpilih = val);
-                    },
-                    child: Column(
-                      children: daftarKurir.map((k) {
-                        return RadioListTile<Kurir>(
-                          value: k,
-                          title: Text(k.nama,
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.bold)),
-                          subtitle: Text(
-                            '${k.wilayah} • ${_formatRupiah(k.tarifPerKg)}/kg (berat ${k.beratKgTertagih} kg)',
-                            style: const TextStyle(
-                                fontSize: 12, color: ZWarna.teksSekunder),
-                          ),
-                          secondary: Text(
-                            _formatRupiah(k.ongkir),
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: ZWarna.oranye,
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 16),
-            _kartuBagian(
-              judul: '3. Metode Pembayaran',
-              anak: Selector<PenyediaCheckout, List<MetodePembayaran>>(
-                selector: (_, c) => c.daftarMetode,
-                builder: (context, daftarMetode, _) {
-                  return RadioGroup<MetodePembayaran>(
-                    groupValue: _metodeTerpilih,
-                    onChanged: (val) {
-                      _hapusGalatServer();
-                      setState(() => _metodeTerpilih = val);
-                    },
-                    child: Column(
-                      children: daftarMetode.map((m) {
-                        return RadioListTile<MetodePembayaran>(
-                          value: m,
-                          title: Text(m.nama,
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.bold)),
-                          subtitle: Text(m.kode,
-                              style: const TextStyle(
-                                  fontSize: 12, color: ZWarna.teksSekunder)),
-                          secondary: Icon(
-                            m.kode.toLowerCase().contains('qris')
-                                ? Icons.qr_code_2
-                                : Icons.account_balance,
-                            color: ZWarna.oranye,
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 16),
-            _kartuBagian(
-              judul: '4. Ringkasan Transaksi',
-              anak: Selector<PenyediaKeranjang, Keranjang?>(
-                selector: (_, k) => k.keranjang,
-                builder: (context, keranjang, _) {
-                  return Column(
-                    children: [
-                      if (keranjang != null)
-                        for (final item in keranjang.item)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: Row(
-                              children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(6),
-                                  child: SizedBox(
-                                    width: 44,
-                                    height: 44,
-                                    child: GambarProduk(
-                                      gambarUrl: item.gambarUrl,
-                                      ukuranIkon: 22,
-                                    ),
+                ),
+                const SizedBox(height: 16),
+                _kartuBagian(
+                  judul: '3. Metode Pembayaran',
+                  ikon: Icons.account_balance_wallet_outlined,
+                  anak: Selector<PenyediaCheckout, List<MetodePembayaran>>(
+                    selector: (_, c) => c.daftarMetode,
+                    builder: (context, daftarMetode, _) {
+                      return RadioGroup<MetodePembayaran>(
+                        groupValue: _metodeTerpilih,
+                        onChanged: (val) {
+                          _hapusGalatServer();
+                          setState(() => _metodeTerpilih = val);
+                        },
+                        child: Column(
+                          children: [
+                            for (var i = 0; i < daftarMetode.length; i++) ...[
+                              if (i > 0) const SizedBox(height: 8),
+                              Container(
+                                decoration: BoxDecoration(
+                                  color: _metodeTerpilih == daftarMetode[i]
+                                      ? ZWarna.oranyeLembut
+                                          .withValues(alpha: 0.6)
+                                      : ZWarna.permukaan,
+                                  borderRadius:
+                                      BorderRadius.circular(ZRadius.sedang),
+                                  border: Border.all(
+                                    color: _metodeTerpilih == daftarMetode[i]
+                                        ? ZWarna.oranye
+                                        : ZWarna.batas,
+                                    width: _metodeTerpilih == daftarMetode[i]
+                                        ? 1.4
+                                        : 1,
                                   ),
                                 ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    '${item.nama} • ${item.jumlah} item',
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
+                                child: RadioListTile<MetodePembayaran>(
+                                  value: daftarMetode[i],
+                                  contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 2),
+                                  activeColor: ZWarna.oranye,
+                                  title: Text(
+                                    daftarMetode[i].nama,
                                     style: const TextStyle(
-                                      fontSize: 12,
-                                      color: ZWarna.teksSekunder,
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 13.5,
+                                      color: ZWarna.hitam,
+                                    ),
+                                  ),
+                                  subtitle: Text(
+                                    daftarMetode[i].kode,
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      color: ZWarna.teksSamar,
+                                    ),
+                                  ),
+                                  secondary: Container(
+                                    width: 36,
+                                    height: 36,
+                                    decoration: BoxDecoration(
+                                      color: ZWarna.oranyeLembut,
+                                      borderRadius: BorderRadius.circular(9),
+                                    ),
+                                    child: Icon(
+                                      daftarMetode[i]
+                                              .kode
+                                              .toLowerCase()
+                                              .contains('qris')
+                                          ? Icons.qr_code_2_rounded
+                                          : Icons.account_balance_rounded,
+                                      color: ZWarna.oranye,
+                                      size: 20,
                                     ),
                                   ),
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _kartuBagian(
+                  judul: '4. Ringkasan Transaksi',
+                  ikon: Icons.receipt_long_outlined,
+                  anak: Selector<PenyediaKeranjang, Keranjang?>(
+                    selector: (_, k) => k.keranjang,
+                    builder: (context, keranjang, _) {
+                      return Column(
+                        children: [
+                          if (keranjang != null)
+                            for (final item in keranjang.item)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 10),
+                                child: Row(
+                                  children: [
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(
+                                          ZRadius.kecil),
+                                      child: SizedBox(
+                                        width: 48,
+                                        height: 48,
+                                        child: GambarProduk(
+                                          gambarUrl: item.gambarUrl,
+                                          ukuranIkon: 22,
+                                          warnaLatar: ZWarna.permukaanTinggi,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Text(
+                                        '${item.nama} • ${item.jumlah} item',
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          color: ZWarna.charcoal,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          const Divider(height: 18, color: ZWarna.batas),
+                          _barisRincian(
+                            'Total Produk (${keranjang?.totalJumlah ?? 0} item)',
+                            _formatRupiah(keranjang?.subtotal ?? 0),
                           ),
-                      _barisRincian(
-                        'Total Produk (${keranjang?.totalJumlah ?? 0} item)',
-                        _formatRupiah(keranjang?.subtotal ?? 0),
-                      ),
-                      const SizedBox(height: 6),
-                      _barisRincian(
-                        'Ongkos Kirim (${_kurirTerpilih?.nama ?? "-"})',
-                        _formatRupiah(_ongkirEstimasi),
-                      ),
-                      const Divider(height: 16, color: ZWarna.batas),
-                      _barisRincian(
-                        'Total Pembayaran',
-                        _formatRupiah(_totalEstimasi),
-                        tebal: true,
-                        warna: ZWarna.oranye,
-                        ukuran: 16,
-                      ),
-                    ],
-                  );
-                },
-              ),
+                          const SizedBox(height: 8),
+                          _barisRincian(
+                            'Ongkos Kirim (${_kurirTerpilih?.nama ?? "-"})',
+                            _formatRupiah(_ongkirEstimasi),
+                          ),
+                          const Divider(height: 20, color: ZWarna.batas),
+                          _barisRincian(
+                            'Total Pembayaran',
+                            _formatRupiah(_totalEstimasi),
+                            tebal: true,
+                            warna: ZWarna.oranye,
+                            ukuran: 16,
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 80),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _kartuBagian({required String judul, required Widget anak}) {
-    return Material(
-      color: ZWarna.permukaan,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(ZRadius.sedang),
-        side: const BorderSide(color: ZWarna.batas),
+  Widget _kartuBagian({
+    required String judul,
+    required IconData ikon,
+    required Widget anak,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: ZWarna.permukaan,
+        borderRadius: BorderRadius.circular(ZRadius.besar),
+        border: Border.all(color: ZWarna.batas),
+        boxShadow: ZBayangan.halus,
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              judul,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-                color: ZWarna.putih,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: ZWarna.oranyeLembut,
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Icon(ikon, size: 17, color: ZWarna.oranye),
               ),
-            ),
-            const SizedBox(height: 12),
-            anak,
-          ],
-        ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  judul,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: ZWarna.hitam,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          anak,
+        ],
       ),
     );
   }
@@ -615,25 +734,28 @@ class _CheckoutPageState extends State<CheckoutPage> {
     String nilai, {
     bool tebal = false,
     Color? warna,
-    double ukuran = 13,
+    double ukuran = 13.5,
   }) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: ukuran,
-            color: ZWarna.teksSekunder,
-            fontWeight: tebal ? FontWeight.bold : FontWeight.normal,
+        Flexible(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: ukuran,
+              color: tebal ? ZWarna.hitam : ZWarna.teksSekunder,
+              fontWeight: tebal ? FontWeight.w700 : FontWeight.w400,
+            ),
           ),
         ),
+        const SizedBox(width: 12),
         Text(
           nilai,
           style: TextStyle(
             fontSize: ukuran,
-            fontWeight: tebal ? FontWeight.w900 : FontWeight.w600,
-            color: warna ?? ZWarna.putih,
+            fontWeight: tebal ? FontWeight.w700 : FontWeight.w600,
+            color: warna ?? ZWarna.hitam,
           ),
         ),
       ],
@@ -645,53 +767,55 @@ class _CheckoutPageState extends State<CheckoutPage> {
     final menunggu = context.watch<PenyediaAntrean>().adaCheckout;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
       decoration: BoxDecoration(
         color: ZWarna.permukaan,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.2),
-            blurRadius: 10,
-            offset: const Offset(0, -3),
-          ),
-        ],
+        border: const Border(top: BorderSide(color: ZWarna.batas)),
+        boxShadow: ZBayangan.mengambang,
       ),
       child: SafeArea(
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 880),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Total Tagihan',
-                    style: TextStyle(fontSize: 11, color: ZWarna.teksSekunder)),
-                Text(
-                  _formatRupiah(_totalEstimasi),
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w900,
-                    color: ZWarna.putih,
-                  ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Total Tagihan',
+                      style: TextStyle(fontSize: 11.5, color: ZWarna.teksSamar),
+                    ),
+                    Text(
+                      _formatRupiah(_totalEstimasi),
+                      style: const TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w700,
+                        color: ZWarna.hitam,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                  ],
+                ),
+                ElevatedButton(
+                  style: tombolUtama(penuh: false),
+                  onPressed:
+                      _sedangCheckout || menunggu ? null : _lakukanCheckout,
+                  child: _sedangCheckout
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                              color: ZWarna.putih, strokeWidth: 2),
+                        )
+                      : Text(menunggu ? 'Menunggu Koneksi' : 'Buat Pesanan'),
                 ),
               ],
             ),
-            ElevatedButton(
-              onPressed: _sedangCheckout || menunggu ? null : _lakukanCheckout,
-              child: _sedangCheckout
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                          color: ZWarna.putih, strokeWidth: 2),
-                    )
-                  : Text(
-                      menunggu ? 'Menunggu Koneksi' : 'Buat Pesanan',
-                      style: const TextStyle(
-                          fontWeight: FontWeight.bold, fontSize: 15),
-                    ),
-            ),
-          ],
+          ),
         ),
       ),
     );

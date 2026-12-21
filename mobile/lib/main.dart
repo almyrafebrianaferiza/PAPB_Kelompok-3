@@ -146,38 +146,43 @@ class AplikasiZenvora extends StatelessWidget {
       theme: ThemeData(
         useMaterial3: true,
         fontFamily: 'Poppins',
-        brightness: Brightness.dark,
-        colorScheme: const ColorScheme.dark(
+        brightness: Brightness.light,
+        colorScheme: const ColorScheme.light(
           primary: ZWarna.oranye,
-          onPrimary: ZWarna.hitam,
-          secondary: ZWarna.oranyeTerang,
-          onSecondary: ZWarna.hitam,
+          onPrimary: ZWarna.putih,
+          secondary: ZWarna.hitam,
+          onSecondary: ZWarna.putih,
           surface: ZWarna.permukaan,
-          onSurface: ZWarna.putih,
+          onSurface: ZWarna.hitam,
           error: ZWarna.galat,
           onError: ZWarna.putih,
+          outline: ZWarna.batas,
         ),
-        scaffoldBackgroundColor: ZWarna.hitam,
+        scaffoldBackgroundColor: ZWarna.latar,
         appBarTheme: const AppBarTheme(
           centerTitle: false,
           elevation: 0,
           scrolledUnderElevation: 0.5,
+          surfaceTintColor: Colors.transparent,
           backgroundColor: ZWarna.permukaan,
-          foregroundColor: ZWarna.putih,
+          foregroundColor: ZWarna.hitam,
           titleTextStyle: TextStyle(
             fontFamily: 'Poppins',
-            color: ZWarna.putih,
-            fontSize: 17,
-            fontWeight: FontWeight.bold,
+            color: ZWarna.hitam,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.2,
           ),
-          iconTheme: IconThemeData(color: ZWarna.putih),
+          iconTheme: IconThemeData(color: ZWarna.hitam),
         ),
         cardTheme: CardThemeData(
           color: ZWarna.permukaan,
           elevation: 0,
+          margin: EdgeInsets.zero,
+          surfaceTintColor: Colors.transparent,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(ZRadius.besar),
-            side: const BorderSide(color: ZWarna.batas, width: 0.5),
+            side: const BorderSide(color: ZWarna.batas, width: 1),
           ),
         ),
         elevatedButtonTheme: ElevatedButtonThemeData(
@@ -186,11 +191,28 @@ class AplikasiZenvora extends StatelessWidget {
         outlinedButtonTheme: OutlinedButtonThemeData(
           style: tombolSekunder(penuh: false),
         ),
+        textButtonTheme: TextButtonThemeData(
+          style: TextButton.styleFrom(
+            foregroundColor: ZWarna.oranye,
+            textStyle: const TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
-          fillColor: ZWarna.permukaanTinggi,
-          labelStyle: const TextStyle(color: ZWarna.teksSekunder, fontSize: 14),
+          fillColor: ZWarna.permukaan,
+          labelStyle: const TextStyle(color: ZWarna.teksSamar, fontSize: 14),
+          floatingLabelStyle: const TextStyle(
+            color: ZWarna.oranye,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
           hintStyle: const TextStyle(color: ZWarna.teksSamar, fontSize: 14),
+          prefixIconColor: ZWarna.teksSamar,
+          suffixIconColor: ZWarna.teksSamar,
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           border: OutlineInputBorder(
@@ -205,39 +227,72 @@ class AplikasiZenvora extends StatelessWidget {
             borderRadius: BorderRadius.circular(ZRadius.sedang),
             borderSide: const BorderSide(color: ZWarna.oranye, width: 1.5),
           ),
+          errorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(ZRadius.sedang),
+            borderSide: const BorderSide(color: ZWarna.galat),
+          ),
+          focusedErrorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(ZRadius.sedang),
+            borderSide: const BorderSide(color: ZWarna.galat, width: 1.5),
+          ),
         ),
         dividerTheme: const DividerThemeData(
           color: ZWarna.batas,
-          thickness: 0.5,
+          thickness: 1,
         ),
         bottomNavigationBarTheme: const BottomNavigationBarThemeData(
           backgroundColor: ZWarna.permukaan,
           selectedItemColor: ZWarna.oranye,
           unselectedItemColor: ZWarna.teksSamar,
+          elevation: 0,
         ),
         dialogTheme: DialogThemeData(
           backgroundColor: ZWarna.permukaan,
+          surfaceTintColor: Colors.transparent,
+          titleTextStyle: const TextStyle(
+            fontFamily: 'Poppins',
+            color: ZWarna.hitam,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
+          contentTextStyle: const TextStyle(
+            fontFamily: 'Poppins',
+            color: ZWarna.teksSekunder,
+            fontSize: 14,
+            height: 1.45,
+          ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(ZRadius.besar),
+            borderRadius: BorderRadius.circular(ZRadius.ekstra),
           ),
         ),
-        snackBarTheme: const SnackBarThemeData(
-          backgroundColor: ZWarna.permukaanTinggi,
-          contentTextStyle: TextStyle(
+        snackBarTheme: SnackBarThemeData(
+          backgroundColor: ZWarna.hitam,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(ZRadius.sedang),
+          ),
+          contentTextStyle: const TextStyle(
             fontFamily: 'Poppins',
             color: ZWarna.putih,
-            fontSize: 14,
+            fontSize: 13.5,
           ),
         ),
         chipTheme: const ChipThemeData(
-          backgroundColor: ZWarna.permukaanTinggi,
-          selectedColor: ZWarna.oranye,
+          backgroundColor: ZWarna.permukaan,
+          selectedColor: ZWarna.hitam,
+          showCheckmark: false,
           labelStyle: TextStyle(
             fontFamily: 'Poppins',
-            fontSize: 13,
+            fontSize: 12.5,
             fontWeight: FontWeight.w500,
           ),
           side: BorderSide(color: ZWarna.batas),
+        ),
+        radioTheme: RadioThemeData(
+          fillColor: WidgetStateProperty.resolveWith((states) =>
+              states.contains(WidgetState.selected)
+                  ? ZWarna.oranye
+                  : ZWarna.teksSamar),
         ),
         progressIndicatorTheme: const ProgressIndicatorThemeData(
           color: ZWarna.oranye,
