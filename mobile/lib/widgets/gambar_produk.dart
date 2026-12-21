@@ -29,7 +29,7 @@ class GambarProduk extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(ikon, size: ukuranIkon, color: ZWarna.teksSamar),
+            Icon(ikon, size: ukuranIkon, color: ZWarna.teksNonaktif),
             if (tampilkanTeks) ...[
               const SizedBox(height: 6),
               Text(

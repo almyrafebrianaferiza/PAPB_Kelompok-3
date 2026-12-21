@@ -91,7 +91,7 @@ class _RiwayatPesananPageState extends State<RiwayatPesananPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ZWarna.hitam,
+      backgroundColor: ZWarna.latar,
       appBar: AppBar(
         title: const Text('Riwayat Pesanan'),
       ),
@@ -137,46 +137,56 @@ class _RiwayatPesananPageState extends State<RiwayatPesananPage> {
       children: [
         Container(
           color: ZWarna.permukaan,
-          height: 46,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            itemCount: _filterStatus.length,
-            separatorBuilder: (ctx, i) => const SizedBox(width: 8),
-            itemBuilder: (ctx, i) {
-              final label = _filterStatus.keys.elementAt(i);
-              final status = _filterStatus[label];
-              final jumlah = status == null
-                  ? penyedia.daftar.length
-                  : penyedia.daftar
-                      .where((p) => status.contains(p.status))
-                      .length;
-              final terpilih = label == _filter;
+          height: 52,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 880),
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                itemCount: _filterStatus.length,
+                separatorBuilder: (ctx, i) => const SizedBox(width: 8),
+                itemBuilder: (ctx, i) {
+                  final label = _filterStatus.keys.elementAt(i);
+                  final status = _filterStatus[label];
+                  final jumlah = status == null
+                      ? penyedia.daftar.length
+                      : penyedia.daftar
+                          .where((p) => status.contains(p.status))
+                          .length;
+                  final terpilih = label == _filter;
 
-              return ChoiceChip(
-                label: Text('$label ($jumlah)'),
-                selected: terpilih,
-                showCheckmark: false,
-                selectedColor: ZWarna.oranye,
-                backgroundColor: ZWarna.permukaanTinggi,
-                labelStyle: TextStyle(
-                  color: terpilih ? ZWarna.hitam : ZWarna.teksSekunder,
-                  fontSize: 12,
-                  fontWeight: terpilih ? FontWeight.bold : FontWeight.w500,
-                ),
-                side: BorderSide(
-                  color: terpilih ? ZWarna.oranye : ZWarna.batas,
-                ),
-                onSelected: (_) => setState(() => _filter = label),
-              );
-            },
+                  return ChoiceChip(
+                    label: Text('$label ($jumlah)'),
+                    selected: terpilih,
+                    showCheckmark: false,
+                    selectedColor: ZWarna.hitam,
+                    backgroundColor: ZWarna.permukaanTinggi,
+                    labelStyle: TextStyle(
+                      color: terpilih ? ZWarna.putih : ZWarna.charcoal,
+                      fontSize: 12,
+                      fontWeight:
+                          terpilih ? FontWeight.w600 : FontWeight.w500,
+                    ),
+                    side: BorderSide(
+                      color: terpilih ? ZWarna.hitam : ZWarna.batas,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(ZRadius.penuh),
+                    ),
+                    onSelected: (_) => setState(() => _filter = label),
+                  );
+                },
+              ),
+            ),
           ),
         ),
-        const Divider(height: 1, thickness: 0.5, color: ZWarna.batas),
+        const Divider(height: 1, thickness: 1, color: ZWarna.batas),
         Expanded(
           child: daftar.isEmpty
               ? TampilanKosong(
-                  ikon: Icons.filter_list_off,
+                  ikon: Icons.filter_list_off_rounded,
                   judul: 'Tidak Ada Pesanan',
                   pesan: 'Belum ada pesanan dengan status "$_filter".',
                   teksTombolAksi: 'Tampilkan Semua',
@@ -193,97 +203,132 @@ class _RiwayatPesananPageState extends State<RiwayatPesananPage> {
     return RefreshIndicator(
       onRefresh: () => penyedia.muat(),
       color: ZWarna.oranye,
-      child: ListView.separated(
-        padding: const EdgeInsets.all(16),
-        itemCount: daftar.length,
-        separatorBuilder: (ctx, i) => const SizedBox(height: 12),
-        itemBuilder: (ctx, i) {
-          final p = daftar[i];
-          final warna = _warnaStatus(p.status);
+      backgroundColor: ZWarna.permukaan,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 880),
+          child: ListView.separated(
+            padding: const EdgeInsets.all(16),
+            itemCount: daftar.length,
+            separatorBuilder: (ctx, i) => const SizedBox(height: 12),
+            itemBuilder: (ctx, i) {
+              final p = daftar[i];
+              final warna = _warnaStatus(p.status);
 
-          return Card(
-            elevation: 1,
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(10),
-              onTap: () async {
-                await Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (c) => RincianPesananPage(
-                      idPesanan: p.id,
+              return Container(
+                decoration: BoxDecoration(
+                  color: ZWarna.permukaan,
+                  borderRadius: BorderRadius.circular(ZRadius.besar),
+                  border: Border.all(color: ZWarna.batas),
+                  boxShadow: ZBayangan.halus,
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (c) => RincianPesananPage(
+                            idPesanan: p.id,
+                          ),
+                        ),
+                      );
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  p.nomorPesanan,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: ZWarna.hitam,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 14.5,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: warna.withValues(alpha: 0.12),
+                                  borderRadius:
+                                      BorderRadius.circular(ZRadius.penuh),
+                                ),
+                                child: Text(
+                                  _labelStatus(p.status),
+                                  style: TextStyle(
+                                    color: warna,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              const Icon(Icons.schedule_rounded,
+                                  size: 13, color: ZWarna.teksSamar),
+                              const SizedBox(width: 5),
+                              Text(
+                                formatTanggal(p.dibuatPada),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: ZWarna.teksSamar,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const Divider(height: 20, color: ZWarna.batas),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                '${p.jumlahBarang} item',
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  color: ZWarna.teksSekunder,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              Row(
+                                children: [
+                                  Text(
+                                    _formatRupiah(p.total),
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                      color: ZWarna.hitam,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  const Icon(Icons.chevron_right_rounded,
+                                      size: 18, color: ZWarna.teksSamar),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                );
-              },
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            p.nomorPesanan,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontWeight: FontWeight.bold, fontSize: 14),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: warna.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            _labelStatus(p.status),
-                            style: TextStyle(
-                              color: warna,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 11,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      formatTanggal(p.dibuatPada),
-                      style: const TextStyle(
-                          fontSize: 11, color: ZWarna.teksSekunder),
-                    ),
-                    const Divider(height: 16, color: ZWarna.batas),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          '${p.jumlahBarang} item',
-                          style: const TextStyle(
-                              fontSize: 12, color: ZWarna.teksSamar),
-                        ),
-                        Text(
-                          _formatRupiah(p.total),
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w900,
-                            color: ZWarna.putih,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
                 ),
-              ),
-            ),
-          );
-        },
+              );
+            },
+          ),
+        ),
       ),
     );
   }

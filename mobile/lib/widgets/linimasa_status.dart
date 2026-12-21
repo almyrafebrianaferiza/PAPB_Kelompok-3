@@ -38,28 +38,50 @@ class LinimasaStatus extends StatelessWidget {
   }
 
   Widget _langkah(RiwayatStatus r, {required bool terakhir}) {
-    final warna = terakhir ? ZWarna.oranye : ZWarna.teksSekunder;
+    final warna = terakhir ? ZWarna.oranye : ZWarna.teksNonaktif;
 
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Column(
-            children: [
-              Container(
-                width: 12,
-                height: 12,
-                margin: const EdgeInsets.only(top: 3),
-                decoration: BoxDecoration(color: warna, shape: BoxShape.circle),
-              ),
-              if (!terakhir)
-                Expanded(child: Container(width: 2, color: ZWarna.batas)),
-            ],
+          SizedBox(
+            width: 18,
+            child: Column(
+              children: [
+                Container(
+                  width: terakhir ? 16 : 12,
+                  height: terakhir ? 16 : 12,
+                  margin: EdgeInsets.only(top: terakhir ? 2 : 4),
+                  decoration: BoxDecoration(
+                    color: terakhir ? ZWarna.oranyeLembut : ZWarna.permukaan,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: warna,
+                      width: terakhir ? 2.5 : 2,
+                    ),
+                  ),
+                  child: terakhir
+                      ? Center(
+                          child: Container(
+                            width: 6,
+                            height: 6,
+                            decoration: const BoxDecoration(
+                              color: ZWarna.oranye,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        )
+                      : null,
+                ),
+                if (!terakhir)
+                  Expanded(child: Container(width: 2, color: ZWarna.batas)),
+              ],
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Padding(
-              padding: EdgeInsets.only(bottom: terakhir ? 0 : 14),
+              padding: EdgeInsets.only(bottom: terakhir ? 0 : 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -68,18 +90,38 @@ class LinimasaStatus extends StatelessWidget {
                         ? r.catatan!
                         : _label[r.status] ?? r.status,
                     style: TextStyle(
-                        fontSize: 13,
-                        fontWeight:
-                            terakhir ? FontWeight.bold : FontWeight.w500),
+                      fontSize: 13.5,
+                      color: terakhir ? ZWarna.hitam : ZWarna.charcoal,
+                      fontWeight: terakhir ? FontWeight.w700 : FontWeight.w500,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     '${formatTanggal(r.waktu)} · ${_pelaku[r.oleh] ?? r.oleh}',
                     style: const TextStyle(
-                        fontSize: 11, color: ZWarna.teksSekunder),
+                      fontSize: 11.5,
+                      color: ZWarna.teksSamar,
+                    ),
                   ),
-                  if (r.catatan != null && !r.pembaruanPosisi)
-                    Text(r.catatan!, style: const TextStyle(fontSize: 11.5)),
+                  // Catatan pembaruan posisi sudah tampil sebagai judul di atas
+                  if (r.catatan != null && !r.pembaruanPosisi) ...[
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: ZWarna.permukaanTinggi,
+                        borderRadius: BorderRadius.circular(ZRadius.kecil),
+                      ),
+                      child: Text(
+                        r.catatan!,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: ZWarna.teksSekunder,
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

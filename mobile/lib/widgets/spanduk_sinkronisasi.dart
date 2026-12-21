@@ -54,17 +54,24 @@ class _SpandukSinkronisasiState extends State<SpandukSinkronisasi> {
   }
 
   Widget _bilah(String teks, Color warna, List<Widget> aksi) => Material(
-        color: ZWarna.permukaanTinggi,
+        color: ZWarna.hitam,
         child: SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             child: Row(
               children: [
                 Icon(Icons.cloud_off_outlined, size: 18, color: warna),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 Expanded(
-                  child: Text(teks, style: const TextStyle(fontSize: 12)),
+                  child: Text(
+                    teks,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: ZWarna.putih,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
                 ),
                 ...aksi,
               ],
@@ -75,6 +82,14 @@ class _SpandukSinkronisasiState extends State<SpandukSinkronisasi> {
 
   Widget _tombol(String teks, VoidCallback saatDitekan) => TextButton(
         onPressed: saatDitekan,
-        child: Text(teks, style: const TextStyle(fontSize: 12)),
+        style: TextButton.styleFrom(
+          foregroundColor: ZWarna.oranyeTerang,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          minimumSize: const Size(0, 32),
+        ),
+        child: Text(
+          teks,
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+        ),
       );
 }

@@ -9,11 +9,16 @@ import '../providers/penyedia_auth.dart';
 import '../providers/penyedia_katalog.dart';
 import '../providers/penyedia_keranjang.dart';
 import '../theme/zenvora_warna.dart';
+import '../widgets/header_bagian.dart';
+import '../widgets/hero_carousel.dart';
 import '../widgets/kartu_produk.dart';
+import '../widgets/kerangka_memuat.dart';
+import '../widgets/logo_zenvora.dart';
+import '../widgets/navigasi_bawah_zenvora.dart';
 import '../widgets/tampilan_galat.dart';
 import '../widgets/tampilan_kosong.dart';
-import 'rincian_produk_page.dart';
 import 'keranjang_page.dart';
+import 'rincian_produk_page.dart';
 import 'riwayat_pesanan_page.dart';
 
 class KatalogPage extends StatefulWidget {
@@ -27,6 +32,7 @@ class _KatalogPageState extends State<KatalogPage> {
   Timer? _penundaPencarian;
   final TextEditingController _pengontrolCari = TextEditingController();
   final ScrollController _pengontrolGulir = ScrollController();
+  int _indeksNavigasi = 0;
 
   final List<String> _daftarKategori = [
     'Semua',
@@ -35,6 +41,45 @@ class _KatalogPageState extends State<KatalogPage> {
     'tv',
     'monitor',
     'tablet',
+  ];
+
+  static const Map<String, IconData> _ikonKategori = {
+    'Semua': Icons.grid_view_rounded,
+    'gadget': Icons.smartphone_rounded,
+    'laptop': Icons.laptop_mac_rounded,
+    'tv': Icons.tv_rounded,
+    'monitor': Icons.monitor_rounded,
+    'tablet': Icons.tablet_mac_rounded,
+  };
+
+  static const List<DataSlideBanner> _slidesHero = [
+    DataSlideBanner(
+      label: 'NEW ARRIVALS',
+      judul: 'Upgrade Your\nDigital Lifestyle',
+      deskripsi: 'Temukan perangkat resmi terbaik untuk mendukung aktivitasmu.',
+      teksCta: 'Belanja Sekarang',
+      gambarAsset: 'assets/images/banner_produk.png',
+      posisiGambar: Alignment.centerRight,
+      kategoriTujuan: null,
+    ),
+    DataSlideBanner(
+      label: 'FLAGSHIP SERIES',
+      judul: 'Performa & Gaya\nDalam Genggaman',
+      deskripsi: 'Koleksi smartphone & wearable unggulan dengan garansi resmi.',
+      teksCta: 'Lihat Gadget',
+      gambarAsset: 'assets/images/samsung.png',
+      posisiGambar: Alignment.center,
+      kategoriTujuan: 'gadget',
+    ),
+    DataSlideBanner(
+      label: 'WORK & CREATE',
+      judul: 'Laptop Tipis,\nTenaga Maksimal',
+      deskripsi: 'Pilihan laptop produktivitas dan kreatif untuk setiap kebutuhan.',
+      teksCta: 'Jelajahi Laptop',
+      gambarAsset: 'assets/images/asus.png',
+      posisiGambar: Alignment.center,
+      kategoriTujuan: 'laptop',
+    ),
   ];
 
   final List<Map<String, dynamic>> _daftarBrand = [
@@ -94,17 +139,312 @@ class _KatalogPageState extends State<KatalogPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
+            child: const Text('Batal',
+                style: TextStyle(color: ZWarna.teksSekunder)),
           ),
           TextButton(
             key: const Key('tombol-keluar-ya'),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Keluar'),
+            child: const Text('Keluar',
+                style: TextStyle(
+                    color: ZWarna.galat, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
     );
     if (yakin == true) await auth.keluar();
+  }
+
+  Future<void> _tanganiPilihNavigasi(int indeks) async {
+    if (indeks == 0) {
+      if (_indeksNavigasi != 0) setState(() => _indeksNavigasi = 0);
+      if (_pengontrolGulir.hasClients && _pengontrolGulir.offset > 0) {
+        await _pengontrolGulir.animateTo(
+          0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
+        );
+      }
+      return;
+    }
+
+    setState(() => _indeksNavigasi = indeks);
+
+    if (indeks == 1) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(builder: (ctx) => const RiwayatPesananPage()),
+      );
+    } else if (indeks == 2) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(builder: (ctx) => const KeranjangPage()),
+      );
+    } else if (indeks == 3) {
+      await _tampilkanLembarAkun();
+    }
+
+    if (mounted) {
+      setState(() => _indeksNavigasi = 0);
+    }
+  }
+
+  Future<void> _tampilkanLembarAkun() async {
+    final auth = context.read<PenyediaAuth?>();
+    final pelanggan = auth?.pelanggan;
+
+    final inginKeluar = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: ZWarna.permukaan,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(ZRadius.ekstra + 4),
+        ),
+      ),
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: ZWarna.batas,
+                    borderRadius: BorderRadius.circular(ZRadius.penuh),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: ZWarna.oranyeLembut,
+                      borderRadius: BorderRadius.circular(ZRadius.besar),
+                    ),
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      Icons.person_outline_rounded,
+                      color: ZWarna.oranye,
+                      size: 24,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          pelanggan?.nama ?? 'Akun Pelanggan',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: ZWarna.hitam,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          pelanggan != null && pelanggan.email.isNotEmpty
+                              ? pelanggan.email
+                              : 'Informasi akun tidak tersedia',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: ZWarna.teksSamar,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (pelanggan?.noHp != null &&
+                  pelanggan!.noHp!.trim().isNotEmpty) ...[
+                const SizedBox(height: 14),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: ZWarna.latar,
+                    borderRadius: BorderRadius.circular(ZRadius.sedang),
+                    border: Border.all(color: ZWarna.batas),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.phone_outlined,
+                        size: 17,
+                        color: ZWarna.teksSamar,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          pelanggan.noHp!,
+                          style: const TextStyle(
+                            color: ZWarna.charcoal,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 18),
+              const Divider(height: 1, color: ZWarna.batas),
+              const SizedBox(height: 14),
+              if (auth != null)
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  icon: const Icon(Icons.logout_rounded, size: 18),
+                  label: const Text('Keluar dari Akun'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: ZWarna.galat,
+                    backgroundColor: ZWarna.permukaan,
+                    side: const BorderSide(color: ZWarna.galat),
+                    minimumSize: const Size.fromHeight(48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(ZRadius.sedang + 2),
+                    ),
+                    textStyle: const TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                )
+              else
+                ElevatedButton(
+                  style: tombolUtama(),
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text('Tutup'),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (inginKeluar == true && mounted) {
+      await _konfirmasiKeluar();
+    }
+  }
+
+  Future<void> _tampilkanLembarNotifikasi() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: ZWarna.permukaan,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(ZRadius.ekstra + 4),
+        ),
+      ),
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: ZWarna.batas,
+                    borderRadius: BorderRadius.circular(ZRadius.penuh),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              const Row(
+                children: [
+                  Icon(
+                    Icons.notifications_none_rounded,
+                    color: ZWarna.hitam,
+                    size: 22,
+                  ),
+                  SizedBox(width: 10),
+                  Text(
+                    'Notifikasi',
+                    style: TextStyle(
+                      color: ZWarna.hitam,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+                decoration: BoxDecoration(
+                  color: ZWarna.latar,
+                  borderRadius: BorderRadius.circular(ZRadius.besar),
+                  border: Border.all(color: ZWarna.batas),
+                ),
+                child: Column(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: const BoxDecoration(
+                        color: ZWarna.oranyeLembut,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.notifications_off_outlined,
+                        size: 28,
+                        color: ZWarna.oranye,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Belum Ada Notifikasi',
+                      style: TextStyle(
+                        color: ZWarna.hitam,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Pembaruan status pesanan dan pembayaran akan muncul melalui notifikasi perangkat Anda.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: ZWarna.teksSamar,
+                        fontSize: 12.5,
+                        height: 1.45,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              ElevatedButton(
+                style: tombolUtama(),
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Tutup'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   void _padaGulir() {
@@ -121,6 +461,7 @@ class _KatalogPageState extends State<KatalogPage> {
   }
 
   void _padaPencarianDiubah(String nilai) {
+    setState(() {});
     _penundaPencarian?.cancel();
     _penundaPencarian = Timer(const Duration(milliseconds: 400), () {
       if (!mounted) return;
@@ -130,176 +471,196 @@ class _KatalogPageState extends State<KatalogPage> {
     });
   }
 
+  void _pilihKategori(String? kategori) {
+    final katalog = context.read<PenyediaKatalog>();
+    katalog.aturKategori(kategori);
+    katalog.muatData(ulang: true);
+  }
+
   void _cariBrand(String brand) {
     _pengontrolCari.text = brand;
     _padaPencarianDiubah(brand);
-    setState(() {});
+  }
+
+  int _jumlahKolom(double lebar) {
+    if (lebar >= 1020) return 4;
+    if (lebar >= 660) return 3;
+    return 2;
+  }
+
+  double _rasioKartu(double lebar) {
+    if (lebar >= 1020) return 0.72;
+    if (lebar >= 660) return 0.68;
+    return 0.63;
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: ZWarna.latar,
       appBar: AppBar(
-        title: Row(
-          children: [
-            Image.asset(
-              'assets/images/logo-zenvora.png',
-              width: 150,
-              height: 150,
-              fit: BoxFit.contain,
-            ),
-          ],
-        ),
+        toolbarHeight: 62,
+        title: const LogoZenvora(ukuran: 20, tampilkanSubjudul: true),
         actions: [
+          IconButton(
+            key: const Key('tombol-notifikasi'),
+            icon: const Icon(Icons.notifications_none_rounded, size: 23),
+            tooltip: 'Notifikasi',
+            color: ZWarna.charcoal,
+            onPressed: _tampilkanLembarNotifikasi,
+          ),
           if (context.read<PenyediaAuth?>() != null)
             IconButton(
               key: const Key('tombol-keluar'),
-              icon: const Icon(Icons.logout_rounded),
+              icon: const Icon(Icons.logout_rounded, size: 22),
               tooltip: 'Keluar',
+              color: ZWarna.charcoal,
               onPressed: _konfirmasiKeluar,
             ),
-          IconButton(
-            icon: const Icon(Icons.history_rounded),
-            tooltip: 'Riwayat Pesanan',
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (ctx) => const RiwayatPesananPage(),
-                ),
-              );
-            },
-          ),
-          Selector<PenyediaKeranjang, int>(
-            selector: (_, k) => k.totalItem,
-            builder: (context, totalItem, child) {
-              return Stack(
-                alignment: Alignment.center,
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.shopping_cart_outlined),
-                    tooltip: 'Keranjang Belanja',
-                    onPressed: () async {
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (ctx) => const KeranjangPage(),
-                        ),
-                      );
-                    },
-                  ),
-                  if (totalItem > 0)
-                    Positioned(
-                      top: 8,
-                      right: 8,
-                      child: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: const BoxDecoration(
-                          color: ZWarna.galat,
-                          shape: BoxShape.circle,
-                        ),
-                        constraints:
-                            const BoxConstraints(minWidth: 16, minHeight: 16),
-                        child: Text(
-                          '$totalItem',
-                          style: const TextStyle(
-                            color: ZWarna.putih,
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
+          const SizedBox(width: 4),
         ],
       ),
       body: Column(
         children: [
           Container(
             color: ZWarna.permukaan,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: TextField(
-              controller: _pengontrolCari,
-              onChanged: _padaPencarianDiubah,
-              style: const TextStyle(color: ZWarna.putih, fontSize: 14),
-              decoration: InputDecoration(
-                hintText: 'Cari gadget, spesifikasi, merk...',
-                prefixIcon: const Icon(Icons.search, color: ZWarna.teksSamar),
-                suffixIcon: _pengontrolCari.text.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear,
-                            size: 18, color: ZWarna.teksSekunder),
-                        onPressed: () {
-                          _pengontrolCari.clear();
-                          _padaPencarianDiubah('');
-                          setState(() {});
-                        },
-                      )
-                    : null,
-                filled: true,
-                fillColor: ZWarna.permukaanTinggi,
-                hintStyle:
-                    const TextStyle(color: ZWarna.teksSamar, fontSize: 14),
-                contentPadding:
-                    const EdgeInsets.symmetric(vertical: 0, horizontal: 16),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(ZRadius.sedang),
-                  borderSide: BorderSide.none,
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1200),
+                child: TextField(
+                  controller: _pengontrolCari,
+                  onChanged: _padaPencarianDiubah,
+                  style: const TextStyle(color: ZWarna.hitam, fontSize: 14),
+                  decoration: InputDecoration(
+                    hintText: 'Cari gadget, spesifikasi, merk...',
+                    prefixIcon: const Icon(
+                      Icons.search_rounded,
+                      color: ZWarna.teksSamar,
+                      size: 21,
+                    ),
+                    suffixIcon: _pengontrolCari.text.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(
+                              Icons.close_rounded,
+                              size: 18,
+                              color: ZWarna.teksSamar,
+                            ),
+                            onPressed: () {
+                              _pengontrolCari.clear();
+                              _padaPencarianDiubah('');
+                            },
+                          )
+                        : null,
+                    filled: true,
+                    fillColor: ZWarna.permukaanTinggi,
+                    hintStyle: const TextStyle(
+                      color: ZWarna.teksSamar,
+                      fontSize: 13.5,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                        vertical: 12, horizontal: 16),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(ZRadius.sedang),
+                      borderSide: BorderSide.none,
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(ZRadius.sedang),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(ZRadius.sedang),
+                      borderSide:
+                          const BorderSide(color: ZWarna.oranye, width: 1.4),
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
           Container(
             color: ZWarna.permukaan,
-            height: 46,
-            child: Selector<PenyediaKatalog, String?>(
-              selector: (_, k) => k.kategoriDipilih,
-              builder: (context, kategoriDipilih, _) {
-                return ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: _daftarKategori.length,
-                  separatorBuilder: (ctx, i) => const SizedBox(width: 8),
-                  itemBuilder: (ctx, i) {
-                    final kat = _daftarKategori[i];
-                    final bool terpilih =
-                        (kategoriDipilih == null && kat == 'Semua') ||
-                            kategoriDipilih == kat;
-
-                    return ChoiceChip(
-                      label: Text(
-                        kat == 'Semua'
+            height: 48,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1200),
+                child: Selector<PenyediaKatalog, String?>(
+                  selector: (_, k) => k.kategoriDipilih,
+                  builder: (context, kategoriDipilih, _) {
+                    return ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                      itemCount: _daftarKategori.length,
+                      separatorBuilder: (ctx, i) => const SizedBox(width: 8),
+                      itemBuilder: (ctx, i) {
+                        final kat = _daftarKategori[i];
+                        final bool terpilih =
+                            (kategoriDipilih == null && kat == 'Semua') ||
+                                kategoriDipilih == kat;
+                        final label = kat == 'Semua'
                             ? kat
-                            : '${kat[0].toUpperCase()}${kat.substring(1)}',
-                      ),
-                      selected: terpilih,
-                      selectedColor: ZWarna.oranye,
-                      backgroundColor: ZWarna.permukaanTinggi,
-                      labelStyle: TextStyle(
-                        color: terpilih ? ZWarna.hitam : ZWarna.teksSekunder,
-                        fontSize: 12,
-                        fontWeight:
-                            terpilih ? FontWeight.bold : FontWeight.w500,
-                      ),
-                      side: BorderSide(
-                        color: terpilih ? ZWarna.oranye : ZWarna.batas,
-                      ),
-                      onSelected: (val) {
-                        final katalog = context.read<PenyediaKatalog>();
-                        katalog.aturKategori(kat == 'Semua' ? null : kat);
-                        katalog.muatData(ulang: true);
+                            : '${kat[0].toUpperCase()}${kat.substring(1)}';
+
+                        return AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          curve: Curves.easeOut,
+                          decoration: BoxDecoration(
+                            color: terpilih
+                                ? ZWarna.hitam
+                                : ZWarna.permukaanTinggi,
+                            borderRadius: BorderRadius.circular(ZRadius.penuh),
+                            border: Border.all(
+                              color: terpilih ? ZWarna.hitam : ZWarna.batas,
+                            ),
+                          ),
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              borderRadius:
+                                  BorderRadius.circular(ZRadius.penuh),
+                              onTap: () =>
+                                  _pilihKategori(kat == 'Semua' ? null : kat),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 6),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      _ikonKategori[kat] ??
+                                          Icons.devices_outlined,
+                                      size: 14,
+                                      color: terpilih
+                                          ? ZWarna.oranyeTerang
+                                          : ZWarna.teksSamar,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      label,
+                                      style: TextStyle(
+                                        color: terpilih
+                                            ? ZWarna.putih
+                                            : ZWarna.charcoal,
+                                        fontSize: 12.5,
+                                        fontWeight: terpilih
+                                            ? FontWeight.w600
+                                            : FontWeight.w500,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
                       },
                     );
                   },
-                );
-              },
+                ),
+              ),
             ),
           ),
-          const Divider(height: 1, thickness: 0.5, color: ZWarna.batas),
+          const Divider(height: 1, thickness: 1, color: ZWarna.batas),
           Expanded(
             child: Consumer<PenyediaKatalog>(
               builder: (context, katalog, _) => _bangunKonten(katalog),
@@ -307,201 +668,9 @@ class _KatalogPageState extends State<KatalogPage> {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _bangunBannerPromo() {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final lebar = constraints.maxWidth;
-
-        return Container(
-          width: double.infinity,
-          margin: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-          child: AspectRatio(
-            aspectRatio: 2,
-            child: Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Colors.black,
-                image: const DecorationImage(
-                  image: AssetImage('assets/images/banner_produk.png'),
-                  fit: BoxFit.cover,
-                  alignment: Alignment.centerRight,
-                ),
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: ZWarna.oranye.withValues(alpha: 0.16),
-                    blurRadius: 18,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
-              ),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: SizedBox(
-                  width: lebar > 600 ? lebar * 0.45 : lebar * 0.65,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: const Text(
-                          'WELCOME TO ZENVORĀ',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      const Text(
-                        'Upgrade Your\nDigital Lifestyle',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 22,
-                          height: 1.15,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      const Text(
-                        'Temukan teknologi yang mendukung aktivitasmu.',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          height: 1.3,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _bangunBrandPilihan() {
-    const ukuranKartu = 140.0;
-
-    Widget buatKartuBrand(int index) {
-      final brand = _daftarBrand[index];
-      return InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () => _cariBrand(brand['nama'] as String),
-        child: SizedBox(
-          width: ukuranKartu,
-          height: ukuranKartu,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(16),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Image.asset(
-                  brand['gambar'] as String,
-                  fit: BoxFit.cover,
-                  alignment: brand['posisi'] as Alignment,
-                  errorBuilder: (context, error, stackTrace) =>
-                      const ColoredBox(color: ZWarna.permukaanTinggi),
-                ),
-                Align(
-                  alignment: Alignment.bottomLeft,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 11),
-                    child: Text(
-                      brand['nama'] as String,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        shadows: [
-                          Shadow(
-                            color: Colors.black54,
-                            blurRadius: 8,
-                            offset: Offset(0, 1),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          const Text(
-            'Jelajahi Brand',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: ZWarna.putih,
-              fontSize: 17,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 3),
-          const Text(
-            'Temukan perangkat favoritmu',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: ZWarna.teksSekunder, fontSize: 11),
-          ),
-          const SizedBox(height: 12),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              const jarak = 12.0;
-              final lebarSemuaKartu = _daftarBrand.length * ukuranKartu +
-                  (_daftarBrand.length - 1) * jarak;
-
-              if (lebarSemuaKartu <= constraints.maxWidth) {
-                return Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    for (var index = 0;
-                        index < _daftarBrand.length;
-                        index++) ...[
-                      if (index > 0) const SizedBox(width: jarak),
-                      buatKartuBrand(index),
-                    ],
-                  ],
-                );
-              }
-
-              return SizedBox(
-                height: ukuranKartu,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: _daftarBrand.length,
-                  separatorBuilder: (context, index) =>
-                      const SizedBox(width: jarak),
-                  itemBuilder: (context, index) => buatKartuBrand(index),
-                ),
-              );
-            },
-          ),
-        ],
+      bottomNavigationBar: NavigasiBawahZenvora(
+        indeksAktif: _indeksNavigasi,
+        saatDipilih: _tanganiPilihNavigasi,
       ),
     );
   }
@@ -509,50 +678,47 @@ class _KatalogPageState extends State<KatalogPage> {
   Widget _bangunKeunggulanLayanan() {
     const keunggulan = [
       (
-        ikon: Icons.workspace_premium_outlined,
+        ikon: Icons.verified_outlined,
         judul: 'Garansi Original',
-        keterangan: '100% produk resmi & berkualitas',
+        keterangan: '100% produk resmi & bergaransi',
       ),
       (
         ikon: Icons.local_shipping_outlined,
         judul: 'Pengiriman Cepat',
-        keterangan: 'Dikirim dengan jasa ekspedisi terpercaya',
+        keterangan: 'Ekspedisi aman & terpercaya',
       ),
       (
-        ikon: Icons.security_outlined,
+        ikon: Icons.shield_outlined,
         judul: 'Pembayaran Aman',
-        keterangan: 'Transaksi yang praktis & cepat',
+        keterangan: 'Terverifikasi otomatis & praktis',
       ),
     ];
 
     Widget buatKartu(int index, {required double lebar}) {
       return Container(
         width: lebar,
-        height: 90,
-        // Di HP tinggi kartu dipaksa 74 px oleh daftar horizontal; padding
-        // vertikal 20 menyisakan 32 px untuk teks 2 baris sehingga meluap.
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: const Color.fromARGB(255, 14, 14, 14),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color.fromARGB(255, 253, 117, 6)),
+          color: ZWarna.permukaan,
+          borderRadius: BorderRadius.circular(ZRadius.besar),
+          border: Border.all(color: ZWarna.batas),
         ),
         child: Row(
           children: [
             Container(
-              width: 36,
-              height: 36,
+              width: 38,
+              height: 38,
               decoration: BoxDecoration(
-                color: const Color.fromARGB(255, 255, 230, 163),
+                color: ZWarna.oranyeLembut,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(
                 keunggulan[index].ikon,
-                color: const Color.fromARGB(255, 233, 111, 11),
-                size: 19,
+                color: ZWarna.oranye,
+                size: 20,
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -563,20 +729,19 @@ class _KatalogPageState extends State<KatalogPage> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      color: Color.fromARGB(255, 253, 253, 253),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                      color: ZWarna.hitam,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 1),
                   Text(
                     keunggulan[index].keterangan,
-                    maxLines: 2,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      color: Color.fromARGB(255, 248, 247, 247),
-                      fontSize: 9,
-                      height: 1.25,
+                      color: ZWarna.teksSamar,
+                      fontSize: 11,
                     ),
                   ),
                 ],
@@ -591,58 +756,127 @@ class _KatalogPageState extends State<KatalogPage> {
       builder: (context, constraints) {
         if (constraints.maxWidth < 760) {
           return SizedBox(
-            height: 90,
+            height: 68,
             child: ListView.separated(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
               scrollDirection: Axis.horizontal,
               itemCount: keunggulan.length,
               separatorBuilder: (context, index) => const SizedBox(width: 10),
-              itemBuilder: (context, index) => buatKartu(index, lebar: 270),
+              itemBuilder: (context, index) => buatKartu(index, lebar: 248),
             ),
           );
         }
 
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-          child: Row(
-            children: [
-              for (var index = 0; index < keunggulan.length; index++) ...[
-                if (index > 0) const SizedBox(width: 12),
-                Expanded(child: buatKartu(index, lebar: double.infinity)),
-              ],
+        return Row(
+          children: [
+            for (var index = 0; index < keunggulan.length; index++) ...[
+              if (index > 0) const SizedBox(width: 12),
+              Expanded(child: buatKartu(index, lebar: double.infinity)),
             ],
-          ),
+          ],
         );
       },
     );
   }
 
-  Widget _judulBagian(
-    String judul,
-    String subjudul, {
-    bool rataTengah = false,
-  }) {
-    return Column(
-      crossAxisAlignment:
-          rataTengah ? CrossAxisAlignment.center : CrossAxisAlignment.start,
-      children: [
-        Text(
-          judul,
-          textAlign: rataTengah ? TextAlign.center : TextAlign.start,
-          style: const TextStyle(
-            color: ZWarna.putih,
-            fontSize: 17,
-            fontWeight: FontWeight.bold,
+  Widget _bangunBrandPilihan() {
+    const ukuranKartu = 124.0;
+
+    Widget buatKartuBrand(int index) {
+      final brand = _daftarBrand[index];
+      return Container(
+        width: ukuranKartu,
+        height: ukuranKartu,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(ZRadius.besar),
+          boxShadow: ZBayangan.halus,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Material(
+          color: ZWarna.hitam,
+          child: InkWell(
+            onTap: () => _cariBrand(brand['nama'] as String),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.asset(
+                  brand['gambar'] as String,
+                  fit: BoxFit.cover,
+                  alignment: brand['posisi'] as Alignment,
+                  errorBuilder: (context, error, stackTrace) =>
+                      const ColoredBox(color: ZWarna.permukaanTinggi),
+                ),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.transparent,
+                        Colors.black.withValues(alpha: 0.65),
+                      ],
+                      stops: const [0.45, 1.0],
+                    ),
+                  ),
+                ),
+                Align(
+                  alignment: Alignment.bottomLeft,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                    child: Text(
+                      brand['nama'] as String,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: ZWarna.putih,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-        const SizedBox(height: 3),
-        Text(
-          subjudul,
-          textAlign: rataTengah ? TextAlign.center : TextAlign.start,
-          style: const TextStyle(
-            color: ZWarna.teksSekunder,
-            fontSize: 11,
-          ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const HeaderBagian(
+          judul: 'Jelajahi Brand',
+          subjudul: 'Temukan perangkat dari merek favoritmu',
+        ),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            const jarak = 12.0;
+            final lebarSemuaKartu = _daftarBrand.length * ukuranKartu +
+                (_daftarBrand.length - 1) * jarak;
+
+            if (lebarSemuaKartu <= constraints.maxWidth) {
+              return Row(
+                children: [
+                  for (var index = 0; index < _daftarBrand.length; index++) ...[
+                    if (index > 0) const SizedBox(width: jarak),
+                    buatKartuBrand(index),
+                  ],
+                ],
+              );
+            }
+
+            return SizedBox(
+              height: ukuranKartu,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: _daftarBrand.length,
+                separatorBuilder: (context, index) =>
+                    const SizedBox(width: jarak),
+                itemBuilder: (context, index) => buatKartuBrand(index),
+              ),
+            );
+          },
         ),
       ],
     );
@@ -652,127 +886,177 @@ class _KatalogPageState extends State<KatalogPage> {
     final bool tampilkanBeranda =
         katalog.pencarian.isEmpty && katalog.kategoriDipilih == null;
 
-    return RefreshIndicator(
-      onRefresh: () async {
-        final penyediaKeranjang = context.read<PenyediaKeranjang>();
-        await katalog.muatData(ulang: true);
-        await penyediaKeranjang.muatDiam();
-      },
-      color: ZWarna.oranye,
-      child: CustomScrollView(
-        controller: _pengontrolGulir,
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
-          if (tampilkanBeranda) ...[
-            SliverToBoxAdapter(child: _bangunBannerPromo()),
-            SliverToBoxAdapter(child: _bangunKeunggulanLayanan()),
-            SliverToBoxAdapter(child: _bangunBrandPilihan()),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
-                child: _judulBagian(
-                  'Produk Pilihan',
-                  'Pilihan perangkat untuk kebutuhan digitalmu',
-                  rataTengah: true,
-                ),
-              ),
-            ),
-          ] else
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-                child: _judulBagian(
-                  'Hasil Produk',
-                  '${katalog.daftarProduk.length} produk ditampilkan',
-                ),
-              ),
-            ),
-          if (katalog.keadaan == KeadaanMuat.memuat &&
-              katalog.daftarProduk.isEmpty)
-            const SliverFillRemaining(
-              hasScrollBody: false,
-              child: Center(
-                child: CircularProgressIndicator(color: ZWarna.oranye),
-              ),
-            )
-          else if (katalog.keadaan == KeadaanMuat.galat &&
-              katalog.daftarProduk.isEmpty)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                child: TampilanGalat(
-                  galat: katalog.galat ??
-                      ServerException('Terjadi kesalahan sistem'),
-                  saatCobaLagi: () => katalog.muatData(ulang: true),
-                ),
-              ),
-            )
-          else if (katalog.daftarProduk.isEmpty)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                child: TampilanKosong(
-                  ikon: Icons.devices_outlined,
-                  judul: 'Tidak Ada Produk Ditemukan',
-                  pesan:
-                      'Coba ubah kata kunci pencarian atau pilih kategori lain.',
-                  teksTombolAksi: 'Reset Filter',
-                  saatTombolDitekan: () {
-                    _pengontrolCari.clear();
-                    katalog.aturPencarian('');
-                    katalog.aturKategori(null);
-                    katalog.muatData(ulang: true);
-                  },
-                ),
-              ),
-            )
-          else ...[
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
-              sliver: SliverGrid(
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  childAspectRatio: 0.62,
-                  crossAxisSpacing: 10,
-                  mainAxisSpacing: 10,
-                ),
-                delegate: SliverChildBuilderDelegate(
-                  (ctx, i) {
-                    if (i >= katalog.daftarProduk.length) {
-                      return const Center(
-                        child: Padding(
-                          padding: EdgeInsets.all(16),
-                          child: CircularProgressIndicator(
-                            color: ZWarna.oranye,
-                            strokeWidth: 2,
-                          ),
-                        ),
-                      );
-                    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final double lebarLayar = constraints.maxWidth;
+        final double lebarKonten = lebarLayar > 1200 ? 1200 : lebarLayar;
+        final double paddingSisi =
+            lebarLayar > 1200 ? (lebarLayar - 1200) / 2 + 16 : 16;
+        final int kolom = _jumlahKolom(lebarKonten);
+        final double rasio = _rasioKartu(lebarKonten);
 
-                    final prod = katalog.daftarProduk[i];
-                    return KartuProduk(
-                      produk: prod,
-                      saatDiketuk: () async {
-                        await Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (c) => RincianProdukPage(
-                              idProduk: prod.id,
+        return RefreshIndicator(
+          onRefresh: () async {
+            final penyediaKeranjang = context.read<PenyediaKeranjang>();
+            await katalog.muatData(ulang: true);
+            await penyediaKeranjang.muatDiam();
+          },
+          color: ZWarna.oranye,
+          backgroundColor: ZWarna.permukaan,
+          child: CustomScrollView(
+            controller: _pengontrolGulir,
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              if (tampilkanBeranda) ...[
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                        paddingSisi, 16, paddingSisi, 14),
+                    child: HeroCarousel(
+                      slides: _slidesHero,
+                      saatCtaDitekan: _pilihKategori,
+                    ),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: paddingSisi),
+                    child: _bangunKeunggulanLayanan(),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                        paddingSisi, 24, paddingSisi, 6),
+                    child: _bangunBrandPilihan(),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                        paddingSisi, 22, paddingSisi, 12),
+                    child: const HeaderBagian(
+                      judul: 'Produk Pilihan',
+                      subjudul: 'Pilihan perangkat untuk kebutuhan digitalmu',
+                    ),
+                  ),
+                ),
+              ] else
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                        paddingSisi, 18, paddingSisi, 12),
+                    child: HeaderBagian(
+                      judul: katalog.pencarian.isNotEmpty
+                          ? 'Hasil "${katalog.pencarian}"'
+                          : 'Hasil Produk',
+                      subjudul: '${katalog.daftarProduk.length} produk ditampilkan',
+                      teksAksi: 'Reset',
+                      saatAksi: () {
+                        _pengontrolCari.clear();
+                        katalog.aturPencarian('');
+                        katalog.aturKategori(null);
+                        katalog.muatData(ulang: true);
+                        setState(() {});
+                      },
+                    ),
+                  ),
+                ),
+              if (katalog.keadaan == KeadaanMuat.memuat &&
+                  katalog.daftarProduk.isEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                        paddingSisi, 0, paddingSisi, 24),
+                    child: KerangkaProdukGrid(
+                      jumlah: kolom * 2,
+                      jumlahKolom: kolom,
+                    ),
+                  ),
+                )
+              else if (katalog.keadaan == KeadaanMuat.galat &&
+                  katalog.daftarProduk.isEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                        paddingSisi, 8, paddingSisi, 24),
+                    child: TampilanGalat(
+                      galat: katalog.galat ??
+                          ServerException('Terjadi kesalahan sistem'),
+                      saatCobaLagi: () => katalog.muatData(ulang: true),
+                    ),
+                  ),
+                )
+              else if (katalog.daftarProduk.isEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                        paddingSisi, 8, paddingSisi, 24),
+                    child: TampilanKosong(
+                      ikon: Icons.devices_outlined,
+                      judul: 'Tidak Ada Produk Ditemukan',
+                      pesan:
+                          'Coba ubah kata kunci pencarian atau pilih kategori lain.',
+                      teksTombolAksi: 'Reset Filter',
+                      saatTombolDitekan: () {
+                        _pengontrolCari.clear();
+                        katalog.aturPencarian('');
+                        katalog.aturKategori(null);
+                        katalog.muatData(ulang: true);
+                        setState(() {});
+                      },
+                    ),
+                  ),
+                )
+              else
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                      paddingSisi, 0, paddingSisi, 24),
+                  sliver: SliverGrid(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: kolom,
+                      childAspectRatio: rasio,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                    ),
+                    delegate: SliverChildBuilderDelegate(
+                      (ctx, i) {
+                        if (i >= katalog.daftarProduk.length) {
+                          return const Center(
+                            child: Padding(
+                              padding: EdgeInsets.all(16),
+                              child: CircularProgressIndicator(
+                                color: ZWarna.oranye,
+                                strokeWidth: 2,
+                              ),
                             ),
-                          ),
+                          );
+                        }
+
+                        final prod = katalog.daftarProduk[i];
+                        return KartuProduk(
+                          produk: prod,
+                          saatDiketuk: () async {
+                            await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (c) => RincianProdukPage(
+                                  idProduk: prod.id,
+                                ),
+                              ),
+                            );
+                          },
                         );
                       },
-                    );
-                  },
-                  childCount: katalog.daftarProduk.length +
-                      (katalog.apakahMemuatLagi ? 2 : 0),
+                      childCount: katalog.daftarProduk.length +
+                          (katalog.apakahMemuatLagi ? 2 : 0),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          ],
-        ],
-      ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

@@ -281,7 +281,7 @@ class _RincianPesananPageState extends State<RincianPesananPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ZWarna.hitam,
+      backgroundColor: ZWarna.latar,
       appBar: AppBar(
         title: const Text('Rincian Pesanan'),
         actions: [
@@ -304,6 +304,20 @@ class _RincianPesananPageState extends State<RincianPesananPage>
     );
   }
 
+  Widget _kartu({required Widget child}) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: ZWarna.permukaan,
+        borderRadius: BorderRadius.circular(ZRadius.besar),
+        border: Border.all(color: ZWarna.batas),
+        boxShadow: ZBayangan.halus,
+      ),
+      child: child,
+    );
+  }
+
   Widget _bangunBadan() {
     if (_keadaan == KeadaanMuat.memuat) {
       return const Center(
@@ -318,6 +332,7 @@ class _RincianPesananPageState extends State<RincianPesananPage>
     }
 
     final p = _pesanan!;
+    final warnaStatus = _warnaStatus(p.status);
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -325,421 +340,456 @@ class _RincianPesananPageState extends State<RincianPesananPage>
         await _muatRincian();
       },
       color: ZWarna.oranye,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: ZWarna.permukaan,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: ZWarna.batas),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          p.nomorPesanan,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: ZWarna.putih,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          formatTanggal(p.dibuatPada),
-                          style: const TextStyle(
-                              fontSize: 12, color: ZWarna.teksSekunder),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: _warnaStatus(p.status).withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      _labelStatus(p.status),
-                      style: TextStyle(
-                        color: _warnaStatus(p.status),
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: ZWarna.permukaan,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: ZWarna.batas),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Informasi Pengiriman',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(p.namaPenerima,
-                      style: const TextStyle(fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 4),
-                  Text(p.alamatPenerima,
-                      style: const TextStyle(
-                          fontSize: 13, color: ZWarna.teksSamar)),
-                  const SizedBox(height: 8),
-                  Row(
+      backgroundColor: ZWarna.permukaan,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 880),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _kartu(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Icon(Icons.local_shipping_outlined,
-                          size: 16, color: ZWarna.oranye),
-                      const SizedBox(width: 6),
                       Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              p.nomorPesanan,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 16.5,
+                                fontWeight: FontWeight.w700,
+                                color: ZWarna.hitam,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              formatTanggal(p.dibuatPada),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: ZWarna.teksSamar,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: warnaStatus.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(ZRadius.penuh),
+                        ),
                         child: Text(
-                          'Kurir: ${p.kurir?['nama'] ?? '-'} (${p.totalBeratGram} gram)',
-                          style: const TextStyle(
-                              fontSize: 12, fontWeight: FontWeight.w500),
+                          _labelStatus(p.status),
+                          style: TextStyle(
+                            color: warnaStatus,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 11.5,
+                          ),
                         ),
                       ),
                     ],
                   ),
-                  if (p.nomorResi != null && p.nomorResi!.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        const Icon(Icons.qr_code_2,
-                            size: 16, color: ZWarna.info),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            'Nomor resi: ${p.nomorResi}',
-                            style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: ZWarna.info),
-                          ),
+                ),
+                const SizedBox(height: 14),
+                _kartu(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Informasi Pengiriman',
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                          color: ZWarna.hitam,
                         ),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: ZWarna.permukaan,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: ZWarna.batas),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Produk Dipesan & Nomor Seri Unit',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 10),
-                  ...p.item.map((item) {
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: ZWarna.permukaanTinggi,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: ZWarna.batas),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      const SizedBox(height: 10),
+                      Text(
+                        p.namaPenerima,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: ZWarna.hitam,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        p.alamatPenerima,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: ZWarna.teksSekunder,
+                          height: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
                         children: [
-                          Row(
-                            children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(6),
-                                child: SizedBox(
-                                  width: 48,
-                                  height: 48,
-                                  child: GambarProduk(
-                                    gambarUrl: item.gambarUrl,
-                                    ukuranIkon: 24,
-                                    warnaLatar: ZWarna.permukaan,
-                                  ),
-                                ),
+                          const Icon(Icons.local_shipping_outlined,
+                              size: 16, color: ZWarna.oranye),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Kurir: ${p.kurir?['nama'] ?? '-'} (${p.totalBeratGram} gram)',
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w500,
+                                color: ZWarna.charcoal,
                               ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        item.namaProduk,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 13),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      _formatRupiah(item.subtotalItem),
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        color: ZWarna.oranye,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${item.jumlah}x @ ${_formatRupiah(item.hargaSatuan)} • Garansi ${item.garansiBulan} bln • ${item.beratGramSatuan}g',
-                            style: const TextStyle(
-                                fontSize: 11, color: ZWarna.teksSekunder),
-                          ),
-                          const SizedBox(height: 8),
-                          const Text(
-                            'Nomor Seri Fisik (IMEI / S/N Unit):',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: ZWarna.info,
                             ),
-                          ),
-                          const SizedBox(height: 4),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 4,
-                            children: item.nomorSeri.isNotEmpty
-                                ? item.nomorSeri.map((seri) {
-                                    return Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 6, vertical: 2),
-                                      decoration: BoxDecoration(
-                                        color: ZWarna.permukaan,
-                                        borderRadius: BorderRadius.circular(4),
-                                        border: Border.all(color: ZWarna.batas),
-                                      ),
-                                      child: Text(
-                                        seri,
-                                        style: const TextStyle(
-                                          fontFamily: 'monospace',
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w600,
-                                          color: ZWarna.oranye,
-                                        ),
-                                      ),
-                                    );
-                                  }).toList()
-                                : [
-                                    const Text(
-                                      'Unit dialokasikan otomatis saat pesanan dibuat.',
-                                      style: TextStyle(
-                                          fontSize: 11,
-                                          color: ZWarna.teksSamar),
-                                    ),
-                                  ],
                           ),
                         ],
                       ),
-                    );
-                  }),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: ZWarna.permukaan,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: ZWarna.batas),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Rincian Pembayaran',
-                      style:
-                          TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 10),
-                  _baris('Subtotal Produk', _formatRupiah(p.subtotal)),
-                  const SizedBox(height: 4),
-                  _baris('Ongkos Kirim', _formatRupiah(p.ongkir)),
-                  const Divider(height: 16, color: ZWarna.batas),
-                  _baris('Total Akhir', _formatRupiah(p.total),
-                      tebal: true, warna: ZWarna.oranye),
-                  const SizedBox(height: 4),
-                  _baris('Metode', p.namaMetode),
-                ],
-              ),
-            ),
-            if (p.riwayatStatus.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: ZWarna.permukaan,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: ZWarna.batas),
+                      if (p.nomorResi != null && p.nomorResi!.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            const Icon(Icons.qr_code_2_rounded,
+                                size: 16, color: ZWarna.info),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                'Nomor resi: ${p.nomorResi}',
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: ZWarna.info,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Lacak Pesanan',
-                      style:
-                          TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                const SizedBox(height: 14),
+                _kartu(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Produk Dipesan & Nomor Seri Unit',
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                          color: ZWarna.hitam,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      ...p.item.map((item) {
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: ZWarna.latar,
+                            borderRadius: BorderRadius.circular(ZRadius.sedang),
+                            border: Border.all(color: ZWarna.batas),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: SizedBox(
+                                      width: 52,
+                                      height: 52,
+                                      child: GambarProduk(
+                                        gambarUrl: item.gambarUrl,
+                                        ukuranIkon: 24,
+                                        warnaLatar: ZWarna.permukaanTinggi,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            item.namaProduk,
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w600,
+                                              fontSize: 13.5,
+                                              color: ZWarna.hitam,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          _formatRupiah(item.subtotalItem),
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                            color: ZWarna.oranye,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                '${item.jumlah}x @ ${_formatRupiah(item.hargaSatuan)} • Garansi ${item.garansiBulan} bln • ${item.beratGramSatuan}g',
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  color: ZWarna.teksSamar,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              const Text(
+                                'Nomor Seri Fisik (IMEI / S/N Unit):',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: ZWarna.info,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                children: item.nomorSeri.isNotEmpty
+                                    ? item.nomorSeri.map((seri) {
+                                        return Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 8, vertical: 3),
+                                          decoration: BoxDecoration(
+                                            color: ZWarna.oranyeLembut,
+                                            borderRadius:
+                                                BorderRadius.circular(6),
+                                            border: Border.all(
+                                              color: ZWarna.oranye
+                                                  .withValues(alpha: 0.25),
+                                            ),
+                                          ),
+                                          child: Text(
+                                            seri,
+                                            style: const TextStyle(
+                                              fontFamily: 'monospace',
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w600,
+                                              color: ZWarna.oranyeGelap,
+                                            ),
+                                          ),
+                                        );
+                                      }).toList()
+                                    : [
+                                        const Text(
+                                          'Unit dialokasikan otomatis saat pesanan dibuat.',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: ZWarna.teksSamar,
+                                          ),
+                                        ),
+                                      ],
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                _kartu(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Rincian Pembayaran',
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                          color: ZWarna.hitam,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      _baris('Subtotal Produk', _formatRupiah(p.subtotal)),
+                      const SizedBox(height: 6),
+                      _baris('Ongkos Kirim', _formatRupiah(p.ongkir)),
+                      const Divider(height: 20, color: ZWarna.batas),
+                      _baris(
+                        'Total Akhir',
+                        _formatRupiah(p.total),
+                        tebal: true,
+                        warna: ZWarna.oranye,
+                      ),
+                      const SizedBox(height: 6),
+                      _baris('Metode', p.namaMetode),
+                    ],
+                  ),
+                ),
+                if (p.riwayatStatus.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  _kartu(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Lacak Pesanan',
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
+                            color: ZWarna.hitam,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        LinimasaStatus(riwayat: p.riwayatStatus),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: _bukaInvoice,
+                    icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                    label: const Text('Lihat Invoice'),
+                    style: tombolSekunder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (p.status == 'menunggu_pembayaran') ...[
+                  if (_sudahMembukaBayar) ...[
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: ZWarna.peringatanLembut,
+                        borderRadius: BorderRadius.circular(ZRadius.sedang),
+                        border: Border.all(
+                            color: ZWarna.peringatan.withValues(alpha: 0.3)),
+                      ),
+                      child: const Text(
+                        'Menunggu konfirmasi pembayaran. Status diperbarui otomatis '
+                        'setelah Midtrans mengonfirmasi; tarik ke bawah untuk '
+                        'memeriksa lagi.',
+                        key: Key('menunggu-konfirmasi-bayar'),
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: ZWarna.peringatan,
+                          height: 1.4,
+                        ),
+                      ),
                     ),
                     const SizedBox(height: 12),
-                    LinimasaStatus(riwayat: p.riwayatStatus),
                   ],
-                ),
-              ),
-            ],
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: _bukaInvoice,
-                icon: const Icon(Icons.receipt_long_outlined),
-                label: const Text('Lihat Invoice'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: ZWarna.putih,
-                  side: const BorderSide(color: ZWarna.batas),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            if (p.status == 'menunggu_pembayaran') ...[
-              if (_sudahMembukaBayar) ...[
-                const Text(
-                  'Menunggu konfirmasi pembayaran. Status diperbarui otomatis '
-                  'setelah Midtrans mengonfirmasi; tarik ke bawah untuk '
-                  'memeriksa lagi.',
-                  key: Key('menunggu-konfirmasi-bayar'),
-                  style: TextStyle(fontSize: 12, color: ZWarna.peringatan),
-                ),
-                const SizedBox(height: 10),
-              ],
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  key: const Key('tombol-bayar'),
-                  onPressed: _sedangMembayar || _sedangMengubah ? null : _bayar,
-                  icon: _sedangMembayar
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                              strokeWidth: 2, color: ZWarna.hitam),
-                        )
-                      : const Icon(Icons.payments_outlined),
-                  label: Text(_sedangMembayar
-                      ? 'Membuka Pembayaran...'
-                      : 'Bayar Sekarang'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: ZWarna.oranye,
-                    foregroundColor: ZWarna.hitam,
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-            ],
-            if (p.status == 'menunggu_pembayaran') ...[
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: _sedangMembayar || _sedangMengubah
-                      ? null
-                      : _batalkanPesanan,
-                  icon: const Icon(Icons.cancel_outlined),
-                  label: const Text('Batalkan Pesanan'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: ZWarna.galat,
-                    side: const BorderSide(color: ZWarna.galat),
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-            ],
-            if (p.fotoBuktiUrl != null) ...[
-              _FotoBuktiSampai(url: p.fotoBuktiUrl!),
-              const SizedBox(height: 14),
-            ],
-            if (p.status == 'dikirim') ...[
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: _sedangMengubah ? null : _tandaiDiterima,
-                  icon: _sedangMengubah
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                              strokeWidth: 2, color: ZWarna.hitam),
-                        )
-                      : const Icon(Icons.inventory_2_outlined),
-                  label: const Text('Pesanan Diterima'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: ZWarna.oranye,
-                    foregroundColor: ZWarna.hitam,
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-            ],
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: ZWarna.permukaan,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: ZWarna.batas),
-              ),
-              child: const Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.info_outline, size: 16, color: ZWarna.oranye),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Pembayaran diproses Midtrans; status dibayar ditetapkan '
-                      'otomatis setelah pembayaran terverifikasi. Pembeli dapat '
-                      'membatalkan pesanan yang belum dibayar dan menandai pesanan '
-                      'diterima. Status pengemasan dan pengiriman diperbarui '
-                      'penjual melalui panel admin web.',
-                      style:
-                          TextStyle(fontSize: 11.5, color: ZWarna.teksSekunder),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      key: const Key('tombol-bayar'),
+                      onPressed:
+                          _sedangMembayar || _sedangMengubah ? null : _bayar,
+                      icon: _sedangMembayar
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2, color: ZWarna.putih),
+                            )
+                          : const Icon(Icons.payments_outlined, size: 18),
+                      label: Text(_sedangMembayar
+                          ? 'Membuka Pembayaran...'
+                          : 'Bayar Sekarang'),
+                      style: tombolUtama(),
                     ),
                   ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: _sedangMembayar || _sedangMengubah
+                          ? null
+                          : _batalkanPesanan,
+                      icon: const Icon(Icons.cancel_outlined, size: 18),
+                      label: const Text('Batalkan Pesanan'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: ZWarna.galat,
+                        backgroundColor: ZWarna.permukaan,
+                        side: const BorderSide(color: ZWarna.galat),
+                        minimumSize: const Size.fromHeight(48),
+                        shape: RoundedRectangleBorder(
+                          borderRadius:
+                              BorderRadius.circular(ZRadius.sedang + 2),
+                        ),
+                        textStyle: const TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
                 ],
-              ),
+                if (p.fotoBuktiUrl != null) ...[
+                  _FotoBuktiSampai(url: p.fotoBuktiUrl!),
+                  const SizedBox(height: 14),
+                ],
+                if (p.status == 'dikirim') ...[
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: _sedangMengubah ? null : _tandaiDiterima,
+                      icon: _sedangMengubah
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2, color: ZWarna.putih),
+                            )
+                          : const Icon(Icons.inventory_2_outlined, size: 18),
+                      label: const Text('Pesanan Diterima'),
+                      style: tombolUtama(),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                ],
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: ZWarna.permukaanTinggi,
+                    borderRadius: BorderRadius.circular(ZRadius.sedang),
+                    border: Border.all(color: ZWarna.batas),
+                  ),
+                  child: const Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.info_outline_rounded,
+                          size: 16, color: ZWarna.oranye),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Pembayaran diproses Midtrans; status dibayar ditetapkan '
+                          'otomatis setelah pembayaran terverifikasi. Pembeli dapat '
+                          'membatalkan pesanan yang belum dibayar dan menandai pesanan '
+                          'diterima. Status pengemasan dan pengiriman diperbarui '
+                          'penjual melalui panel admin web.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: ZWarna.teksSekunder,
+                            height: 1.45,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+              ],
             ),
-            const SizedBox(height: 24),
-          ],
+          ),
         ),
       ),
     );
@@ -750,19 +800,25 @@ class _RincianPesananPageState extends State<RincianPesananPage>
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label,
-            style: TextStyle(
-                fontSize: 13,
-                color: ZWarna.teksSekunder,
-                fontWeight: tebal ? FontWeight.bold : FontWeight.normal)),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 13.5,
+            color: tebal ? ZWarna.hitam : ZWarna.teksSekunder,
+            fontWeight: tebal ? FontWeight.w700 : FontWeight.w400,
+          ),
+        ),
         const SizedBox(width: 12),
         Flexible(
-          child: Text(nilai,
-              textAlign: TextAlign.right,
-              style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: tebal ? FontWeight.bold : FontWeight.w600,
-                  color: warna ?? ZWarna.putih)),
+          child: Text(
+            nilai,
+            textAlign: TextAlign.right,
+            style: TextStyle(
+              fontSize: tebal ? 15.5 : 13.5,
+              fontWeight: tebal ? FontWeight.w700 : FontWeight.w600,
+              color: warna ?? ZWarna.hitam,
+            ),
+          ),
         ),
       ],
     );
@@ -786,19 +842,26 @@ class _FotoBuktiSampai extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Gaya kartu disamakan dengan _kartu di halaman rincian (desain baru)
     return Container(
-      padding: const EdgeInsets.all(16),
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: ZWarna.permukaan,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(ZRadius.besar),
         border: Border.all(color: ZWarna.batas),
+        boxShadow: ZBayangan.halus,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
             'Foto Bukti Paket Sampai',
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              fontSize: 14.5,
+              fontWeight: FontWeight.w700,
+              color: ZWarna.hitam,
+            ),
           ),
           const SizedBox(height: 4),
           const Text(
@@ -816,7 +879,7 @@ class _FotoBuktiSampai extends StatelessWidget {
               ),
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(ZRadius.sedang),
               child: SizedBox(
                 height: 200,
                 width: double.infinity,
