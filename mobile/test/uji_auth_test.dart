@@ -261,6 +261,20 @@ void main() {
       expect(find.byKey(const Key('tombol-keluar')), findsNothing);
     });
 
+    testWidgets('lupa kata sandi menampilkan petunjuk menghubungi admin',
+        (tester) async {
+      final auth = await pasang(tester);
+
+      await tester.tap(find.byKey(const Key('tautan-lupa-sandi')));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Hubungi admin toko'), findsOneWidget);
+      await tester.tap(find.text('Mengerti'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Hubungi admin toko'), findsNothing);
+      expect(auth.panggilan, isNot(contains('masuk')));
+    });
+
     testWidgets('sesi tersimpan langsung menampilkan katalog', (tester) async {
       await pasang(tester, sudahMasuk: true);
 

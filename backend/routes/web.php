@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\LogNotifikasiController;
+use App\Http\Controllers\Admin\PelangganController;
 use App\Http\Controllers\Admin\PesananController;
 use App\Http\Controllers\Admin\ProdukController;
 use App\Http\Controllers\Admin\UnitProdukController;
@@ -30,6 +31,9 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::post('pesanan/{pesanan}/foto-bukti', [PesananController::class, 'unggahFotoBukti'])->name('pesanan.foto-bukti');
 
         Route::get('log-notifikasi', [LogNotifikasiController::class, 'index'])->name('log-notifikasi.index');
+
+        Route::get('pelanggan', [PelangganController::class, 'index'])->name('pelanggan.index');
+        Route::post('pelanggan/{pelanggan}/reset-sandi', [PelangganController::class, 'resetKataSandi'])->name('pelanggan.reset-sandi');
 
         Route::get('produk', [ProdukController::class, 'index'])->name('produk.index');
         Route::get('produk/create', [ProdukController::class, 'create'])->name('produk.create');

@@ -35,6 +35,27 @@ class _MasukPageState extends State<MasukPage> {
         .masuk(_pengontrolEmail.text, _pengontrolSandi.text);
   }
 
+  // Server belum punya layanan email, jadi kata sandi direset oleh admin toko.
+  void _tampilkanBantuanLupaSandi() {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Lupa kata sandi?'),
+        content: const Text(
+          'Hubungi admin toko Zenvorā dan sebutkan email akun Anda. '
+          'Admin akan memberi kata sandi sementara; masuk memakai kata sandi '
+          'itu. Kata sandi lama langsung tidak berlaku.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Mengerti'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<PenyediaAuth>();
@@ -117,6 +138,14 @@ class _MasukPageState extends State<MasukPage> {
                           ? 'Kata sandi wajib diisi'
                           : null,
                     ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        key: const Key('tautan-lupa-sandi'),
+                        onPressed: _tampilkanBantuanLupaSandi,
+                        child: const Text('Lupa kata sandi?'),
+                      ),
+                    ),
                     if (auth.pesan != null) ...[
                       const SizedBox(height: 16),
                       Text(
@@ -126,7 +155,7 @@ class _MasukPageState extends State<MasukPage> {
                         style: const TextStyle(color: ZWarna.galat),
                       ),
                     ],
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 12),
                     ElevatedButton(
                       key: const Key('tombol-masuk'),
                       style: tombolUtama(),
