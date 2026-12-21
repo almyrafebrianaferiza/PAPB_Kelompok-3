@@ -126,6 +126,34 @@ class AdminProdukTest extends TestCase
         $this->get('/media/storage/produk/gambar-lama.jpg')->assertOk();
     }
 
+    public function test_mengganti_gambar_tidak_menghapus_gambar_yang_dipakai_produk_lain(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('products/apple.png', 'gambar merek');
+        Storage::disk('public')->put('products/khusus.png', 'gambar khusus');
+        Produk::whereKey([8, 9])->update(['gambar_path' => 'products/apple.png']);
+        Produk::whereKey(10)->update(['gambar_path' => 'products/khusus.png']);
+
+        foreach ([8, 10] as $id) {
+            $produk = Produk::findOrFail($id);
+            $this->sebagaiAdmin()
+                ->put(route('admin.produk.update', $produk), $this->dataProduk([
+                    'nama' => $produk->nama,
+                    'merek' => $produk->merek,
+                    'harga' => $produk->harga,
+                    'kategori' => $produk->kategori,
+                    'stok' => $produk->stok,
+                    'berat_gram' => $produk->berat_gram,
+                    'garansi_bulan' => $produk->garansi_bulan,
+                    'gambar' => UploadedFile::fake()->image('baru.jpg', 800, 600),
+                ]))
+                ->assertSessionHasNoErrors();
+        }
+
+        Storage::disk('public')->assertExists('products/apple.png');
+        Storage::disk('public')->assertMissing('products/khusus.png');
+    }
+
     public function test_produk_baru_membuat_unit_serial_sesuai_stok(): void
     {
         $this->sebagaiAdmin()

@@ -160,12 +160,28 @@ class ProdukController extends Controller
         });
 
         if ($request->hasFile('gambar') && $gambarLama) {
-            Storage::disk('public')->delete($gambarLama);
+            $this->hapusGambarBilaTakTerpakai($gambarLama, $produk);
         }
 
         return redirect()
             ->route('admin.produk.edit', $produk)
             ->with('status', "Produk {$produk->nama} berhasil diperbarui.");
+    }
+
+    /**
+     * Berkas gambar boleh dipakai bersama beberapa produk (mis. gambar merek),
+     * jadi hanya dihapus bila tidak ada produk lain yang masih memakainya.
+     */
+    private function hapusGambarBilaTakTerpakai(string $path, Produk $kecuali): void
+    {
+        $masihDipakai = Produk::withTrashed()
+            ->where('gambar_path', $path)
+            ->whereKeyNot($kecuali->getKey())
+            ->exists();
+
+        if (! $masihDipakai) {
+            Storage::disk('public')->delete($path);
+        }
     }
 
     /**
@@ -193,7 +209,7 @@ class ProdukController extends Controller
         });
 
         if ($gambarLama) {
-            Storage::disk('public')->delete($gambarLama);
+            $this->hapusGambarBilaTakTerpakai($gambarLama, $produk);
         }
 
         return redirect()
