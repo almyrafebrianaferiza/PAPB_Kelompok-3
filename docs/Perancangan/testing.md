@@ -95,7 +95,7 @@ Catatan: `harga_satuan` dan `jumlah` dipakai pada I5 hanya sebagai **pemeriksaan
 
 ## 2. Kontrak API dan Pembungkus (Bagian 11: butir 5; Kriteria 4)
 
-Panggil **seluruh 15 endpoint kontrak** sekali dari Postman dan bandingkan dengan `api-contract (1).md`. Rute bantu gambar `GET /media/storage/{path}` berada di luar `/api` dan tidak perlu diuji di Postman.
+Panggil **seluruh 15 endpoint kontrak** sekali dari Postman dan bandingkan dengan `api-contract.md`. Rute bantu gambar `GET /media/storage/{path}` berada di luar `/api` dan tidak perlu diuji di Postman.
 
 | ID | Endpoint dan kasus | Hasil yang diharapkan | Hasil |
 |----|--------------------|-----------------------|-------|

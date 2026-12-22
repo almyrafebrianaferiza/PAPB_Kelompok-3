@@ -16,7 +16,7 @@
 | 4 | Cek API hidup | buka `http://127.0.0.1:8000/api/produk` di browser | JSON `"status":"sukses"` (browser tanpa token boleh karena route `/api/produk` memakai token; lihat catatan di bawah)* |
 | 5 | Sambungkan MuMu | `adb connect 127.0.0.1:7555` | "connected to 127.0.0.1:7555" |
 | 6 | Jalankan mobile | `cd ..\mobile` lalu `flutter run -d 127.0.0.1:7555` | katalog produk tampil |
-| 7 | Siapkan Swagger | buka https://editor.swagger.io → **File → Import file** → `docs\postman\openapi.json` | daftar "Zenvora API (15 Endpoint)" |
+| 7 | Siapkan Swagger | buka https://editor.swagger.io → **File → Import file** → `backend\public\openapi.json` | daftar "Zenvora API (15 Endpoint)" |
 | 8 | Siapkan tab admin | buka `http://127.0.0.1:8000/admin/masuk` | form "Masuk Panel Penjual" |
 | 9 | Pastikan flag demo mati | `backend\.env`: `ZENVORA_PAKSA_GALAT=false`, `ZENVORA_LAMBAT_DETIK=0` | tidak ada galat saat uji katalog |
 | 10 | Tutup notifikasi & zoom browser 100% | Windows: `Win + A` → Focus assist | layar bersih |
@@ -59,7 +59,7 @@
 
 ### 2.1 Buka kontrak
 
-**Lakukan:** buka `docs/Perancangan/api-contract (1).md`, scroll ke daftar endpoint (Bagian 1).
+**Lakukan:** buka `docs/Perancangan/api-contract.md`, scroll ke daftar endpoint (Bagian 1).
 
 **Ucapkan:**
 
@@ -69,7 +69,7 @@
 
 ### 2.2 Tunjukkan Swagger (± 80 detik)
 
-**Lakukan:** pindah ke editor.swagger.io yang sudah terimpor `docs\postman\openapi.json`.
+**Lakukan:** pindah ke editor.swagger.io yang sudah terimpor `backend\public\openapi.json`.
 
 **Ucapkan:**
 

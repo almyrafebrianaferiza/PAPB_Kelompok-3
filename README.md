@@ -128,7 +128,7 @@ Akun uji hasil seeder: `pembeli@zenvora.test` / `zenvora2026`. Header dibentuk h
 | PATCH | `/api/pesanan/{id}/status` | 200 / 403 (pembeli hanya `menunggu_konfirmasi`/`dibatalkan`) / 404 / 409 / 422 |
 | GET | `/api/metode-pembayaran` | 200 |
 
-Dokumentasi kontrak lengkap: [`api-contract (1).md`](docs/Perancangan/api-contract%20%281%29.md). Spec Swagger/OpenAPI: `backend/public/openapi.json`; halaman Swagger UI dibuka di `/api/documentation`.
+Dokumentasi kontrak lengkap: [`api-contract.md`](docs/Perancangan/api-contract.md). Spec Swagger/OpenAPI: `backend/public/openapi.json`; halaman Swagger UI dibuka di `/api/documentation`.
 
 Gambar produk dilayani rute bantu publik `GET /media/storage/{path}` (hanya folder `products/`, tanpa token, header CORS `*`). Rute ini berada di luar `/api`, sehingga `route:list --path=api` tetap 15 rute.
 
