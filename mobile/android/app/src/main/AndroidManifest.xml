@@ -5,7 +5,7 @@
     <!-- Android 13+: izin menampilkan notifikasi status pesanan -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application
-        android:label="zenvora"
+        android:label="Zenvora"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

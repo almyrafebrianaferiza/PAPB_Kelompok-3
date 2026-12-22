@@ -3,4 +3,6 @@
     <!-- Sama dengan _latarSplash di lib/screens/splash_page.dart: layar native
          menyatu dengan splash Flutter -->
     <color name="latar_splash">#FFFFFF</color>
+    <!-- Latar ikon adaptif di layar utama HP -->
+    <color name="ic_launcher_background">#FFFFFF</color>
 </resources>
