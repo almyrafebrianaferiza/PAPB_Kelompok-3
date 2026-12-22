@@ -47,6 +47,19 @@ abstract final class ZWarna {
     end: Alignment.bottomRight,
     colors: [oranye, oranyeTerang],
   );
+
+  /// Gradasi oranye sangat lembut dari atas ke bawah untuk latar dasar katalog.
+  static const gradienLatarKatalog = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [
+      Color(0xFFFFEFE6),
+      Color(0xFFFFF8F4),
+      latar,
+      latar,
+    ],
+    stops: [0.0, 0.24, 0.56, 1.0],
+  );
 }
 
 abstract final class ZRadius {

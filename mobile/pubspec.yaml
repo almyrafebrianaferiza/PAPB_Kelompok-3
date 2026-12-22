@@ -33,6 +33,7 @@ flutter:
   assets:
     - assets/fonts/OFL.txt
     - assets/images/
+    - assets/images/categories/
   fonts:
     - family: Poppins
       fonts:

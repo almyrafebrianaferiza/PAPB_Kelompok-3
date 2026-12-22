@@ -72,7 +72,7 @@ class _MasukPageState extends State<MasukPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Center(child: LogoZenvora(ukuran: 28)),
+                  const Center(child: LogoZenvoraGambar(tinggi: 72)),
                   const SizedBox(height: 10),
                   const Text(
                     'Masuk untuk mulai berbelanja',
