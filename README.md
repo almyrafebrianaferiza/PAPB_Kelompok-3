@@ -86,10 +86,6 @@ Android: `android:usesCleartextTraffic="true"` sudah aktif di `mobile/android/ap
 
 ## 5. Alamat server pengembangan dan alasannya
 
-- Alamat Server 1 149.41.205.128 
-- Alamat Server 2 43.133.158.186
-- Alamat Server 3 43.173.20.232
-
 - Chrome/desktop: `http://127.0.0.1:8000/api`.
 - MuMu Player: jalankan `adb connect 127.0.0.1:16384` dan `adb -s 127.0.0.1:16384 reverse tcp:8000 tcp:8000`, lalu pakai `http://127.0.0.1:8000/api`.
 - HP fisik: jalankan `php artisan serve --host=0.0.0.0`, lalu pakai IP LAN laptop, misalnya `http://192.168.1.10:8000/api`.
