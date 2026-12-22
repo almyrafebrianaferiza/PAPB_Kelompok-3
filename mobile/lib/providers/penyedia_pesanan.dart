@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import '../enums/keadaan_muat.dart';
 import '../exceptions/galat_api.dart';
 import '../models/aksi_tertunda.dart';
+import '../models/data_lacak.dart';
 import '../models/rincian_pesanan.dart';
 import '../models/ringkasan_pesanan.dart';
 import '../services/repositori_toko.dart';
@@ -43,6 +44,9 @@ class PenyediaPesanan extends ChangeNotifier {
     }
     notifyListeners();
   }
+
+  // Data simulasi kurir; tidak di-cache karena posisinya terus berubah.
+  Future<DataLacak> lacak(int id) => _api.lacakPesanan(id);
 
   Future<RincianPesanan> rincian(int id) async {
     if (_cacheRincian.containsKey(id)) return _cacheRincian[id]!;

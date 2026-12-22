@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../models/data_lacak.dart';
 import '../models/item_keranjang.dart';
 import '../models/keranjang.dart';
 import '../models/kota_tujuan.dart';
@@ -52,12 +53,17 @@ abstract interface class RepositoriToko {
     required int metodePembayaranId,
     required String namaPenerima,
     required String alamatPenerima,
+    // Titik dari peta (opsional); dikirim berpasangan.
+    double? latPenerima,
+    double? lngPenerima,
   });
   Future<String> geocodingBalik(double lat, double lon);
 
   // ---- Pesanan ----
   Future<List<RingkasanPesanan>> riwayatPesanan();
   Future<RincianPesanan> rincianPesanan(int id);
+  // Simulasi perjalanan kurir (bukan GPS nyata)
+  Future<DataLacak> lacakPesanan(int id);
   Future<RincianPesanan> ubahStatusPesanan(
     int id,
     String status, {

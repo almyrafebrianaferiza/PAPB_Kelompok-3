@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../config/konfigurasi.dart';
 import '../exceptions/galat_api.dart';
+import '../models/data_lacak.dart';
 import '../models/pelanggan.dart';
 import '../models/produk.dart';
 import '../models/keranjang.dart';
@@ -244,6 +245,8 @@ class LayananApi implements RepositoriToko, RepositoriAuth {
     required int metodePembayaranId,
     required String namaPenerima,
     required String alamatPenerima,
+    double? latPenerima,
+    double? lngPenerima,
   }) async {
     final d = await _kirim(() => _klien.post(
           _uri('/checkout'),
@@ -254,6 +257,10 @@ class LayananApi implements RepositoriToko, RepositoriAuth {
             'metode_pembayaran_id': metodePembayaranId,
             'nama_penerima': namaPenerima,
             'alamat_penerima': alamatPenerima,
+            if (latPenerima != null && lngPenerima != null) ...{
+              'lat_penerima': latPenerima,
+              'lng_penerima': lngPenerima,
+            },
           }),
         )) as Map<String, dynamic>;
     // Server sudah mengosongkan keranjang; salinan lamanya tidak berlaku lagi
@@ -272,6 +279,11 @@ class LayananApi implements RepositoriToko, RepositoriAuth {
   Future<RincianPesanan> rincianPesanan(int id) =>
       _ambilAtauSalinan(_uri('/pesanan/$id'))
           .then((d) => RincianPesanan.fromJson(d as Map<String, dynamic>));
+
+  // 13b. GET /api/pesanan/{id}/lacak (simulasi kurir; selalu data terbaru)
+  @override
+  Future<DataLacak> lacakPesanan(int id) => _ambil(_uri('/pesanan/$id/lacak'))
+      .then((d) => DataLacak.fromJson(d as Map<String, dynamic>));
 
   // 14. PATCH /api/pesanan/{id}/status
   @override

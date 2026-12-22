@@ -103,6 +103,8 @@ class ServisCheckout
                 'alamat_penerima' => trim($data['alamat_penerima']),
                 'kota_tujuan' => $kota['label'] ?? null,
                 'zona_tujuan' => $kota['zona'] ?? null,
+                'lat_penerima' => isset($data['lat_penerima']) ? (float) $data['lat_penerima'] : null,
+                'lng_penerima' => isset($data['lng_penerima']) ? (float) $data['lng_penerima'] : null,
                 'subtotal' => $hitung['subtotal'],
                 'total_berat_gram' => $hitung['total_berat_gram'],
                 'berat_kg_tertagih' => $hitung['berat_kg_tertagih'],

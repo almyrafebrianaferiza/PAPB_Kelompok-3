@@ -46,6 +46,8 @@ class PenyediaAntrean extends ChangeNotifier {
     required int metodePembayaranId,
     required String namaPenerima,
     required String alamatPenerima,
+    double? latPenerima,
+    double? lngPenerima,
   }) =>
       _antrekan(
         AksiTertunda.checkout,
@@ -55,6 +57,10 @@ class PenyediaAntrean extends ChangeNotifier {
           'metode_pembayaran_id': metodePembayaranId,
           'nama_penerima': namaPenerima,
           'alamat_penerima': alamatPenerima,
+          if (latPenerima != null && lngPenerima != null) ...{
+            'lat_penerima': latPenerima,
+            'lng_penerima': lngPenerima,
+          },
         },
         (a) => a.jenis == AksiTertunda.checkout,
       );
@@ -137,6 +143,8 @@ class PenyediaAntrean extends ChangeNotifier {
         metodePembayaranId: d['metode_pembayaran_id'] as int,
         namaPenerima: d['nama_penerima'] as String,
         alamatPenerima: d['alamat_penerima'] as String,
+        latPenerima: (d['lat_penerima'] as num?)?.toDouble(),
+        lngPenerima: (d['lng_penerima'] as num?)?.toDouble(),
       );
       await _buang(aksi);
       saatTerkirim?.call();

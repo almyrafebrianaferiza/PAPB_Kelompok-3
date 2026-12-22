@@ -25,6 +25,9 @@ class CheckoutRequest extends FormRequest
             'metode_pembayaran_id' => 'required|integer|exists:metode_pembayaran,id,aktif,1',
             'nama_penerima' => 'required|string|max:100',
             'alamat_penerima' => 'required|string|min:10|max:500',
+            // Opsional: titik dari peta. Rentang kasar wilayah Indonesia.
+            'lat_penerima' => 'nullable|numeric|between:-11.5,6.5|required_with:lng_penerima',
+            'lng_penerima' => 'nullable|numeric|between:94.5,141.5|required_with:lat_penerima',
         ];
     }
 
@@ -70,6 +73,10 @@ class CheckoutRequest extends FormRequest
             'alamat_penerima.required' => 'Alamat penerima wajib diisi',
             'alamat_penerima.min' => 'Alamat penerima minimal 10 karakter',
             'alamat_penerima.max' => 'Alamat penerima maksimal 500 karakter',
+            'lat_penerima.between' => 'Titik lokasi harus berada di wilayah Indonesia',
+            'lng_penerima.between' => 'Titik lokasi harus berada di wilayah Indonesia',
+            'lat_penerima.required_with' => 'Titik lokasi tidak lengkap',
+            'lng_penerima.required_with' => 'Titik lokasi tidak lengkap',
         ];
     }
 

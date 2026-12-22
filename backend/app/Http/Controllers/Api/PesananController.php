@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\UbahStatusRequest;
 use App\Models\Pesanan;
 use App\Services\ServisPesanan;
+use App\Services\ServisSimulasiPengiriman;
 use App\Support\Respons;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,7 +16,8 @@ use Illuminate\Http\Request;
 class PesananController extends Controller
 {
     public function __construct(
-        protected ServisPesanan $servisPesanan
+        protected ServisPesanan $servisPesanan,
+        protected ServisSimulasiPengiriman $servisSimulasi
     ) {}
 
     /**
@@ -64,6 +66,28 @@ class PesananController extends Controller
         $rincian = $this->servisPesanan->formatRincian($pesanan);
 
         return Respons::sukses($rincian, 'Rincian pesanan berhasil diambil', 200);
+    }
+
+    /**
+     * GET /api/pesanan/{id}/lacak (Simulasi perjalanan kurir; hanya pemilik pesanan)
+     */
+    public function lacak(Request $request, int $id): JsonResponse
+    {
+        $pelanggan = $request->attributes->get('pelanggan');
+
+        $pesanan = Pesanan::where('id', $id)
+            ->where('pelanggan_id', $pelanggan->id)
+            ->first();
+
+        if (! $pesanan) {
+            return Respons::gagal('Pesanan tidak ditemukan', 404);
+        }
+
+        return Respons::sukses(
+            $this->servisSimulasi->rincianLacak($pesanan),
+            'Data pelacakan berhasil diambil',
+            200
+        );
     }
 
     /**

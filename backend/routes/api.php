@@ -61,6 +61,7 @@ Route::middleware([MiddlewareDemo::class, AutentikasiJwt::class])->group(functio
     Route::get('/pesanan', [PesananController::class, 'index']);
     Route::get('/pesanan/{id}', [PesananController::class, 'show']);
     Route::patch('/pesanan/{id}/status', [PesananController::class, 'ubahStatus']);
+    Route::get('/pesanan/{id}/lacak', [PesananController::class, 'lacak'])->whereNumber('id');
 
     // 14b: Transaksi Midtrans Snap untuk pesanan
     Route::post('/pesanan/{id}/bayar', [PembayaranController::class, 'bayar']);

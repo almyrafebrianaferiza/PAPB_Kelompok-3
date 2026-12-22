@@ -3,6 +3,7 @@
 // unit & widget test berjalan cepat tanpa server dan hasilnya selalu sama.
 import 'package:flutter/foundation.dart';
 import 'package:zenvora_mobile/exceptions/galat_api.dart';
+import 'package:zenvora_mobile/models/data_lacak.dart';
 import 'package:zenvora_mobile/models/item_keranjang.dart';
 import 'package:zenvora_mobile/models/keranjang.dart';
 import 'package:zenvora_mobile/models/kota_tujuan.dart';
@@ -29,6 +30,9 @@ class RepositoriPalsu implements RepositoriToko {
   bool putus = false;
   // Diisi tes: dilempar sekali pada panggilan berikutnya
   GalatApi? galatBerikutnya;
+
+  // Jawaban GET /pesanan/{id}/lacak; diisi tes (null = belum dikirim)
+  Map<String, dynamic>? dataLacak;
 
   // Salinan lokal (offline-first); null = belum pernah tersimpan
   List<Produk>? salinanProduk;
@@ -237,6 +241,8 @@ class RepositoriPalsu implements RepositoriToko {
     required int metodePembayaranId,
     required String namaPenerima,
     required String alamatPenerima,
+    double? latPenerima,
+    double? lngPenerima,
   }) =>
       _jalankan('checkout', () {
         // Kunci yang sama -> pesanan yang sama (perilaku idempoten server)
@@ -255,6 +261,8 @@ class RepositoriPalsu implements RepositoriToko {
           'status': 'menunggu_pembayaran',
           'nama_penerima': namaPenerima,
           'alamat_penerima': alamatPenerima,
+          'lat_penerima': latPenerima,
+          'lng_penerima': lngPenerima,
           'kurir': {'nama': _kurir['nama'], 'wilayah': _kurir['wilayah']},
           'metode_pembayaran':
               metode.firstWhere((m) => m['id'] == metodePembayaranId),
@@ -357,6 +365,13 @@ class RepositoriPalsu implements RepositoriToko {
   @override
   Future<RincianPesanan> rincianPesanan(int id) =>
       _jalankan('rincianPesanan', () => _rincian(_cariPesanan(id)));
+
+  @override
+  Future<DataLacak> lacakPesanan(int id) => _jalankan('lacakPesanan', () {
+        final data = dataLacak;
+        if (data == null) throw TidakDitemukanException('Pesanan tidak ditemukan');
+        return DataLacak.fromJson(data);
+      });
 
   @override
   Future<String> bayarPesanan(int id) => _jalankan('bayarPesanan', () {

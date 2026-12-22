@@ -2,7 +2,8 @@
 <html lang="id">
     <head>
         <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <meta name="theme-color" content="#171717">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
         <script>
@@ -53,6 +54,33 @@
             @csrf
             <input type="hidden" name="alasan" value="tab-ditutup">
         </form>
+
+        @include('admin.layouts.bottom-nav')
+
+        <script>
+            // Panel "Lainnya" pada menu bawah HP: dibuka lewat tombol, tertutup saat klik di luar atau tekan Esc.
+            (function () {
+                var wadah = document.getElementById('admin-bottom');
+                var tombol = document.getElementById('admin-more-toggle');
+                if (!wadah || !tombol) {
+                    return;
+                }
+                function atur(terbuka) {
+                    wadah.classList.toggle('is-open', terbuka);
+                    tombol.setAttribute('aria-expanded', terbuka ? 'true' : 'false');
+                }
+                tombol.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    atur(!wadah.classList.contains('is-open'));
+                });
+                document.addEventListener('click', function (e) {
+                    if (!wadah.contains(e.target)) { atur(false); }
+                });
+                document.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape') { atur(false); }
+                });
+            })();
+        </script>
 
         @stack('skrip')
     </body>
