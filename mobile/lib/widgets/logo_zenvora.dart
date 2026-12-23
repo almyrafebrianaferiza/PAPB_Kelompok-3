@@ -21,7 +21,8 @@ class LogoZenvoraGambar extends StatelessWidget {
         height: tinggi,
         child: ClipRect(
           child: Align(
-            alignment: const Alignment(-1, -0.1),
+            alignment: const Alignment(0, -0.1),
+            widthFactor: 1.0,
             heightFactor: _bagianTerisi,
             child: Image.asset(
               'assets/images/logo-zenvora-latar-terang.png',
