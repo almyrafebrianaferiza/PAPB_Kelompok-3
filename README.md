@@ -8,7 +8,7 @@ Tugas Pengganti UTS PAPB dan Sistem Terdistribusi — **Kelompok 3**.
 |---|---|---|
 | Aini Nur Azizah | 241020003 | Dokumentasi |
 | Annisa Kholifatul | 241020005 | Dokumentasi |
-| Inas Hasna Mufida | 241020012 | Laporan | Frontend |
+| Inas Hasna Mufida | 241020012 | Laporan |-Frontend-|
 | Maylany Helena Pratama Putri | 241020014 | ER Diagram dan dokumentasi|
 | Ahmad Dio | 241020025 | Mobile, pengujian, dokumentasi teknis |
 | Almyra Febriana Feriza | 24102054 | Mobile, Dokumentasi dan README |
