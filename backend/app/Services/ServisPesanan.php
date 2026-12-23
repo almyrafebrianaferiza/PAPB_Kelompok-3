@@ -10,12 +10,14 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 class ServisPesanan
 {
     public function __construct(
         protected ServisStok $servisStok,
-        protected ServisMidtrans $servisMidtrans
+        protected ServisMidtrans $servisMidtrans,
+        protected ServisSimulasiPengiriman $servisSimulasi
     ) {}
 
     /**
@@ -79,6 +81,16 @@ class ServisPesanan
         // Pembatalan dari gateway sendiri tidak perlu dikirim balik ke gateway.
         if ($pesanan->status === StatusPesanan::Dibatalkan->value && $oleh !== self::OLEH_GATEWAY) {
             $this->batalkanTransaksiGateway($pesanan);
+        }
+
+        // Paket berangkat: mulai simulasi kurir. Kegagalan (mis. layanan peta
+        // mati) hanya dicatat; perubahan status tetap berlaku.
+        if ($pesanan->status === StatusPesanan::Dikirim->value) {
+            try {
+                $this->servisSimulasi->mulai($pesanan);
+            } catch (Throwable $galat) {
+                Log::warning('Simulasi pengiriman gagal dimulai: '.$galat->getMessage(), ['pesanan_id' => $pesanan->id]);
+            }
         }
 
         return $pesanan;
@@ -146,7 +158,7 @@ class ServisPesanan
 
                 return [$pesanan, $pathLama];
             });
-        } catch (\Throwable $galat) {
+        } catch (Throwable $galat) {
             Storage::disk('public')->delete($pathBaru);
 
             throw $galat;
@@ -209,6 +221,8 @@ class ServisPesanan
             'alamat_penerima' => $pesanan->alamat_penerima,
             'kota_tujuan' => $pesanan->kota_tujuan,
             'zona_tujuan' => $pesanan->zona_tujuan,
+            'lat_penerima' => $pesanan->lat_penerima,
+            'lng_penerima' => $pesanan->lng_penerima,
             'kurir' => [
                 'nama' => $pesanan->kurir?->nama,
                 'wilayah' => $pesanan->kurir?->wilayah,

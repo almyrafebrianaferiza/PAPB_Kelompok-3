@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Pesanan;
 use App\Services\ServisNotifikasi;
 use App\Services\ServisPesanan;
+use App\Services\ServisSimulasiPengiriman;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -16,7 +17,8 @@ class PesananController extends Controller
 {
     public function __construct(
         protected ServisPesanan $servisPesanan,
-        protected ServisNotifikasi $servisNotifikasi
+        protected ServisNotifikasi $servisNotifikasi,
+        protected ServisSimulasiPengiriman $servisSimulasi
     ) {}
 
     /**
@@ -61,10 +63,17 @@ class PesananController extends Controller
 
         $statusSekarang = StatusPesanan::from($pesanan->status);
 
+        // Peta hanya untuk pesanan yang sudah punya simulasi; halaman admin
+        // tidak memulai simulasi baru.
+        $lacak = $pesanan->pengirimanSimulasi()->exists()
+            ? $this->servisSimulasi->rincianLacak($pesanan)
+            : null;
+
         return view('admin.pesanan.show', [
             'judulHalaman' => 'Rincian Pesanan',
             'pesanan' => $pesanan,
             'statusBerikutnya' => $statusSekarang->berikutnyaManual(),
+            'lacak' => $lacak,
         ]);
     }
 

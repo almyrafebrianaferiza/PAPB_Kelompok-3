@@ -836,6 +836,92 @@
         }
       }
     },
+    "/api/pesanan/{id}/lacak": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/PesananId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Pesanan"
+        ],
+        "summary": "Lacak kurir (simulasi pengiriman)",
+        "description": "Posisi kurir fiktif dihitung dari waktu berjalan sepanjang rute toko → penerima. Bukan GPS nyata. `tersedia` bernilai false bila pesanan belum dikirim. Pesanan dikirim tanpa titik lokasi tetap dilacak tanpa peta (`perjalanan.posisi` null).",
+        "responses": {
+          "200": {
+            "description": "Data pelacakan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": { "type": "string", "example": "sukses" },
+                    "code": { "type": "string", "example": "200" },
+                    "message": { "type": "string", "example": "Data pelacakan berhasil diambil" },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "label": { "type": "string", "example": "Simulasi Pengiriman" },
+                        "tersedia": { "type": "boolean" },
+                        "pesanan": { "type": "object" },
+                        "toko": {
+                          "type": "object",
+                          "properties": {
+                            "nama": { "type": "string", "example": "Zenvora Official Store" },
+                            "alamat": { "type": "string" },
+                            "lat": { "type": "number", "example": -7.9367275 },
+                            "lng": { "type": "number", "example": 112.6136713 }
+                          }
+                        },
+                        "tujuan": { "type": "object", "nullable": true },
+                        "kurir": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "nama": { "type": "string", "example": "Budi" },
+                            "kode": { "type": "string", "example": "ZNV-K01" },
+                            "kendaraan": { "type": "string", "enum": ["motor", "mobil_box"] },
+                            "kendaraan_label": { "type": "string", "example": "Sepeda motor" },
+                            "plat_nomor": { "type": "string", "example": "N 4512 ZV" }
+                          }
+                        },
+                        "perjalanan": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "status": { "type": "string", "enum": ["diambil", "perjalanan", "hampir_sampai", "tiba"] },
+                            "status_label": { "type": "string", "example": "Paket dalam perjalanan" },
+                            "progres": { "type": "number", "example": 42.5 },
+                            "posisi": { "type": "object", "nullable": true },
+                            "rute": { "type": "array", "items": { "type": "array", "items": { "type": "number" } } },
+                            "sumber_rute": { "type": "string", "enum": ["osrm", "perkiraan", "tanpa_peta"] },
+                            "jarak_meter": { "type": "integer" },
+                            "sisa_meter": { "type": "integer" },
+                            "durasi_detik": { "type": "integer" },
+                            "sisa_detik": { "type": "integer" },
+                            "mulai_pada": { "type": "string", "format": "date-time" },
+                            "eta": { "type": "string", "format": "date-time" }
+                          }
+                        },
+                        "linimasa": { "type": "array", "items": { "type": "object" } },
+                        "waktu_server": { "type": "string", "format": "date-time" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
     "/api/pesanan/{id}/status": {
       "parameters": [
         {
@@ -1769,6 +1855,22 @@
             "minLength": 10,
             "maxLength": 500,
             "example": "Jl. Contoh No. 1, Bandung"
+          },
+          "lat_penerima": {
+            "type": "number",
+            "nullable": true,
+            "minimum": -11.5,
+            "maximum": 6.5,
+            "example": -7.9719,
+            "description": "Opsional. Titik lokasi dari peta; wajib berpasangan dengan `lng_penerima`."
+          },
+          "lng_penerima": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 94.5,
+            "maximum": 141.5,
+            "example": 112.6219,
+            "description": "Opsional. Wajib berpasangan dengan `lat_penerima`."
           }
         }
       },

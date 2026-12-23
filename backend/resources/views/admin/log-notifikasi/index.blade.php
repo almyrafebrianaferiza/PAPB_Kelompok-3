@@ -21,7 +21,7 @@
         @endforeach
     </nav>
 
-    <form method="GET" action="{{ route('admin.log-notifikasi.index') }}" style="display: flex; gap: 8px; margin-bottom: 14px;">
+    <form method="GET" action="{{ route('admin.log-notifikasi.index') }}" class="admin-search-form">
         @if ($filter)
             <input type="hidden" name="filter" value="{{ $filter }}">
         @endif

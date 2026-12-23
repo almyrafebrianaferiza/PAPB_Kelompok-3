@@ -14,6 +14,7 @@ import '../widgets/tampilan_galat.dart';
 import '../services/pembuka_tautan.dart';
 import '../theme/zenvora_warna.dart';
 import 'invoice_page.dart';
+import 'lacak_pesanan_page.dart';
 
 class RincianPesananPage extends StatefulWidget {
   final int idPesanan;
@@ -243,6 +244,17 @@ class _RincianPesananPageState extends State<RincianPesananPage>
       context,
       MaterialPageRoute(builder: (_) => InvoicePage(pesanan: p)),
     );
+  }
+
+  Future<void> _bukaLacak() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => LacakPesananPage(idPesanan: widget.idPesanan),
+      ),
+    );
+    // Status bisa berubah selama halaman lacak terbuka
+    if (mounted) _muatUlangDiam();
   }
 
   Future<void> _ubahStatus({
@@ -811,6 +823,21 @@ class _RincianPesananPageState extends State<RincianPesananPage>
                 if (p.fotoBuktiUrl != null) ...[
                   _FotoBuktiSampai(url: p.fotoBuktiUrl!),
                   const SizedBox(height: 14),
+                ],
+                if (p.status == 'dikirim' || p.status == 'selesai') ...[
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      key: const Key('tombol-lacak-kurir'),
+                      onPressed: _bukaLacak,
+                      icon: const Icon(Icons.two_wheeler_rounded, size: 18),
+                      label: Text(p.status == 'dikirim'
+                          ? 'Lacak Kurir'
+                          : 'Lihat Riwayat Perjalanan'),
+                      style: tombolSekunder(),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
                 ],
                 if (p.status == 'dikirim') ...[
                   SizedBox(

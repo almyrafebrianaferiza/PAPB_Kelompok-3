@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:intl/intl.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import '../enums/keadaan_muat.dart';
 import '../exceptions/galat_api.dart';
@@ -14,6 +15,7 @@ import '../providers/penyedia_keranjang.dart';
 import '../theme/zenvora_warna.dart';
 import '../widgets/gambar_produk.dart';
 import '../widgets/tampilan_galat.dart';
+import 'pilih_lokasi_page.dart';
 import 'rincian_pesanan_page.dart';
 
 class CheckoutPage extends StatefulWidget {
@@ -40,7 +42,105 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
   bool _sedangCheckout = false;
   bool _sedangDeteksiLokasi = false;
+  // Titik rumah dari peta/GPS (opsional); dipakai untuk lacak kurir.
+  LatLng? _titikLokasi;
   Map<String, String> _galatServer = {};
+
+  Future<void> _bukaPilihLokasi() async {
+    final penyediaCheckout = context.read<PenyediaCheckout>();
+    final hasil = await Navigator.push<LokasiTerpilih>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PilihLokasiPage(
+          titikAwal: _titikLokasi,
+          geocodingBalik: penyediaCheckout.api.geocodingBalik,
+        ),
+      ),
+    );
+    if (hasil == null || !mounted) return;
+
+    final kotaCocok = hasil.alamat.isEmpty
+        ? null
+        : cocokkanKota(hasil.alamat, penyediaCheckout.daftarKota);
+    setState(() {
+      _titikLokasi = hasil.titik;
+      // Alamat dari peta hanya mengisi kolom; pembeli tetap bisa mengubahnya.
+      if (hasil.alamat.isNotEmpty) _pengontrolAlamat.text = hasil.alamat;
+      _hapusGalatServer();
+    });
+    if (kotaCocok != null) _pilihKota(kotaCocok);
+  }
+
+  Widget _tombolPeta() {
+    final titik = _titikLokasi;
+    final galatTitik =
+        _galatServer['lat_penerima'] ?? _galatServer['lng_penerima'];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            key: const Key('tombol-pilih-lokasi-peta'),
+            onPressed: _sedangCheckout ? null : _bukaPilihLokasi,
+            icon: const Icon(Icons.map_outlined, size: 18),
+            label: Text(titik == null
+                ? 'Pilih Lokasi di Peta'
+                : 'Ubah Titik Lokasi di Peta'),
+            style: tombolSekunder(),
+          ),
+        ),
+        if (titik != null) ...[
+          const SizedBox(height: 8),
+          Container(
+            key: const Key('info-titik-lokasi'),
+            padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+            decoration: BoxDecoration(
+              color: ZWarna.oranyeLembut,
+              borderRadius: BorderRadius.circular(ZRadius.sedang),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.push_pin_rounded,
+                    size: 16, color: ZWarna.oranye),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Titik peta tersimpan '
+                    '(${titik.latitude.toStringAsFixed(5)}, '
+                    '${titik.longitude.toStringAsFixed(5)})',
+                    style: const TextStyle(
+                        fontSize: 12, color: ZWarna.charcoal),
+                  ),
+                ),
+                IconButton(
+                  key: const Key('tombol-hapus-titik'),
+                  tooltip: 'Hapus titik peta',
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.close_rounded,
+                      size: 18, color: ZWarna.teksSekunder),
+                  onPressed: () => setState(() => _titikLokasi = null),
+                ),
+              ],
+            ),
+          ),
+        ] else
+          const Padding(
+            padding: EdgeInsets.only(top: 6, left: 2),
+            child: Text(
+              'Opsional: titik peta membuat kurir bisa dilacak di peta.',
+              style: TextStyle(fontSize: 11.5, color: ZWarna.teksSamar),
+            ),
+          ),
+        if (galatTitik != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6, left: 2),
+            child: Text(galatTitik,
+                style: const TextStyle(fontSize: 12, color: ZWarna.galat)),
+          ),
+      ],
+    );
+  }
 
   Future<void> _deteksiLokasiOtomatis() async {
     final penyediaCheckout = context.read<PenyediaCheckout>();
@@ -107,6 +207,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
         setState(() {
           _pengontrolAlamat.text = alamatDitemukan;
+          _titikLokasi = LatLng(position.latitude, position.longitude);
           _hapusGalatServer();
         });
 
@@ -258,6 +359,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
             metodePembayaranId: _metodeTerpilih!.id,
             namaPenerima: _pengontrolNama.text.trim(),
             alamatPenerima: _pengontrolAlamat.text.trim(),
+            latPenerima: _titikLokasi?.latitude,
+            lngPenerima: _titikLokasi?.longitude,
           );
 
       if (mounted && respon == null) {
@@ -439,6 +542,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
                           pesanGalat: _galatServer['alamat_penerima'],
                         ),
                       ),
+                      const SizedBox(height: 10),
+                      _tombolPeta(),
                       const SizedBox(height: 14),
                       InkWell(
                         borderRadius: BorderRadius.circular(ZRadius.sedang),

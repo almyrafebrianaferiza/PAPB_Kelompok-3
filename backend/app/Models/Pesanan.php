@@ -24,6 +24,8 @@ class Pesanan extends Model
         'alamat_penerima',
         'kota_tujuan',
         'zona_tujuan',
+        'lat_penerima',
+        'lng_penerima',
         'subtotal',
         'total_berat_gram',
         'berat_kg_tertagih',
@@ -40,6 +42,8 @@ class Pesanan extends Model
         'tarif_per_kg_saat_pesan' => 'integer',
         'ongkir' => 'integer',
         'total' => 'integer',
+        'lat_penerima' => 'float',
+        'lng_penerima' => 'float',
     ];
 
     public function pelanggan(): BelongsTo
@@ -60,6 +64,11 @@ class Pesanan extends Model
     public function pembayaran(): HasOne
     {
         return $this->hasOne(Pembayaran::class, 'pesanan_id');
+    }
+
+    public function pengirimanSimulasi(): HasOne
+    {
+        return $this->hasOne(PengirimanSimulasi::class, 'pesanan_id');
     }
 
     public function getFotoBuktiUrlAttribute(): ?string

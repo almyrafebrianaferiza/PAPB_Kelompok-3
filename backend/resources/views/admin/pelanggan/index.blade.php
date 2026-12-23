@@ -21,7 +21,7 @@
         </div>
     @endif
 
-    <form method="GET" action="{{ route('admin.pelanggan.index') }}" style="display: flex; gap: 8px; margin-bottom: 14px;">
+    <form method="GET" action="{{ route('admin.pelanggan.index') }}" class="admin-search-form">
         <input type="search" name="cari" value="{{ $cari }}" class="admin-input" placeholder="Cari nama atau email" aria-label="Cari nama atau email">
         <button type="submit" class="admin-btn admin-btn-ghost">Cari</button>
     </form>

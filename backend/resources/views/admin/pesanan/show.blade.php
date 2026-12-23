@@ -133,6 +133,10 @@
                     </div>
                 </dl>
             </div>
+
+            @if ($lacak && $lacak['tersedia'])
+                @include('admin.pesanan.peta-simulasi', ['lacak' => $lacak])
+            @endif
         </div>
 
         <div class="admin-stack">
